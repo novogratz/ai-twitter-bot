@@ -14,7 +14,7 @@ Grok and the new short replies, understandable humor and concrete questions rema
 The worker restarted November 21 at 08:41:57 Toronto after 3,994 passing tests. Confirmed parent likes and the shorter Reply limits are loaded.
 Live verification: parent like at 08:50:37, then a confirmed [Grok Reply](https://x.com/thesimaximalist/status/2124138453269164129) at 08:50:48.
 
-The Reply provider is the authenticated Grok CLI (`grok-4.7-build-fast`, low
+The Reply provider is the authenticated Grok CLI (`grok-4.7`, low
 reasoning), through `llm_client`'s existing adapter registry. Each call uses a
 fresh temporary directory and one tool-free turn. Text and JSON are accepted only
 from matching completed assistant/result records; partial/error/tool output refuses.

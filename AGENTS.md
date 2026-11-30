@@ -25,6 +25,10 @@ ledger showed 423–596 Replies a day, each one after a like of its parent.
   (`bin/bot_pids.sh`): `bin/run.sh`'s bare `pkill -f "python.*main.py"` had
   also killed the video pipeline's ComfyUI server (`main.py --port 8188`) mid-render
   at 22:33. Never stop a process by the bare name `main.py`.
+- Grok: `grok-4.7-build-fast` now fails most calls ("unknown model id"; one
+  draft in six got through). Replies use `grok-4.7`, which the CLI bills as
+  `grok-4.7-build`; the output check accepts exactly one served model of the
+  requested family and still refuses any other.
 
 # AGENTS.md
 

@@ -14,7 +14,7 @@ Grok and the new short replies, understandable humor and concrete questions rema
 The worker restarted November 21 at 08:41:57 Toronto after 3,994 passing tests. Confirmed parent likes and the shorter Reply limits are loaded.
 Live verification: parent like at 08:50:37, then a confirmed [Grok Reply](https://x.com/thesimaximalist/status/2124138453269164129) at 08:50:48.
 
-Reply drafting now uses the signed-in **Grok CLI**, model `grok-4.7-build-fast`
+Reply drafting now uses the signed-in **Grok CLI**, model `grok-4.7`
 with low reasoning effort. Both ordinary and watched Reply generation use this
 connection. Draft calls have no tools or web access, and fallback is disabled.
 The earlier “go push harder” instruction lifted the 08:14 pause; the later 21:35 pause now takes precedence.
@@ -635,8 +635,8 @@ past a bound is brought back to it and logged as a `[SETTINGS]` warning.
 | Setting | claude | codex | gemini | grok |
 |---|---|---|---|---|
 | `NEWS_MODEL` | `claude-opus-4-8` | `gpt-5.4-mini` | `gemini-2.0-flash` |  |
-| `REPLY_MODEL` | `claude-haiku-4-5-20251001` | `gpt-5.4-mini` | `gemini-1.5-flash` | `grok-4.7-build-fast` |
-| `PRIORITY_REPLY_MODEL` | `claude-haiku-4-5-20251001` | `gpt-5.4-mini` | `gemini-2.0-flash` | `grok-4.7-build-fast` |
+| `REPLY_MODEL` | `claude-haiku-4-5-20251001` | `gpt-5.4-mini` | `gemini-1.5-flash` | `grok-4.7` |
+| `PRIORITY_REPLY_MODEL` | `claude-haiku-4-5-20251001` | `gpt-5.4-mini` | `gemini-2.0-flash` | `grok-4.7` |
 
 ### No effect: remove from `.env`
 

@@ -207,7 +207,7 @@ def test_live_account_browses_instagram_and_pins_its_codex_model():
 def test_codex_never_receives_another_providers_reply_model(video_cfg, settings_override):
     from src.video import codex_session
     from src.video.security import AccessError
-    settings_override(REPLY_LLM_PROVIDER="grok", REPLY_MODEL="grok-4.7-build-fast")
+    settings_override(REPLY_LLM_PROVIDER="grok", REPLY_MODEL="grok-4.7")
     with pytest.raises(AccessError, match="codex_model is required"):
         codex_session.model(video_cfg)
     assert codex_session.model(replace(video_cfg, codex_model="pinned-codex-model")) == "pinned-codex-model"

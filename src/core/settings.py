@@ -148,9 +148,9 @@ _declare("PRIORITY_REPLY_MODEL", str, None, "CLI model for priority Replies; uns
 # OpenCode, its own; nor a fallback, its *_FALLBACK_MODEL.
 MODEL_DEFAULTS = {
     "NEWS_MODEL": {"codex": "gpt-5.4-mini", "claude": "claude-opus-4-8", "gemini": "gemini-2.0-flash"},
-    "REPLY_MODEL": {"codex": "gpt-5.4-mini", "grok": "grok-4.7-build-fast", "claude": "claude-haiku-4-5-20251001",
+    "REPLY_MODEL": {"codex": "gpt-5.4-mini", "grok": "grok-4.7", "claude": "claude-haiku-4-5-20251001",
                     "gemini": "gemini-1.5-flash"},
-    "PRIORITY_REPLY_MODEL": {"codex": "gpt-5.4-mini", "grok": "grok-4.7-build-fast", "claude": "claude-haiku-4-5-20251001",
+    "PRIORITY_REPLY_MODEL": {"codex": "gpt-5.4-mini", "grok": "grok-4.7", "claude": "claude-haiku-4-5-20251001",
                              "gemini": "gemini-2.0-flash"},
 }
 _declare("PROFILE_LLM_PROVIDER", str, "codex", "Provider for profile surfaces; blank inherits AI_CLI.")

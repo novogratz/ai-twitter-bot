@@ -15,6 +15,7 @@ def launcher(tmp_path):
     scripts = root / "bin"
     scripts.mkdir(parents=True)
     shutil.copyfile(Path(__file__).resolve().parents[1] / "bin/run.sh", scripts / "run.sh")
+    shutil.copyfile(Path(__file__).resolve().parents[1] / "bin/bot_pids.sh", scripts / "bot_pids.sh")
     core = root / "src/core"
     core.mkdir(parents=True)
     (core / "config.py").write_text('BOT_HANDLE = "ConfiguredBot"\n')

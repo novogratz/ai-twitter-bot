@@ -789,7 +789,7 @@ def test_env_example_pins_the_operator_models_and_keeps_policy_defaults():
     example = _env_example()
     operator_models = {
         "AI_CLI": "codex", "REPLY_LLM_PROVIDER": "grok",
-        "REPLY_MODEL": "grok-4.7-build-fast", "PRIORITY_REPLY_MODEL": "grok-4.7-build-fast",
+        "REPLY_MODEL": "grok-4.7", "PRIORITY_REPLY_MODEL": "grok-4.7",
         "GROK_REASONING_EFFORT": "low",
         "CODEX_REASONING_EFFORT": "xhigh", "LLM_DISABLE_FALLBACK": True,
     }

@@ -200,7 +200,7 @@ def test_blank_codex_effort_keeps_the_cli_default(settings_override):
                    for part in _build_cmd("prompt", "model", True, None, "codex"))
 
 
-GROK_MODEL = "grok-4.7-build-fast"
+GROK_MODEL = "grok-4.7"
 
 
 def grok_events(text=TEXT):
@@ -1129,3 +1129,22 @@ def test_core_imports_nothing_from_the_editorial_package():
             else:
                 continue
             assert not any("editorial" in name.split(".") for name in names), path.name
+
+
+@pytest.mark.parametrize("served,accepted", [
+    ("grok-4.7", True), ("grok-4.7-build", True),  # 2026-11-29: the alias is billed as its build
+    ("grok-4.6", False), ("grok-4.70", False)])
+def test_grok_accepts_only_the_requested_model_family(served, accepted):
+    from src.core import llm_client as llm
+    events = grok_events()
+    events[-1]["modelUsage"] = {served: {"webSearchRequests": 0, "modelCalls": 1}}
+    raw = LLMResult(0, "\n".join(json.dumps(event) for event in events), "")
+    assert (llm._grok_output(raw, GROK_MODEL).returncode == 0) is accepted
+
+
+def test_grok_refuses_two_served_models():
+    from src.core import llm_client as llm
+    events = grok_events()
+    events[-1]["modelUsage"] = {"grok-4.7": {"modelCalls": 1}, "grok-4.7-build": {"modelCalls": 1}}
+    raw = LLMResult(0, "\n".join(json.dumps(event) for event in events), "")
+    assert llm._grok_output(raw, GROK_MODEL).returncode

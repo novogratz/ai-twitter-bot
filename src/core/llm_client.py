@@ -874,9 +874,12 @@ def _grok_output(raw: LLMResult, model: str) -> LLMResult:
     usage = result.get("modelUsage")
     totals = result.get("usage", {})
     server_usage = totals.get("server_tool_use", {}) if isinstance(totals, dict) else None
-    if (not isinstance(usage, dict) or set(usage) != {model}
-            or not isinstance(usage[model], dict) or usage[model].get("webSearchRequests", 0) != 0
-            or usage[model].get("modelCalls", 1) != 1 or not isinstance(server_usage, dict)
+    # 2026-11-29: the alias "grok-4.7" is billed as its backend build
+    # "grok-4.7-build"; accept exactly one served model of the requested family.
+    served = next(iter(usage), "") if isinstance(usage, dict) and len(usage) == 1 else ""
+    if (not served or not (served == model or served.startswith(model + "-"))
+            or not isinstance(usage[served], dict) or usage[served].get("webSearchRequests", 0) != 0
+            or usage[served].get("modelCalls", 1) != 1 or not isinstance(server_usage, dict)
             or server_usage.get("web_search_requests", 0) != 0):
         return failed("unexpected model or web-search usage")
     text = result.get("result")
