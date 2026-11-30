@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/bot_pids.sh"
 # Watchdog agent (operator 2026-06-24: "an agent that starts the bot and
 # monitors it to make sure it is always doing something").
 #
@@ -23,7 +24,7 @@ LOG="$REPO_DIR/watchdog.log"
 
 _log() { echo "$(date '+%F %T') [watchdog] $*" | tee -a "$LOG"; }
 
-_bot_pids() { pgrep -f "python.*main.py" 2>/dev/null | tr '\n' ' '; }
+_bot_pids() { bot_pids | tr '\n' ' '; }
 
 _log_fresh() {
   # true if bot.log was modified within STALL_MIN minutes
@@ -39,9 +40,9 @@ _start_bot() {
 
 _restart_bot() {
   _log "restarting bot (stalled or dead)"
-  pkill -INT -f "python.*main.py" 2>/dev/null || true
+  bot_signal INT 2>/dev/null || true
   sleep 5
-  pkill -KILL -f "python.*main.py" 2>/dev/null || true
+  bot_signal KILL 2>/dev/null || true
   sleep 2
   _start_bot
 }

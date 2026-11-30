@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/bot_pids.sh"
 # Uninstall the bot LaunchAgent. Bot will stop and not auto-respawn.
 
 set -euo pipefail
@@ -14,11 +15,11 @@ if [[ -f "$PLIST_DEST" ]]; then
 fi
 
 # Belt-and-suspenders: also kill any lingering python main.py process.
-if pgrep -f "python.*main.py" >/dev/null; then
+if [ -n "$(bot_pids)" ]; then
   echo "[autonomous] Stopping bot processes..."
-  pkill -TERM -f "python.*main.py" || true
+  bot_signal TERM || true
   sleep 2
-  pkill -KILL -f "python.*main.py" 2>/dev/null || true
+  bot_signal KILL 2>/dev/null || true
 fi
 
 echo "[autonomous] Uninstalled. Bot will not auto-start anymore."

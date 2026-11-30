@@ -37,12 +37,14 @@ if [[ "$RUN_VIDEO_ENABLED" == "1" || "$RUN_VIDEO_SHARE" == "1" ]]; then
 fi
 
 # Make sure no other instance is already running (would race on Safari).
-if pgrep -f "python.*main.py" >/dev/null; then
+# Only this repo's bot: see bin/bot_pids.sh.
+source "$REPO_DIR/bin/bot_pids.sh"
+if [[ -n "$(bot_pids)" ]]; then
   echo "[run] Another bot is already running. Stopping it first..."
-  pkill -TERM -f "python.*main.py" || true
+  bot_signal TERM || true
   sleep 2
-  if pgrep -f "python.*main.py" >/dev/null; then
-    pkill -KILL -f "python.*main.py" || true
+  if [[ -n "$(bot_pids)" ]]; then
+    bot_signal KILL || true
     sleep 1
   fi
 fi

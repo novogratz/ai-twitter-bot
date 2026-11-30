@@ -21,6 +21,10 @@ ledger showed 423–596 Replies a day, each one after a like of its parent.
   The first live read found the tab still empty after six seconds; the first viewport
   now waits up to twelve more and its answer is logged. The next read recorded nine
   answered posts the store did not have.
+- Launch and stop scripts select the bot by its working directory
+  (`bin/bot_pids.sh`): `bin/run.sh`'s bare `pkill -f "python.*main.py"` had
+  also killed the video pipeline's ComfyUI server (`main.py --port 8188`) mid-render
+  at 22:33. Never stop a process by the bare name `main.py`.
 
 # AGENTS.md
 

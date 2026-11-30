@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/bot_pids.sh"
 # Install the bot as a macOS LaunchAgent.
 #
 # Result: bot starts at login + auto-respawns on crash + survives reboots.
@@ -19,13 +20,13 @@ if [[ ! -f "$PLIST_SRC" ]]; then
 fi
 
 # 1. Stop any running bot (graceful) so launchd can take over without conflicts.
-if pgrep -f "python.*main.py" >/dev/null; then
+if [ -n "$(bot_pids)" ]; then
   echo "[autonomous] Stopping existing bot processes..."
-  pkill -TERM -f "python.*main.py" || true
+  bot_signal TERM || true
   sleep 3
-  if pgrep -f "python.*main.py" >/dev/null; then
+  if [ -n "$(bot_pids)" ]; then
     echo "[autonomous] Forcing remaining processes..."
-    pkill -KILL -f "python.*main.py" || true
+    bot_signal KILL || true
     sleep 1
   fi
 fi
