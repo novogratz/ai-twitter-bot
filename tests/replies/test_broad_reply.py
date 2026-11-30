@@ -68,7 +68,7 @@ def test_search_preview_is_replaced_before_generation_and_final_send(monkeypatch
         seen.append(("model", kwargs["text"]))
         return Generation(Outcome.WRITTEN, "en", "Test on the target domain before tuning on it.")
     monkeypatch.setattr(pipeline.reply_generator, "generate", generate)
-    monkeypatch.setattr(pipeline, "_wait_out_reply_spacing", lambda label: None)
+    monkeypatch.setattr(pipeline, "_wait_out_reply_spacing", lambda label, *_: None)
     def send(target, text, **kwargs):
         seen.append(("send", kwargs["expected_text"]))
         return WriteOutcome.SHIPPED

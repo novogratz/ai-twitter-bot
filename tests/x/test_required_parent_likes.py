@@ -194,3 +194,9 @@ def test_disabled_feature_preserves_invited_transport_without_parent_like(requir
     assert send(parent) is WriteOutcome.SHIPPED
     assert not parent.page.clicks
     assert [r["action"] for r in parent.ledger.rows] == [ag.REPLY]
+
+
+@pytest.fixture(autouse=True)
+def _like_every_parent(settings_override):
+    """These tests pin the parent-like step; the Account's 80% share is tested elsewhere."""
+    settings_override(REPLY_PARENT_LIKE_SHARE=1.0)

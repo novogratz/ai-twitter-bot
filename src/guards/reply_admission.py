@@ -201,7 +201,7 @@ def judge_reply(url: str, draft: str, *, debate_turn: bool = False) -> Verdict:
     if not verdict:
         return verdict
     author = verdict.author
-    ok, why = action_guard.can_post(action_guard.REPLY)
+    ok, why = action_guard.can_post(action_guard.REPLY, target=url)
     if not ok:
         return Verdict(Refusal.SPACING, why, author)
 

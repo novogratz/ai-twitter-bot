@@ -87,7 +87,7 @@ REPLY_STYLE_BOUNDS = {"REPLY_MIN_CHARS": 8, "REPLY_MIN_LIKES": 0, "FEED_SWEEP_IN
                       "REPLY_WORKLOAD_BOOST_DAYS": 4, "REPLY_WORKLOAD_BOOST_TARGET": 200,
                       "REPLY_CURATED_MODE": False, "REPLY_BROAD_DISCOVERY": False, "REPLY_MIN_FOLLOWERS": 5000, "REPLY_SHORT_MAX_CHARS": 140,
                       "CURATED_WATCH_REPLIES_PER_DAY": 3, "CURATED_WATCH_REPOSTS_PER_DAY": 3,
-                      "REPLY_REQUIRE_PARENT_LIKE": False,
+                      "REPLY_REQUIRE_PARENT_LIKE": False, "REPLY_PARENT_LIKE_SHARE": 1.0,
                       "CURATED_WATCH_REPLY_MIN_SECONDS": 21600, "CURATED_WATCH_REPOST_MIN_SECONDS": 21600,
                       "MAX_REPLIES_PER_DAY": 1400, "REPLY_ALL_DAY": False,
                       "REPLY_REVIEW_ONLY": False, "REPLY_MANUAL_DISCOVERY": False, "REPLY_MANUAL_ORDINARY": False,
@@ -162,23 +162,23 @@ def dry_run(monkeypatch, tmp_path, unwalled, capsys):
 def test_live_account_uses_automatic_broad_replies_and_fast_scoped_elon_actions(dry_run):
     shown = dry_run({})
     assert shown["mode"] == "broad_artist_and_technical"
-    assert set(shown["jobs"]) == {"direct_reply_job", "feed_sweep_job", "opt_out_mentions_job", "priority_watch_job", "priority_actions_job", "curated_repost_job", "priority_reply_job"}
+    assert set(shown["jobs"]) == {"direct_reply_job", "feed_sweep_job", "opt_out_mentions_job", "manual_replies_job", "priority_watch_job", "priority_actions_job", "curated_repost_job", "priority_reply_job"}
     assert shown["manual_review_required"] is False
     assert shown["manual_discovery"] is False
     assert shown["daily_draft_limit"] == shown["draft_session_limit"] == 0
     assert shown["workload_boost"]["active"] is False
     assert shown["draft_sessions"] == []
-    assert shown["maximum_replies_per_day"] == shown["planned_daily_total_cap"] == 1400
-    assert shown["daily_advisory_target"] == 1400
-    assert shown["advisory_reply_targets"] == [1400, 1400]
+    assert shown["maximum_replies_per_day"] == shown["planned_daily_total_cap"] == 200
+    assert shown["daily_advisory_target"] == 200
+    assert shown["advisory_reply_targets"] == [200, 200]
     assert shown["minimum_followers"] is None and shown["minimum_parent_likes"] == 5
     assert shown["large_account_priority"] is False
     assert shown["maximum_reply_characters"] == 140
     assert shown["maximum_reply_words"] == 24 and shown["maximum_reply_sentences"] == 1
     assert shown["maximum_per_author_per_day"] == 1
-    assert shown["minimum_seconds_between_replies"] == 8
-    assert shown["reply_jitter_seconds"] == 4
-    assert shown["reposts"] == shown["watched_replies"] == 1400
+    assert shown["minimum_seconds_between_replies"] == 120
+    assert shown["reply_jitter_seconds"] == 180
+    assert shown["reposts"] == 25 and shown["watched_replies"] == 20
     assert shown["confirmed_parent_like_required"] is True
     assert shown["watched_repost_scope"] == "verified new watched-author originals across topics"
     assert shown["watched_reply_limits"] == {"words": 12, "characters": 90}

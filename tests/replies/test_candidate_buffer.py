@@ -126,7 +126,7 @@ def test_source_expiry_is_checked_after_generation_and_after_spacing(monkeypatch
             llm.default = draft
         else:
             llm.default = "This SI model needs broader evaluation 🙂"
-            monkeypatch.setattr(pipeline, "_wait_out_reply_spacing", lambda _: now.__setitem__(0, now[0] + 2000))
+            monkeypatch.setattr(pipeline, "_wait_out_reply_spacing", lambda _, *__: now.__setitem__(0, now[0] + 2000))
         assert buffer.run(job(False), pipeline.Cycle(), max_generations=1) == 0
     assert chokepoint.sent == [] and replied_store.load_replied() == set()
 

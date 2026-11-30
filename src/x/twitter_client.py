@@ -1441,8 +1441,9 @@ def reply_to_tweet(tweet_url: str, reply_text: str, *, debate_turn: bool = False
                 return WriteOutcome.REFUSED
             # Authorize only this parent's required like, after admission,
             # the permanent claim and the actual standalone-page verification.
-            if not settings.get("REPLY_INVITED_ONLY") or settings.get("REPLY_REQUIRE_PARENT_LIKE"):
-                from ..guards import reply_parent_like
+            from ..guards import reply_parent_like
+            if ((not settings.get("REPLY_INVITED_ONLY") or settings.get("REPLY_REQUIRE_PARENT_LIKE"))
+                    and reply_parent_like.wanted(tweet_url)):
                 token = _REPLY_LIKE_PARENT.set(tweet_url)
                 try:
                     with reply_parent_like.scope(tweet_url, expected_text):

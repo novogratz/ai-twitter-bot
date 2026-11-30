@@ -133,7 +133,16 @@ _SPACING = {
 }
 
 
-def _spacing_gap(action: str) -> float:
+def _watched_reply(target: str) -> bool:
+    """A watched author's Reply keeps its own short gap (Operator, 2026-11-29)."""
+    if not target:
+        return False
+    from . import reply_selection
+    from ..core import account
+    return reply_selection.broad() and account.watched_url(target)
+
+
+def _spacing_gap(action: str, target: str = "") -> float:
     """The gap the next write of `action` needs after the previous one.
 
     The jitter is drawn once per previous write of that action, seeded on its
@@ -143,6 +152,10 @@ def _spacing_gap(action: str) -> float:
     if action not in _SPACING:
         raise ValueError(f"no write spacing for {action!r}")
     base, jitter = (getattr(config, name) for name in _SPACING[action])
+    if action == REPLY and _watched_reply(target):
+        # Operator, 2026-11-29: ordinary Replies are paced like a person (minutes
+        # apart); the watched author's first-two-minute Reply keeps the 8-second floor.
+        return 8.0
     if action == REPLY:
         from . import reply_selection
         if reply_selection.broad():
@@ -156,18 +169,18 @@ def _spacing_gap(action: str) -> float:
     return base + random.Random(seed).uniform(0, jitter)
 
 
-def seconds_until_allowed(action: str) -> float:
+def seconds_until_allowed(action: str, target: str = "") -> float:
     """Seconds before `can_post(action)` stops refusing on spacing; 0 when
     the spacing is clear or nothing was written yet. Never more than one
     gap: a ledger row stamped in the future (clock set back, copied ledger)
     must not park a waiting job for hours; can_post still refuses it."""
-    gap = _spacing_gap(action)
+    gap = _spacing_gap(action, target)
     return min(gap, max(0.0, gap - _seconds_since_last(action)))
 
 
-def too_soon(action: str) -> str:
+def too_soon(action: str, target: str = "") -> str:
     """Why the spacing refuses the next write of `action`, "" when clear."""
-    gap = _spacing_gap(action)
+    gap = _spacing_gap(action, target)
     if _seconds_since_last(action) < gap:
         return f"too soon since last {action} (need ~{int(gap)}s gap)"
     return ""
@@ -277,5 +290,5 @@ def can_post(action: str, *, target: str = "", reply_parent: bool = False, news:
         from . import reply_budget
         if why := reply_budget.refusal(target):
             return False, why
-    why = too_soon(action)
+    why = too_soon(action, target if action == REPLY else "")
     return (False, why) if why else (True, "")
