@@ -312,7 +312,7 @@ _SHORT_ENGLISH_CUES = re.compile(
     r"nicely|quietly|neatly|honestly|exactly|saved|saving|belongs|beats|"
     r"beautifully|delightfully|well|done|fair|enough|fewer|empty|tricks|"
     r"required|without|better|worse|good|neat|pay|rent|checking|shipped|such|sounds|"
-    r"happy|congrats|congratulations|deserve|deserves|give|keep|keeps|insists|building|fake|only|sound|unexpected|quite|makes|video|verifying)\b", re.IGNORECASE)
+    r"happy|congrats|congratulations|deserve|deserves|give|keep|keeps|insists|building|fake|only|sound|unexpected|quite|makes|video|verifying|crew|hours)\b", re.IGNORECASE)
 _FRENCH_REPLY_CUES = re.compile(
     r"\b(?:bonjour|merci|oui|non|mais|avec|pour|très|tres|c'est|j'aime|"
     r"vraiment|beaucoup|toujours|jamais|bravo)\b", re.IGNORECASE)
@@ -360,6 +360,7 @@ mecha apple intelligence support holding onto m ipad appealing api switching
 sweeter quite gas behind autumn cool video
 family tech includes verifying reality
 slow day another boring just
+crew four hours
 """.split())
 
 

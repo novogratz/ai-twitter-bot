@@ -626,3 +626,13 @@ def test_verified_short_video_caption_passes_only_for_its_caller(text):
 ])
 def test_short_title_keeps_french_and_long_unidentified_prose_closed(text):
     assert not cg.validate(text, kind="original", short_title=True)[0]
+
+
+@pytest.mark.parametrize("text,allowed", [
+    ("No crew, under four hours.", True),  # live false refusal, 2026-11-29 23:09
+    ("No crew, under four heures.", False),
+    ("No crew, merci.", False),
+    ("No crew, under four quuxaloom.", False),
+])
+def test_live_crew_hours_reply_keeps_bounded_english_vocabulary(text, allowed):
+    assert cg.validate(text, kind="reply")[0] is allowed
