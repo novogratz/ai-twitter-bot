@@ -544,9 +544,10 @@ def test_pipelined_generation_overlaps_posting(llm, chokepoint):
 
 
 @pytest.fixture
-def spacing(llm, chokepoint, monkeypatch, memory_ledger):
+def spacing(llm, chokepoint, monkeypatch, memory_ledger, settings_override):
     """A Toronto noon clock that the pipeline's sleeps advance. The stub
     chokepoint records each Reply in the ledger, as a ship would."""
+    settings_override(MIN_SECONDS_BETWEEN_REPLIES=8, REPLY_JITTER_SECONDS=4)
     from src.guards import action_guard as ag, active_hours
 
     s = SimpleNamespace(chokepoint=chokepoint, slept=[], waited_at_send=[], gap_after_send=[],
@@ -668,7 +669,7 @@ def test_concurrent_workers_recheck_spacing_inside_their_send_turn(monkeypatch):
     first_url, second_url = fresh("first"), fresh("second")
     entered, release = threading.Event(), threading.Event()
     events = []
-    monkeypatch.setattr(rp, "_wait_out_reply_spacing", lambda label: events.append("wait:" + label))
+    monkeypatch.setattr(rp, "_wait_out_reply_spacing", lambda label, *_: events.append("wait:" + label))
     def send(url, text, **kwargs):
         events.append("send:" + url)
         if url == first_url:
@@ -692,7 +693,7 @@ def test_parent_answered_during_generation_does_not_spend_a_spacing_gap(monkeypa
     from src.replies.reply_generator import Generation, Outcome
     url = fresh("builder")
     assert replied_store.claim(url), "another worker's confirmed or uncertain submission"
-    monkeypatch.setattr(rp, "_wait_out_reply_spacing", lambda label: pytest.fail("waited for an answered post"))
+    monkeypatch.setattr(rp, "_wait_out_reply_spacing", lambda label, *_: pytest.fail("waited for an answered post"))
     monkeypatch.setattr(rp.twitter_client, "reply_to_tweet", lambda *a, **kw: pytest.fail("opened an answered post"))
     generation = Generation(Outcome.WRITTEN, "en", "A useful specific reaction.")
     assert rp._send(job(), candidate(url, "SI model"), "builder", generation) == 0

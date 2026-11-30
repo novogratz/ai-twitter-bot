@@ -84,6 +84,7 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
                 from src.replies.direct_reply import run_direct_reply_cycle
                 from src.replies.feed_sweeper_bot import run_feed_sweep_cycle
                 from src.replies.help_requests import read_opt_out_mentions
+                from src.replies.manual_replies import sync_manual_replies
                 for_you_first = settings.get("REPLY_FOR_YOU_FIRST")
                 direct_seconds = settings.get("DIRECT_REPLY_INTERVAL_MINUTES") * 60 if for_you_first else 120
                 ordinary = () if settings.get("REPLY_MANUAL_ORDINARY") else (
@@ -92,7 +93,9 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
                          2 if for_you_first else 10))
                 if for_you_first:
                     ordinary = ordinary[::-1]
-                for fn, name, seconds, first in (*ordinary, (read_opt_out_mentions, "opt_out_mentions", 600, 1)):
+                # Operator, 2026-11-29: Replies sent by hand close their post; read first at start.
+                for fn, name, seconds, first in ((sync_manual_replies, "manual_replies", 600, 1), *ordinary,
+                                                 (read_opt_out_mentions, "opt_out_mentions", 600, 1)):
                     scheduler.add_job(awake_job(health.wrap_job(fn, name), reply=True),
                                       trigger=IntervalTrigger(seconds=seconds), id=name + "_job",
                                       next_run_time=datetime.now(timezone.utc) + timedelta(seconds=first))

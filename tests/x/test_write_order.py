@@ -151,7 +151,7 @@ def test_post_refused_never_opens_the_page(trace):
 
 def test_post_refused_on_recheck_releases_the_lock(trace, monkeypatch):
     answers = [(True, ""), (False, "slot taken")]
-    monkeypatch.setattr(ag, "can_post", lambda *a: trace.events.append("guard:can_post") or answers.pop(0))
+    monkeypatch.setattr(ag, "can_post", lambda *a, **_: trace.events.append("guard:can_post") or answers.pop(0))
     assert tc.post_tweet(TEXT) is W.REFUSED
     assert trace.events == ["guard:can_post", "lock", "guard:can_post", "unlock"]
 
@@ -535,3 +535,9 @@ def test_a_like_walk_skipping_liked_posts_logs_one_line_each(trace, monkeypatch)
 
 
 pytestmark = pytest.mark.usefixtures("open_topic_account")
+
+
+@pytest.fixture(autouse=True)
+def _like_every_parent(settings_override):
+    """These tests pin the parent-like step; the Account's 80% share is tested elsewhere."""
+    settings_override(REPLY_PARENT_LIKE_SHARE=1.0)

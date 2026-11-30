@@ -211,7 +211,7 @@ def _yield_for_prepared_reply(url, selected):
     max_chars, max_words = reply_selection.short_reply_limits(x_urls.author(url))
     if (not isinstance(reply, str) or not 1 <= len(reply.split()) <= max_words or len(reply) > max_chars
             or not _ready(url, "reply") or not reply_admission.judge_parent(url)
-            or action_guard.seconds_until_allowed(action_guard.REPLY) > 0):
+            or action_guard.seconds_until_allowed(action_guard.REPLY, url) > 0):
         return False
     now = time.monotonic()
     with _queue_lock:

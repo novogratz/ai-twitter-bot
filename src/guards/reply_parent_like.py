@@ -9,6 +9,20 @@ from ..x import x_urls
 _SOURCE = ContextVar("admitted_reply_parent_like", default=None)
 
 
+def wanted(url) -> bool:
+    """Operator, 2026-11-29: "like 80% of replies". A stable draw on the status ID
+    decides whether this Reply first likes its parent; the rest ship without a like."""
+    import hashlib
+    share = settings.get("REPLY_PARENT_LIKE_SHARE")
+    if share >= 1:
+        return True
+    sid = x_urls.status_id(x_urls.canonical_status_url(url) or "")
+    if not sid or share <= 0:
+        return False
+    draw = int(hashlib.sha256(f"parent-like:{sid}".encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
+    return draw < share
+
+
 @contextmanager
 def scope(url, text):
     """Only the Reply transaction enters this after its exact-source check."""

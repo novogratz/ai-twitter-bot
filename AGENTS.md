@@ -1,3 +1,24 @@
+2026-11-29, look human; never answer a post already answered by hand — Before a
+restart the Operator says "i dont want to look too spammy or like a bot", then
+"make all changes to look like human also dont reply to posts already replied or
+if i replied manually with my phone already" and "like 80% of replies". The
+ledger showed 423–596 Replies a day, each one after a like of its parent.
+
+- Ordinary Replies: `MIN_SECONDS_BETWEEN_REPLIES = 120` plus 0–180 s jitter (two
+  to five minutes apart), `MAX_REPLIES_PER_DAY = 200`, targets 200. Thank-yous
+  share that spacing.
+- Watched author: his Reply keeps an 8-second gap from the last Reply
+  (`action_guard` spacing is target-aware), so the two-minute window survives the
+  slower pace; 20 Replies and 25 reposts of his a day at most.
+- `REPLY_PARENT_LIKE_SHARE = 0.8`: a stable draw on the status ID decides whether
+  a Reply first likes its parent; one Reply in five ships without a like. The
+  watched author's selected posts are still liked by the action job.
+- `manual_replies_job` (every ten minutes, first at start) reads our profile's
+  Replies tab and adds the post right above each of our Replies to the Replied
+  store, so a Reply sent from the phone closes that post before any draft. The
+  page check at the Reply click stays. A wrong pairing only ever skips a post; a
+  manual Reply older than the four viewports read is only caught by the page check.
+
 # AGENTS.md
 
 2026-11-25, one share every ninety minutes, cast required — After the two test

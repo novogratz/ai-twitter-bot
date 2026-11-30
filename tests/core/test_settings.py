@@ -169,12 +169,12 @@ def test_restored_broad_discovery_preserves_budgets_and_restricts_writes(fresh, 
         assert settings.get("REPLY_MANUAL_DISCOVERY") is False
         assert settings.get("REPLY_REVIEW_ONLY") is False
         assert settings.get("REPLY_INVITED_ONLY") is True
-        assert settings.get("MAX_REPLIES_PER_DAY") == 1400
+        assert settings.get("MAX_REPLIES_PER_DAY") == 200
         assert settings.get("REPLY_PREFERRED_MIN_LIKES") == 3
         assert settings.get("REPLY_REQUIRE_PARENT_LIKE") is True
         assert settings.get("REPLY_SHORT_MAX_CHARS") == 140
-        assert settings.get("CURATED_WATCH_REPLIES_PER_DAY") == 1400
-        assert settings.get("CURATED_WATCH_REPOSTS_PER_DAY") == 1400
+        assert settings.get("CURATED_WATCH_REPLIES_PER_DAY") == 20
+        assert settings.get("CURATED_WATCH_REPOSTS_PER_DAY") == 25
         assert settings.get("CURATED_WATCH_REPLY_MIN_SECONDS") == 8
         assert settings.get("CURATED_WATCH_REPOST_MIN_SECONDS") == 60
 

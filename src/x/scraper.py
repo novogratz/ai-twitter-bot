@@ -624,3 +624,68 @@ def scrape_own_tweet_and_replies():
 
         safari.close_front_tab()
         return None
+
+
+_OWN_REPLY_PARENTS_JS = r"""
+(() => {
+  const self = __SELF__;
+  const path = location.pathname.toLowerCase();
+  if (!self.some(h => path === '/' + h + '/with_replies')) return JSON.stringify({error: 'route'});
+  const status = a => {
+    for (const link of a.querySelectorAll('a[href*="/status/"]')) {
+      if (link.closest('[data-testid="quoteTweet"], div[role="link"]') || !link.querySelector('time')) continue;
+      const m = link.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)\/?$/);
+      if (m) return {author: m[1].toLowerCase(), url: 'https://x.com/' + m[1] + '/status/' + m[2]};
+    }
+    return null;
+  };
+  const articles = [...document.querySelectorAll('main article')];
+  const parents = [];
+  for (let i = 1; i < articles.length; i++) {
+    const mine = status(articles[i]), prev = status(articles[i - 1]);
+    if (!mine || !prev || !self.includes(mine.author) || self.includes(prev.author)) continue;
+    // A repost or a pin above our post is not its parent.
+    if (articles[i - 1].querySelector('[data-testid="socialContext"]')) continue;
+    parents.push(prev.url);
+  }
+  return JSON.stringify({parents, articles: articles.length});
+})()
+"""
+
+
+def scrape_own_reply_parents(scroll_passes: int = 4) -> list | None:
+    """Posts our profile's Replies tab shows directly above one of our posts.
+
+    Operator, 2026-11-29: "dont reply to posts ... if i replied manually with
+    my phone already". The tab renders each conversation as its parent then
+    our Reply, so the post right above ours is the one we answered, whoever
+    sent it. A wrong pairing only ever skips a post. None when unreadable.
+    """
+    from ..core import account
+    handle = account.current().handle.strip().lstrip("@")
+    if not handle:
+        return None
+    js = _OWN_REPLY_PARENTS_JS.replace("__SELF__", json.dumps(sorted(account.own_handles())))
+    found, readable = [], False
+    with safari._safari_lock:
+        if not safari.open_url(f"https://x.com/{handle}/with_replies"):
+            return None
+        try:
+            time.sleep(6)
+            for index in range(scroll_passes + 1):
+                try:
+                    data = json.loads(safari._run_js(js, 10, log_prefix="[MANUAL-REPLIES]") or "{}")
+                except (TypeError, ValueError):
+                    data = {}
+                if isinstance(data, dict) and isinstance(data.get("parents"), list):
+                    readable = readable or data.get("articles", 0) > 0
+                    found += [u for u in data["parents"] if isinstance(u, str)]
+                if index < scroll_passes:
+                    safari._scroll_page()
+                    time.sleep(2)
+        finally:
+            safari.close_front_tab()
+    if not readable:
+        return None
+    urls = {x_urls.canonical_status_url(u) for u in found}
+    return sorted(u for u in urls if u)

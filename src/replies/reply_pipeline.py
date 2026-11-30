@@ -397,11 +397,11 @@ def _send(job: Job, candidate: Candidate, author: str, generation: Generation) -
                 return 0
             with reply_diagnostics.measure("spacing_wait"):
                 if (candidate.expires_at is not None and account.watched_url(url)
-                        and action_guard.seconds_until_allowed(action_guard.REPLY)
+                        and action_guard.seconds_until_allowed(action_guard.REPLY, url)
                         >= candidate.expires_at - time.time()):
                     log.info("[%s] Watched Reply would miss its source deadline during pacing: %s", job.label, url)
                     return 0
-                _wait_out_reply_spacing(job.label)
+                _wait_out_reply_spacing(job.label, url)
             verdict = _parent_verdict(job, candidate)
             if not verdict:
                 reply_diagnostics.record("send", "parent_no_longer_admitted")
@@ -518,21 +518,21 @@ def _run_pipelined(job: Job, candidates, cycle: Cycle, max_generations: int | No
     return shipped
 
 
-def _wait_out_reply_spacing(label: str) -> None:
+def _wait_out_reply_spacing(label: str, url: str = "") -> None:
     """Wait, outside the Safari lock, for the Reply spacing action_guard will
     require: the next generation is often ready 0-2 s after the last Reply
     and would be refused on spacing, its model call wasted. The chokepoint
     still judges. Re-read spacing after a competing sender or urgent handoff,
     preserving the finished draft instead of knowingly submitting too soon.
     Short slices so a stop request or bedtime raises OutsideActiveHours."""
-    remaining = action_guard.seconds_until_allowed(action_guard.REPLY)
+    remaining = action_guard.seconds_until_allowed(action_guard.REPLY, url)
     if remaining > 0:
         log.info(f"[{label}] Waiting {remaining:.1f}s for Reply spacing...")
     while remaining > 0:
         require_active()
         if _SEND_LOCK.yield_to_urgent():
-            remaining = action_guard.seconds_until_allowed(action_guard.REPLY)
+            remaining = action_guard.seconds_until_allowed(action_guard.REPLY, url)
             continue
         step = min(remaining, _SPACING_WAIT_SLICE_SECONDS)
         _sleep(step)
-        remaining = action_guard.seconds_until_allowed(action_guard.REPLY)
+        remaining = action_guard.seconds_until_allowed(action_guard.REPLY, url)

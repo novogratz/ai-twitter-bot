@@ -1,5 +1,13 @@
 # Editorial policy — November 20, 2026
 
+2026-11-29, a human pace — The Operator: "i dont want to look too spammy or like a
+bot". Ordinary Replies are two to five minutes apart (120 s plus 0–180 s jitter),
+200 a day at most including uncertain sends; one Reply in five skips the parent
+like (`REPLY_PARENT_LIKE_SHARE = 0.8`). The watched author keeps an 8-second gap
+for his two-minute window, at most 20 Replies and 25 reposts a day. A post the
+Operator already answered by hand, seen on our Replies tab, joins the permanent
+Replied store and is never answered by the bot.
+
 2026-11-25, later the same day — Videos the bot uploads carry no watermark:
 neither the source's nor the Account's. A thank-you answers only a first-level
 comment under a post of ours that starts its thread; a comment under one of our

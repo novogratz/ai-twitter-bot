@@ -312,7 +312,7 @@ def test_unready_reply_never_holds_independent_actions(monkeypatch, reason):
     source = approve(reply="" if reason == "no_reply" else "FACTS")
     if reason == "pacing":
         from src.guards import action_guard
-        monkeypatch.setattr(action_guard, "seconds_until_allowed", lambda action: 10)
+        monkeypatch.setattr(action_guard, "seconds_until_allowed", lambda action, *_: 10)
     if reason == "excluded":
         monkeypatch.setattr(reply_admission, "judge_parent", lambda *a: reply_admission.Verdict(reply_admission.Refusal.REPLY_EXCLUDED))
     assert not priority_watch._yield_for_prepared_reply(source["url"], watch_curation.selected(source["url"]))

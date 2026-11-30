@@ -155,7 +155,7 @@ def begin(url: str, text: str = "", *, thanks: bool = False) -> str:
             from . import reply_selection
             if why := reply_selection.text_refusal(x_urls.author(url), text, url=url):
                 return why
-        ok, why = guard.can_post(guard.REPLY)
+        ok, why = guard.can_post(guard.REPLY, target=url)
         if not ok:
             return why
         data[sid] = dict(target=url, status="pending", submitted_at=active_hours.now_local().isoformat())
