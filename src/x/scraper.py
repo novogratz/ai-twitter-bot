@@ -630,7 +630,7 @@ _OWN_REPLY_PARENTS_JS = r"""
 (() => {
   const self = __SELF__;
   const path = location.pathname.toLowerCase();
-  if (!self.some(h => path === '/' + h + '/with_replies')) return JSON.stringify({error: 'route'});
+  if (!self.some(h => path === '/' + h + '/with_replies')) return JSON.stringify({error: 'route', path: location.pathname, articles: -1});
   const status = a => {
     for (const link of a.querySelectorAll('a[href*="/status/"]')) {
       if (link.closest('[data-testid="quoteTweet"], div[role="link"]') || !link.querySelector('time')) continue;
@@ -673,10 +673,18 @@ def scrape_own_reply_parents(scroll_passes: int = 4) -> list | None:
         try:
             time.sleep(6)
             for index in range(scroll_passes + 1):
+                raw = ""
+                for _ in range(4 if index == 0 else 1):  # the first viewport may still be loading
+                    raw = safari._run_js(js, 10, log_prefix="[MANUAL-REPLIES]") or ""
+                    if '"articles":0' not in raw and raw:
+                        break
+                    time.sleep(3)
                 try:
-                    data = json.loads(safari._run_js(js, 10, log_prefix="[MANUAL-REPLIES]") or "{}")
+                    data = json.loads(raw or "{}")
                 except (TypeError, ValueError):
                     data = {}
+                if index == 0:
+                    log.info("[MANUAL-REPLIES] First viewport: %s", raw[:160] or "no answer")
                 if isinstance(data, dict) and isinstance(data.get("parents"), list):
                     readable = readable or data.get("articles", 0) > 0
                     found += [u for u in data["parents"] if isinstance(u, str)]

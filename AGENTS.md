@@ -18,6 +18,9 @@ ledger showed 423–596 Replies a day, each one after a like of its parent.
   store, so a Reply sent from the phone closes that post before any draft. The
   page check at the Reply click stays. A wrong pairing only ever skips a post; a
   manual Reply older than the four viewports read is only caught by the page check.
+  The first live read found the tab still empty after six seconds; the first viewport
+  now waits up to twelve more and its answer is logged. The next read recorded nine
+  answered posts the store did not have.
 
 # AGENTS.md
 
