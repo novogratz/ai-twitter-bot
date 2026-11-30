@@ -772,10 +772,13 @@ def like_priority_post(tweet_url: str) -> LikeOutcome:
                 return LikeOutcome.FAILED
             time.sleep(6)
             page = repost_page.read(url, "meme_read") if settings.get("REPLY_CURATED_MODE") else repost_page.read(url)
-            if (not page or x_urls.canonical_status_url(page.get("url", "")) != url
-                    or not _priority_source_ok(page)):
+            if not page or x_urls.canonical_status_url(page.get("url", "")) != url:
+                log.info("[PRIORITY] Like source page unreadable or not a standalone original: %s", url)
+                return LikeOutcome.REFUSED
+            if not _priority_source_ok(page):
                 return LikeOutcome.REFUSED
             if (selective and not watch_curation.reviewed(page)) or not watch_curation.actions_fresh(url):
+                log.info("[PRIORITY] Like source not reviewed or outside its freshness window: %s", url)
                 return LikeOutcome.REFUSED
             token = _REPLY_LIKE_PARENT.set(url) if repost_store.independent(url) else None
             try:
@@ -840,10 +843,19 @@ def repost_tweet(tweet_url: str, *, _meme=False) -> WriteOutcome:
             if page.get("state") == "reposted":
                 repost_store.remember(url, "observed", kind=kind)
                 return WriteOutcome.REFUSED
-            if not page or not _priority_source_ok(page) or not reviewed(page):
+            if not page:
+                log.info("[REPOST] Source page unreadable or not a standalone original: %s", url)
+                return WriteOutcome.REFUSED
+            if not _priority_source_ok(page):
+                return WriteOutcome.REFUSED
+            if not reviewed(page):
+                log.info("[REPOST] Source not reviewed for this repost: %s", url)
                 return WriteOutcome.REFUSED
             expected_source = (page.get("text"), page.get("media_id", ""))
-            if page.get("state") != "ready" or admit() is not None:
+            if page.get("state") != "ready":
+                log.info("[REPOST] Repost control not ready (%s): %s", page.get("state"), url)
+                return WriteOutcome.REFUSED
+            if admit() is not None:
                 return WriteOutcome.REFUSED
             if not (repost_store.claim(url, kind="meme") if _meme else repost_store.claim(url)):
                 return WriteOutcome.REFUSED
