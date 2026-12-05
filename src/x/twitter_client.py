@@ -1929,7 +1929,8 @@ def post_faceswap(path, caption: str, source: str) -> WriteOutcome:
 
 
 def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 10, aspect: str = "16:9",
-                  quote_url: str = "", slot: str = "", credit: str = "") -> WriteOutcome:
+                  quote_url: str = "", slot: str = "", credit: str = "", grok_post: str = "",
+                  grok_files=()) -> WriteOutcome:
     """A studio post (Operator, 2026-12-04): a Grok Imagine clip, or a short take quoting AI news.
 
     `life` (2026-12-05) is a short everyday-life post of the persona, text only, typed in X's own
@@ -1940,6 +1941,9 @@ def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 1
     the caption makes it a quote of that post. `news` quotes `quote_url` through its own Quote
     menu with the caption as our take. The claim in creative_store comes before any browser step
     and is kept once the Post click may have happened: SHIPPED needs our own status on the profile.
+
+    `grok_post` (2026-12-05) is a clip already made and upscaled to 60 fps by the Agent: it is opened
+    and handed to X as it is, with `grok_files` the video ids X may name its file after.
     """
     from ..core import account, reply_wording
     from ..core.state_errors import StateUnreadable
@@ -1987,14 +1991,23 @@ def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 1
 
     def imagine_steps():
         try:
-            clip = grok_imagine.generate(prompt, seconds=seconds, aspect=aspect)
+            if grok_post:
+                page = grok_imagine.open_post(grok_post)
+                if page.get("post") != grok_post or not page.get("main"):
+                    raise grok_imagine.ImagineError("the rendered clip did not open")
+                clip = {"post_id": grok_post, "url": f"{grok_imagine.PAGE}/post/{grok_post}"}
+            else:
+                clip = grok_imagine.generate(prompt, seconds=seconds, aspect=aspect)
         except grok_imagine.ImagineError as exc:
             log.info("[STUDIO] Grok Imagine produced nothing (%s); nothing posted.", exc)
             return WriteOutcome.FAILED
         state["grok"] = clip["url"]
         creative_store.note_grok(state["ident"], clip["url"])
         try:
-            grok_imagine.share_to_x(clip["post_id"], account.current().handle)
+            if grok_post:
+                grok_imagine.share_to_x(grok_post, account.current().handle, files=tuple(grok_files))
+            else:
+                grok_imagine.share_to_x(clip["post_id"], account.current().handle)
         except grok_imagine.ImagineError as exc:
             log.info("[STUDIO] The clip never reached a ready X composer (%s); nothing posted.", exc)
             return WriteOutcome.FAILED

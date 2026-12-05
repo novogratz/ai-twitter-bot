@@ -2677,3 +2677,10 @@ with their watermark removed.
 bangers and like it"), each quote of one of our posts of the last 36 hours is liked and answered once,
 through the ordinary Reply pipeline and its final checks; the like floor and the topic evidence are lifted
 for that exact quote only. Comments on our posts are answered ahead of ordinary Replies.
+
+2026-12-05, song dances, the WoW Forever episode, 60 fps only — On the Operator's requests, two daily
+dances (30 s, on the Operator's five songs, kept out of the public repo) and one daily Elon & Optimus
+episode in a WoW-style world replace three of the ten Grok Imagine slots; the daily total stays ten.
+Trump and Elon stand side by side in the middle of every clip. With `CREATIVE_60FPS`, a Grok Imagine clip
+is posted only once a video of it measures 50 fps or more (Grok's Agent converts it with ffmpeg); a clip
+that never does is never posted. Tonight (December 5) the bot does not sleep.

@@ -112,3 +112,7 @@ whitelist_discovered.json
 .replied_tweets.*.tmp
 .*.json.*.tmp
 action_ledger.json.tmp
+
+# Dance tracks (Operator, 2026-12-05): kept beside the Account, never pushed; the repo is public
+# and some tracks are commercial songs.
+accounts/*/dance_music/

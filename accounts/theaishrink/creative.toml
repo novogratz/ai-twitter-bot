@@ -14,12 +14,15 @@ life_prompt_file = "creative_life_prompt.md"
 # Toronto clock and kind. A slot is an opportunity, never a quota: no fitting idea, no post.
 # 2026-12-04, the Operator: "i dont see enough grok imagine stuff though ... increase it", then
 # "10 per day is cool": nine Grok Imagine slots and the daily dance, plus four news takes.
+# 2026-12-05: "do at least 2 video dance a day with grok imagine", "revive optimus and elon in wow
+# world continue to do 1 grok imagine per day": a second dance (18:45) and the daily Elon & Optimus
+# episode (09:50) take two of the Grok Imagine slots; still ten Grok Imagine posts a day.
 slots = [
   { clock = "05:50", kind = "imagine" },
   { clock = "06:50", kind = "life" },
   { clock = "07:40", kind = "news" },
   { clock = "08:45", kind = "imagine" },
-  { clock = "09:50", kind = "imagine" },
+  { clock = "09:50", kind = "saga" },
   { clock = "10:45", kind = "news" },
   { clock = "11:45", kind = "dance" },
   { clock = "12:45", kind = "imagine" },
@@ -28,7 +31,7 @@ slots = [
   { clock = "15:45", kind = "imagine" },
   { clock = "16:45", kind = "imagine" },
   { clock = "17:45", kind = "news" },
-  { clock = "18:45", kind = "imagine" },
+  { clock = "18:45", kind = "dance" },
   { clock = "19:30", kind = "life" },
   { clock = "20:15", kind = "imagine" },
   { clock = "21:45", kind = "imagine" },
@@ -67,15 +70,46 @@ excluded = '\b(elections?|vote|voting|ballots?|campaign|republicans?|democrats?|
 # 60fps with the SI team at the white house ... I want at least 1 per day like this". The hit
 # (status 2125946756806664523, Nov 26): a 15 s 1920x1080 clip, caption "HAPPY THANKSGIVING 🇺🇸🇺🇸❤️❤️🦃🦃
 # Made with @grok @imagine", 84 likes and 33 reposts.
-dance_brief = """THE DAILY DANCE: the SI team (Elon Musk of Tesla and SpaceX, Jensen Huang of Nvidia, Sam Altman of OpenAI,
-Dario Amodei of Anthropic and Mark Zuckerberg of Meta; name each one with the company in the prompt;
-the President may host and join in, always looking great) dances together
-at the White House: the East Room, the Rose Garden, the South Lawn or the Oval Office. A tight,
-joyful, perfectly synchronized choreography with real moves, a beat drop, confetti or flags, a hero
-camera that circles the group, everyone smiling and looking cool. Tie it to today when there is a
-reason (a holiday, a big launch, Friday, a record): costumes, props and the caption follow it.
-16:9, 15 seconds. The caption is short and festive, in capitals when it celebrates something,
-with two to six emoji, like "HAPPY THANKSGIVING 🇺🇸🇺🇸❤️❤️🦃🦃"; the credit line is added for you."""
+dance_brief = """THE DANCE (twice a day): the SI team dances together at the White House: the East Room,
+the Rose Garden, the South Lawn at night or the Oval Office. President Donald Trump and Elon Musk of
+Tesla and SpaceX are ALWAYS in the middle of the formation and of every shot, the stars, side by side
+(Operator, 2026-12-05: "always put donald trump and elon musk in middle of videos"); around them Jensen
+Huang of Nvidia, Sam Altman of OpenAI, Dario Amodei of Anthropic, Mark Zuckerberg of Meta and a Tesla
+Optimus robot, and now and then one surprise guest dancer. Name each one with the company in the prompt.
+A tight, joyful, perfectly synchronized choreography on THE SONG GIVEN BELOW (its own dance style), a
+beat drop, confetti or flags, a hero camera that circles the group, everyone smiling and looking great.
+Tie it to today when there is a reason (a holiday, a big launch, Friday, a record): costumes, props and
+the caption follow it. 16:9, 30 seconds, several camera angles and zooms, cut on the beat. The caption
+is short and festive, in capitals when it celebrates something, with two to six emoji, like "HAPPY
+THANKSGIVING 🇺🇸🇺🇸❤️❤️🦃🦃"; the credit line is added for you."""
+
+# Operator, 2026-12-05: "here are the music save them in the repo and do at least 2 video dance a day
+# with grok imagine". The files sit in accounts/theaishrink/dance_music/, kept out of git (the repo is
+# public and some songs are commercial); a track whose file is missing is skipped.
+music_folder = "dance_music"
+dance_tracks = [
+  { file = "si_tektonik.mp3", title = "SI Tektonik", moves = "tecktonik electro dance: fast windmill arms, hands circling the head, sharp sliding footwork" },
+  { file = "mayahi.mp3", title = "Mayahi (Dragostea Din Tei)", moves = "the Numa Numa party dance: big arm waves, head bobs, jumping in sync, pure joy" },
+  { file = "ymca.m4a", title = "YMCA", moves = "the YMCA dance: arms spelling Y-M-C-A together on the chorus, clapping, marching in place" },
+  { file = "agi_is_coming.mp3", title = "AGI is Coming", moves = "an epic stadium anthem dance: slow powerful build, then a huge synchronized drop with fists in the air" },
+  { file = "just_elon.m4a", title = "Just Elon", moves = "a cool swagger dance: shoulder shimmies, finger points at the camera, Elon spotlighted in the center" },
+]
+
+# Operator, 2026-12-05: "revive optimus and elon in wow world continue to do 1 grok imagine per day".
+# The series ran in October 2026 (pinned status 2107607335971463430: "POV: Elon and Optimus just
+# logged into WoW For Ever💀 Stormwind was not ready. ⚔️🦾").
+saga_brief = """TODAY'S EPISODE OF OUR SERIES "ELON & OPTIMUS IN WOW FOREVER": Elon Musk of Tesla and SpaceX
+and his Tesla Optimus robot buddy adventure through an epic high-fantasy online-game world in the style
+of World of Warcraft: a grand stone capital city like Stormwind with blue banners, gryphon riders over
+golden forests, dwarven forges, elven towers, orc camps, dragons, underwater naga kingdoms, legendary
+mounts. Each episode is ONE new adventure there that people get at a glance: they unlock a new zone,
+tame a legendary mount, win a tavern brawl, crash a royal feast, fly a gryphon in first person, beat a
+raid boss with a Starship, open a Tesla dealership in the capital. Elon is in the middle of the shot,
+heroic and grinning; Optimus is loyal, funny and a little too literal. Donald Trump may appear as the
+king of the city. Gorgeous epic fantasy cinema: volumetric light, huge vistas, flying camera moves.
+It is a standalone post: quote is false. 16:9. The caption follows the series' style: "POV: Elon and
+Optimus just unlocked flying in WoW Forever 💀" then a short second line ("Stormwind was only the
+beginning. ⚔️🦾"); the credit line is added for you. Never the same adventure as a recent episode."""
 # Faces Grok Imagine does not render recognizably (2026-12-04: "satyella doesnt look like this"):
 # an idea whose Grok Imagine prompt names one of them is dropped.
 unrecognizable = '\b(satya|nadella|sundar|pichai|demis|hassabis|tim\s+cook|bezos|gates|lisa\s+su|karpathy|lecun|altman\s+and\s+satya|logan|murati|brockman|suleyman|mensch|aravind|srinivas)\b'

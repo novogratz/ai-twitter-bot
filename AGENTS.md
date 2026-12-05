@@ -1,3 +1,31 @@
+2026-12-05, song dances, Elon & Optimus in WoW Forever, Trump and Elon in the middle, 60 fps only — The
+Operator sent five songs ("save them in the repo and do at least 2 video dance a day with grok imagine -
+make sure its extremely smooth high 60 frames per second use the agent mode", "I gave you music use that
+for 30s grok imagine with agent"), then "revive optimus and elon in wow world continue to do 1 grok
+imagine per day", "always put donald trump and elon musk in middle of videos in future", "fully 60 fps"
+and "bot shouldnt sleep tonight exceptionally" (`SKIP_SLEEP_NIGHT_DATE=2026-12-05`). The songs sit in
+`accounts/theaishrink/dance_music/`, kept out of git (the repo is public; some songs are commercial),
+listed by `dance_tracks` in creative.toml and taken in turn. creative.toml now has two dance slots (11:45,
+18:45) and a daily `saga` slot (09:50: Elon and Optimus adventure through a WoW-style world, the October
+series whose pinned post was "POV: Elon and Optimus just logged into WoW For Ever💀"), still ten Grok
+Imagine posts a day; the prompt file and both briefs put Trump and Elon side by side in the middle of
+every clip. Measured live: every clip Grok makes is 24 fps (Video mode, the Agent, and a clip page's Upscale
+button, whose `generated_video_1080_hd.mp4` is 1920x1056 at 24 fps). The one true 60 fps clip came from the
+Agent told in the same request to "use ffmpeg to convert that video to 1920x1080 at a true 60 frames per
+second with motion interpolation (minterpolate fps=60, mi_mode=mci), keep the audio": a new 1920x1080 video
+at 60 fps beside the 24 fps cut (the Operator's own "tell him to use ffmpeg to upscale to 1080p 60 fps").
+Asked only to upscale to 60 fps, without ffmpeg, it made new 10 s clips at 24 fps. With `CREATIVE_60FPS` (on
+locally) every Grok Imagine clip is made in Agent mode with that ffmpeg request before its storyboard
+(`grok_imagine.sixty_fps_ask`); dances are 30 s and carry their song, attached in the Agent composer from
+Grok's library or uploaded. `src/guards/render_store.py` (`creative_renders.json`, disposable) keeps the
+clips rendering so Safari is never held while Grok works; every `CREATIVE_RENDER_CHECK_SECONDS` the studio
+reopens the clip with its Agent conversation, reads the exact frame rate of each sizable video there once
+(first 600 KB, `grok_imagine.clip_facts`, ffprobe), and takes one at 50 fps or more, never a video of
+another render; with none after a look where nothing new came in, it asks the Agent for the ffmpeg
+conversion again (twice at most). The 60 fps video is posted from its own page through
+`post_creative(grok_post=...)`, and X's composer must hold that very file. A clip not at 60 fps within
+`CREATIVE_RENDER_TIMEOUT_MINUTES` is never posted. Escape on a Grok clip page closes the clip: never press it.
+
 2026-12-05, face swaps on redothat.ai — The Operator: "we can now do faceswap i have developed a
 tool with a friend ... find a very viral clip on tiktok instagram etc... then you ... faceswap with
 either trump elon or jensen", "use default algo", "we need the face of the person to be clear and
@@ -2517,6 +2545,7 @@ Account.
 | Face swaps (2026-12-05): viral clips remade on redothat.ai with the cast, reviewed and posted | `src/creative/faceswap.py`, `src/x/redothat.py`, `twitter_client.post_faceswap`; jobs in `src/guards/faceswap_store.py` |
 | Growth (2026-12-05): follow relevant big accounts and big accounts that engage, like and answer their pinned post, like one other post | `src/replies/growth.py`, `src/x/growth_pages.py`, `twitter_client.like_courtesy_post`; picks in `src/guards/growth_store.py`; exact-status lifts in `src/core/courtesy.py` |
 | Grok Imagine in Safari: generate a clip, hand it to X with Grok's own Post to X; the studio write chokepoint | `src/x/grok_imagine.py`, `twitter_client.post_creative`; claims in `src/guards/creative_store.py` |
+| Agent clips at 60 fps (2026-12-05): start in Agent mode with a song and the ffmpeg 60 fps request, measure each video's frame rate, post the 60 fps one | `grok_imagine.agent_submit`, `sixty_fps_ask`, `ask_agent`, `clip_facts`; `studio._make`, `_check_render`, `_advance_renders`; waiting list in `src/guards/render_store.py` |
 | Coach: read the Grok coach's half-hourly report, answer its picks, pass its ideas to the studio | `src/replies/coach.py`, `src/x/coach_page.py`, `src/core/coach_picks.py`, `src/creative/ideas.py` |
 | Reply style cards and follow-up hearts | `src/replies/reply_style.py`; `twitter_client.heart_follow_up` from `src/replies/commenter_thanks.py` |
 | Work priority: bounded viewport handoff and reentrant browser/send queues, watched work before ready Replies before routine work | `src/core/watch_discovery.py`, `src/core/work_priority.py` |
