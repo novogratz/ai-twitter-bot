@@ -141,7 +141,7 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
                 if for_you_first:
                     ordinary = ordinary[::-1]
                 # Operator, 2026-11-29: Replies sent by hand close their post; read first at start.
-                for fn, name, seconds, first in ((sync_manual_replies, "manual_replies", 600, 1), *ordinary,
+                for fn, name, seconds, first in ((sync_manual_replies, "manual_replies", 1200, 1), *ordinary,
                                                  (read_opt_out_mentions, "opt_out_mentions", 600, 1)):
                     scheduler.add_job(awake_job(health.wrap_job(fn, name), reply=True),
                                       trigger=IntervalTrigger(seconds=seconds), id=name + "_job",

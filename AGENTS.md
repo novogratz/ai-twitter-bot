@@ -40,7 +40,12 @@ with sound, posted from its own Grok page). A 60 fps clip now starts inside the 
 news or story slot waiting for the gap no longer holds the clip slots behind it: the next clip slot renders.
 From 13:00 to 17:00 only 39 Replies shipped: Grok answers in five seconds, but each candidate waited minutes
 for Safari to read its post and its author. Every ten minutes `[SAFARI]` now logs each job's share of
-Safari's time and its average wait (`work_priority.Usage`, labelled by `health.wrap_job`).
+Safari's time and its average wait (`work_priority.Usage`, labelled by `health.wrap_job`). The first reports
+(17:21, 17:31) showed Safari busy all the time: the Elon watch 25-28%, Reply lanes about half, waits of one
+to two minutes. So a clip is not looked at in its first 12 minutes (`studio._FIRST_LOOK_MINUTES`; its 60 fps
+version came 20 to 28 minutes after the start), the manual-reply read runs every twenty minutes instead of
+ten (the page check at the Reply click still closes a post answered by hand), and each quotes list is read
+again every 40 minutes locally (`QUOTE_SCAN_MINUTES`).
 
 2026-12-05, face swaps on redothat.ai — The Operator: "we can now do faceswap i have developed a
 tool with a friend ... find a very viral clip on tiktok instagram etc... then you ... faceswap with
@@ -264,7 +269,7 @@ ledger showed 423–596 Replies a day, each one after a like of its parent.
 - `REPLY_PARENT_LIKE_SHARE = 0.8`: a stable draw on the status ID decides whether
   a Reply first likes its parent; one Reply in five ships without a like. The
   watched author's selected posts are still liked by the action job.
-- `manual_replies_job` (every ten minutes, first at start) reads our profile's
+- `manual_replies_job` (every ten minutes, twenty from 2026-12-05; first at start) reads our profile's
   Replies tab and adds the post right above each of our Replies to the Replied
   store, so a Reply sent from the phone closes that post before any draft. The
   page check at the Reply click stays. A wrong pairing only ever skips a post; a

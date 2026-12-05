@@ -314,6 +314,7 @@ def agent(clock, settings_override, monkeypatch, tmp_path):
                          {"file": "mayahi.mp3", "title": "Mayahi", "moves": "numa numa"},
                          {"file": "gone.mp3", "title": "Gone", "moves": "missing file"}]})
     monkeypatch.setattr(studio.config, "load", lambda: cfg)
+    monkeypatch.setattr(studio, "_FIRST_LOOK_MINUTES", 0)
     monkeypatch.setattr(studio, "news_leads", lambda cfg=None, reads=1: [])
     monkeypatch.setattr(studio, "watch_sources", lambda cfg=None: [])
     monkeypatch.setattr(studio.safari, "_safari_lock", nullcontext())
@@ -515,3 +516,20 @@ def test_a_clip_slot_renders_while_an_earlier_news_slot_waits_for_the_gap(clock,
     assert studio.run_studio_cycle() == 1 and fake["submitted"]                # the dance starts rendering
     assert renders.open_renders()[0]["slot"] == "2026-12-04/08:45/dance"
     assert studio.due_slot(clock["at"])[0].kind == "news"                      # the news slot is still open
+
+
+def test_a_clip_is_not_looked_at_before_its_60fps_version_can_exist(clock, agent, monkeypatch):
+    """2026-12-05: the 60 fps version came 20 to 28 minutes after the start; earlier looks held Safari."""
+    fake, renders, _ = agent
+    monkeypatch.setattr(studio, "_FIRST_LOOK_MINUTES", 12)
+    looked = []
+    monkeypatch.setattr(studio.grok_imagine, "open_post", lambda post: looked.append(post) or dict(_page(_video(V1, 1280, 720, 30.0)), post=post))
+    fake["facts"][V1] = {"fps": 24.0, "width": 1280, "height": 720, "duration": 30.0}
+    assert studio.run_studio_cycle() == 1 and fake["submitted"]
+    for minutes in (3, 3, 3):
+        _later(clock, minutes)
+        studio.run_studio_cycle()
+    assert not looked
+    _later(clock, 4)
+    studio.run_studio_cycle()
+    assert looked == [P1]
