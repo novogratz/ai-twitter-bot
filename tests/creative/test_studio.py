@@ -474,3 +474,31 @@ def test_dance_tracks_need_a_file_title_and_moves_and_a_saga_slot_needs_its_brie
             config.parse(tmp_path, bad)
     cfg = config.parse(tmp_path, {**base, "slots": [{"clock": "09:50", "kind": "saga"}], "saga_brief": "Elon & Optimus"})
     assert cfg.slots[0].kind == "saga" and cfg.tracks() == ()
+
+
+def test_a_60fps_clip_starts_inside_the_gap_between_posts_and_posts_once_the_gap_ends(clock, agent):
+    """2026-12-05: a slot waited out the 40 minutes after a post, then rendered for a quarter of an hour."""
+    fake, renders, _ = agent
+    store.claim("imagine", "", "An earlier clip, just posted", "p", slot="2026-12-04/06:00/imagine")
+    assert "apart" in store.refusal("imagine")
+    assert studio.run_studio_cycle() == 1 and fake["submitted"]                # the render starts at once
+    _later(clock, 3)
+    fake["pages"][P1] = _page(_video(V1, 1280, 720, 30.0), strip=[(V2, 1920, 1080, 29.5)])
+    fake["facts"][V1] = {"fps": 24.0, "width": 1280, "height": 720, "duration": 30.0}
+    fake["facts"][V2] = {"fps": 60.0, "width": 1920, "height": 1080, "duration": 29.5}
+    studio.run_studio_cycle()
+    assert renders.open_renders()[0]["state"] == "ready"
+    studio.run_studio_cycle()
+    assert not fake["posted"]                                                  # ready, but the gap still holds
+    _later(clock, 38)
+    studio.run_studio_cycle()
+    assert fake["posted"] and fake["posted"][0][2]["grok_post"] == V2
+
+
+def test_a_news_take_still_waits_for_the_gap(clock, monkeypatch, settings_override):
+    settings_override(CREATIVE_60FPS=True)
+    store.claim("imagine", "", "An earlier clip, just posted", "p", slot="2026-12-04/06:00/imagine")
+    assert studio._start_refusal("news") and studio._start_refusal("life")
+    assert studio._start_refusal("imagine") == "" and studio._start_refusal("watch") == ""
+    settings_override(CREATIVE_60FPS=False)
+    assert "apart" in studio._start_refusal("imagine")

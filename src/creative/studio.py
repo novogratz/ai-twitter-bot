@@ -565,7 +565,7 @@ def run_studio_cycle():
         if done:
             return done
     # 1. A watched author's new original: answer it fast with a clip.
-    if not store.refusal("watch") and (not settings.get("CREATIVE_60FPS") or _room("watch")):
+    if not _start_refusal("watch") and (not settings.get("CREATIVE_60FPS") or _room("watch")):
         for source in watch_sources(cfg)[:1]:
             _tried(source["url"])
             with work_priority.scope(work_priority.WATCH):
@@ -584,7 +584,8 @@ def run_studio_cycle():
     if not due:
         return _coach_extra(now, cfg)
     slot, key = due
-    if store.refusal(_STORE_KIND.get(slot.kind, "imagine")):
+    kind = _STORE_KIND.get(slot.kind, "imagine")
+    if _start_refusal(kind) if kind == "imagine" else store.refusal(kind):
         return 0
     if (settings.get("CREATIVE_60FPS") and _STORE_KIND.get(slot.kind, "imagine") == "imagine"
             and not _room("imagine")):
@@ -619,11 +620,21 @@ def run_studio_cycle():
                          label=slot.kind))
 
 
+def _start_refusal(kind: str) -> str:
+    """Why a clip of `kind` may not start now. A 60 fps clip renders for a quarter of an hour before it can
+    post, so it may start inside the gap between studio posts; its post still waits for the gap
+    (2026-12-05: each slot waited out the 40 minutes, then rendered)."""
+    why = store.refusal(kind)
+    if why and settings.get("CREATIVE_60FPS") and kind in ("imagine", "watch") and "apart" in why:
+        return ""
+    return why
+
+
 def _coach_extra(now, cfg) -> int:
     """Between slots, one of the coach's fresh ideas may become an extra Grok Imagine post."""
     fresh = coach_ideas.unused()
     limit = settings.get("COACH_EXTRA_POSTS_PER_DAY")
-    if not fresh or not limit or store.refusal("imagine"):
+    if not fresh or not limit or _start_refusal("imagine"):
         return 0
     prefix = f"coach/{now.date().isoformat()}/"
     taken = sum(1 for slot in store.slots_done(now) if slot.startswith(prefix))
