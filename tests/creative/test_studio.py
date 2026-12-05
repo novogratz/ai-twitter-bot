@@ -533,3 +533,10 @@ def test_a_clip_is_not_looked_at_before_its_60fps_version_can_exist(clock, agent
     _later(clock, 4)
     studio.run_studio_cycle()
     assert looked == [P1]
+
+
+def test_castle_gates_are_not_bill_gates():
+    """2026-12-05, 18:06: a fantasy episode at "the citadel gates" was refused as a face Grok Imagine does not render."""
+    cfg = config.load()
+    assert not cfg.unrecognizable.search("Elon and Optimus ride gryphons through the citadel gates at sunrise")
+    assert cfg.unrecognizable.search("Bill Gates joins the dance") and cfg.unrecognizable.search("Satya Nadella waves")
