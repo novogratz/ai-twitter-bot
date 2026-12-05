@@ -2672,3 +2672,8 @@ the 24-hour age and topic checks for those posts only. Three short everyday-stor
 persona's voice, are the one place a made-up moment of her life appears; Replies still never invent one.
 Six news takes a day. Memes are our own Grok Imagine creations; other people's memes are never reposted
 with their watermark removed.
+
+2026-12-05, quotes of our posts — On the Operator's request ("please reply to people quote retweeting my
+bangers and like it"), each quote of one of our posts of the last 36 hours is liked and answered once,
+through the ordinary Reply pipeline and its final checks; the like floor and the topic evidence are lifted
+for that exact quote only. Comments on our posts are answered ahead of ordinary Replies.

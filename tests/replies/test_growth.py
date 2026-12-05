@@ -166,3 +166,74 @@ def test_a_pinned_post_may_be_old_and_its_author_answered_twice_a_day(clock, set
     coach_picks.pick(other)
     assert reply_budget.refusal(other) == ""
     coach_picks.clear()
+
+
+QUOTE = "https://x.com/smallfan/status/2129300000000000077"
+
+
+def test_the_growth_jobs_declare_a_reply_call_so_the_pipeline_drafts_instead_of_raising(clock, monkeypatch):
+    """2026-12-05: with reply_call=None, reply_pipeline.run raised "a job without a ReplyCall needs
+    candidates that carry their reply" on every pinned-post Reply."""
+    from src.replies import reply_pipeline
+    from src.guards.reply_admission import Refusal, Verdict
+    monkeypatch.setattr(reply_pipeline, "_parent_verdict", lambda job, c: Verdict(Refusal.ALREADY_REPLIED, "test"))
+    for job in (growth.JOB, growth.QUOTES_JOB):
+        assert job.reply_call is not None
+        candidate = reply_pipeline.Candidate(PINNED, "my best clip", "GROWTH/bigaicreator", note="pinned")
+        assert reply_pipeline.run(job, [candidate], reply_pipeline.Cycle(), max_generations=1) == 0
+
+
+def test_a_courtesy_reply_has_no_like_floor_at_admission_or_at_the_click(clock, settings_override, monkeypatch):
+    from src.replies import reply_pipeline
+    from src.guards import reply_selection
+    from src.guards.reply_admission import Verdict
+    settings_override(REPLY_CURATED_MODE=True, REPLY_BROAD_DISCOVERY=True)
+    monkeypatch.setattr(reply_pipeline, "judge_parent", lambda *a, **k: Verdict(None, author="smallfan"))
+    monkeypatch.setattr(reply_selection, "topic_allowed", lambda url, text: True)
+    candidate = reply_pipeline.Candidate(QUOTE, "this clip is wild", "QUOTES/smallfan", likes=0)
+    assert not reply_pipeline._parent_verdict(growth.QUOTES_JOB, candidate)
+    monkeypatch.setattr(twitter_client, "_page_posts", lambda *a: {"url": QUOTE, "likes": 0})
+    assert not twitter_client._reply_engagement_ok(QUOTE)
+    courtesy.allow(QUOTE)
+    assert reply_pipeline._parent_verdict(growth.QUOTES_JOB, candidate)
+    assert twitter_client._reply_engagement_ok(QUOTE)
+
+
+def test_a_quote_of_our_post_is_liked_and_answered_once_with_its_context(clock, settings_override, monkeypatch):
+    """Operator, 2026-12-05: "please reply to people quote retweeting my bangers and like it bro"."""
+    from src.guards import creative_store
+    from src.x import growth_pages, reply_metrics
+    settings_override(QUOTE_THANKS_ENABLED=True, QUOTE_THANKS_PER_CYCLE=3, QUOTE_SCAN_MINUTES=20)
+    monkeypatch.setattr(creative_store, "recent", lambda kind="", limit=0: [{"kind": "imagine", "url": OURS,
+                                                                               "caption": "He brought his own pack 😂"}])
+    monkeypatch.setattr(reply_metrics, "last_own_posts", lambda *a: [])
+    reads = []
+    monkeypatch.setattr(growth_pages, "quotes", lambda url, **k: reads.append(url) or [
+        {"url": QUOTE, "text": "this clip is wild 😭", "liked": False},
+        {"url": OURS, "text": "ours", "liked": False}])
+    done = []
+    monkeypatch.setattr(twitter_client, "like_courtesy_post", lambda url: done.append(("like", url)) or twitter_client.LikeOutcome.LIKED)
+    monkeypatch.setattr(twitter_client, "read_reply_source", lambda url: {"text": "this clip is wild 😭", "likes": 0})
+    def run(job, candidates, cycle, max_generations=0):
+        c = candidates[0]
+        assert job is growth.QUOTES_JOB and courtesy.allowed(c.url, "reply")
+        assert "QUOTES OUR OWN post" in c.note and "He brought his own pack" in c.note
+        done.append(("reply", c.url))
+        return 1
+    monkeypatch.setattr(growth.reply_pipeline, "run", run)
+    assert growth.run_quotes_cycle() == 1
+    assert reads == [OURS] and done == [("like", QUOTE), ("reply", QUOTE)]
+    assert growth_store.quotes()[QUOTE]["done"] == {"like": "liked", "reply": "shipped"}
+    assert growth.run_quotes_cycle() == 0 and reads == [OURS]  # the list waits QUOTE_SCAN_MINUTES; nothing twice
+
+
+def test_a_quote_reply_held_back_is_tried_again_without_a_second_like(clock, settings_override, monkeypatch):
+    settings_override(QUOTE_THANKS_ENABLED=True, QUOTE_THANKS_PER_CYCLE=3)
+    growth_store.add_quote(QUOTE, OURS, "wild")
+    growth_store.mark_quote(QUOTE, "like", "liked")
+    monkeypatch.setattr(growth, "_quote_posts", lambda now: [])
+    monkeypatch.setattr(twitter_client, "like_courtesy_post", lambda url: pytest.fail("liked twice"))
+    monkeypatch.setattr(twitter_client, "read_reply_source", lambda url: {"text": "wild", "likes": 0})
+    monkeypatch.setattr(growth.reply_pipeline, "run", lambda job, c, cycle, max_generations=0: 1)
+    assert growth.run_quotes_cycle() == 1
+    assert growth_store.quotes_pending() == []

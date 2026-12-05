@@ -618,6 +618,9 @@ past a bound is brought back to it and logged as a `[SETTINGS]` warning.
 | `FOLLOWBACK_BIG_PER_DAY` | int | `15` | floor `0`, ceiling `20` | Big or verified accounts that liked or reposted our posts the growth routine follows back a day. |
 | `FOLLOWBACK_BIG_MIN_FOLLOWERS` | int | `1000` | floor `0`, ceiling `1000000` | Followers a verified account that engaged with our posts needs for a follow-back; an unverified one needs FOLLOW_MIN_FOLLOWERS. |
 | `FOLLOWBACK_SCAN_MINUTES` | int | `30` | floor `10`, ceiling `240` | Minutes between two reads of who liked and reposted our recent posts. |
+| `QUOTE_THANKS_ENABLED` | 0 or 1 | `0` |  | Operator, 2026-12-05: "please reply to people quote retweeting my bangers and like it bro". Each quote of one of our posts of the last 36 hours is liked and answered once (the ordinary Reply pipeline and its final checks). |
+| `QUOTE_THANKS_PER_CYCLE` | int | `3` | floor `1`, ceiling `10` | Quotes of our posts liked and answered per five-minute turn. |
+| `QUOTE_SCAN_MINUTES` | int | `20` | floor `5`, ceiling `240` | Minutes between two reads of one of our posts' quotes list; the most viewed posts are read first, two lists a turn. |
 | `GROWTH_MINUTES` | int | `10` | floor `5`, ceiling `60` | Minutes between two growth routine turns; one account at most per turn. |
 | `CREATIVE_LIFE_PER_DAY` | int | `0` | floor `0`, ceiling `6` | Most short funny everyday-life posts in the persona's voice per Toronto day (Operator, 2026-12-05: "Bring posts funny like 'Bought gta6 for my sons today ...'"). |
 | `CREATIVE_STARTUP_IMAGINE` | 0 or 1 | `0` |  | One Grok Imagine post right after each start, outside the slots, still under the daily ceilings and the 40-minute spacing (Operator, 2026-12-05: "1 grok imagine ... directly when we start"). |

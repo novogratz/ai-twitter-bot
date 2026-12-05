@@ -296,6 +296,7 @@ The reply jobs live in `src/replies/`; `engage_job`,
 | `lab_report_job` | 30 min (`FACESWAP_REPORT_MINUTES`) | With `TELEGRAM_FACESWAP_TOKEN`: every post of the day read on our profile: totals, redothat.ai's share, the best three with their source and every post, to the lab group. |
 | `lab_chat_job` | 1 min | With `TELEGRAM_FACESWAP_TOKEN`: read the face-swap lab's Telegram group (links become the next remakes, "status" gets a summary, notes are kept). |
 | `growth_job` | 10 min (`GROWTH_MINUTES`) | With `GROWTH_FOLLOW_ENABLED`: one account per turn: a verified account that liked or reposted our posts, or a relevant big AI account; follow, like and answer its pinned post, like one other post. |
+| `quotes_job` | 5 min | With `QUOTE_THANKS_ENABLED`: the quotes of our posts of the last 36 hours, most viewed first; each quote liked and answered once. |
 | `post_cleanup_job` | 10 min | With `POST_CLEANUP_ENABLED`: a new studio or face-swap post under `POST_CLEANUP_MIN_VIEWS` views at `POST_CLEANUP_HOURS` is deleted, otherwise kept. |
 | `coach_job` | 1 min (reads every `COACH_READ_MINUTES`) | With `COACH_CHAT_URL`: reads the Grok coach's newest report, answers its fresh picks with its lines through the Reply pipeline, passes its ideas to the studio. |
 | `replyback_job` | Disabled for the live Account | Replies under our latest post to people who answered it (debate turns, cap shared with `debate_job`), then visits and likes up to 5 of their profiles. It never follows: `follow_engagers_job` owns engager follows. |

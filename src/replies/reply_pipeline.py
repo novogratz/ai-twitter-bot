@@ -77,6 +77,9 @@ class Candidate:
     expires_at: float | None = None  # buffered source freshness, never a posting claim
     likes: int | None = None  # observed parent counter; missing is unknown
     views: int | None = None  # observed parent reach, never an author follower count
+    # What the draft must know that the post cannot show (2026-12-05: "they quoted our own post",
+    # "this is the pinned post of an account we just followed"); a drafting hint, never a lift.
+    note: str = ""
 
 
 @dataclass
@@ -272,7 +275,7 @@ def _admit(job: Job, candidate: Candidate, cycle: Cycle) -> str | None:
     if not verdict:
         reply_diagnostics.record("admission", verdict.refusal.name.lower())
         cycle.refusals[verdict.refusal.value] += 1
-        if candidate.coach or job.name == "growth":
+        if candidate.coach or job.name in ("growth", "quotes"):
             log.info("[%s] Refused (%s): %s", job.label, verdict.reason, url)
         if verdict.refusal.definitive:
             _set_aside(job).add(url)
@@ -306,8 +309,11 @@ def _parent_verdict(job: Job, candidate: Candidate):
     if verdict and not topic_ok:
         return Verdict(Refusal.TOPIC, "source is outside the Account's engagement niche", verdict.author)
     minimum = reply_selection.minimum_likes()
-    if candidate.coach:
-        minimum = 0  # a coach pick is often minutes old on a big account; every other rule stays
+    from ..core import courtesy
+    if candidate.coach or courtesy.allowed(candidate.url, "reply"):
+        # A coach pick is often minutes old on a big account; a courtesy Reply (a pinned post, a quote of
+        # our own post, 2026-12-05) answers a person, not a popular post. Every other rule stays.
+        minimum = 0
     if verdict and minimum and (type(candidate.likes) is not int or candidate.likes < minimum):
         return Verdict(Refusal.ENGAGEMENT, "at least the configured observed parent likes required", verdict.author)
     return verdict
@@ -428,6 +434,8 @@ def _broad_draft(job: Job, candidate: Candidate, author: str, hint: str = "") ->
     import json as _json
     angle = ("\nYOUR COACH'S ANGLE FOR THIS POST (use the idea if it fits, never its wording; say it your own "
              "way, shorter and casual): " + _json.dumps(hint, ensure_ascii=False)) if hint else ""
+    if candidate.note:
+        angle += "\nCONTEXT FOR THIS POST: " + candidate.note
     fields = reply_style.styled(reply_selection.draft_fields(candidate.url, candidate.text), candidate.url)
     fields["style_card"] = fields.get("style_card", "") + angle
     first = reply_generator.generate(BROAD_CALL, author=author, text=candidate.text, fields=fields)
