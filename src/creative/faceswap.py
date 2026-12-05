@@ -183,17 +183,21 @@ def candidates(cfg) -> list:
     query = queries[_cursor["query"] % len(queries)]
     _cursor["query"] += 1
     since = (active_hours.now_local() - timedelta(days=7)).date().isoformat()
-    found = []
+    found, dropped = [], {}
     for tweet in _search(f"{query} since:{since}", max_tweets=20):
         url = x_urls.canonical_status_url(tweet.get("url", ""))
         text = " ".join((tweet.get("text") or "").split())
         likes = tweet.get("likes")
-        if (not url or x_urls.is_reply_like_tweet(tweet) or type(likes) is not int or likes < cfg.faceswap_min_likes
-                or x_urls.author(url) in account.own_handles() or cfg.excluded.search(text)
-                or account.current().relevance.off_topic.search(text)
-                or store.tried(url) or creative_store.used(url)):
+        why = ("no status url" if not url else "reply" if x_urls.is_reply_like_tweet(tweet)
+               else "likes unread" if type(likes) is not int else "under the like floor" if likes < cfg.faceswap_min_likes
+               else "own post" if x_urls.author(url) in account.own_handles()
+               else "excluded topic" if cfg.excluded.search(text) or account.current().relevance.off_topic.search(text)
+               else "already tried" if store.tried(url) or creative_store.used(url) else "")
+        if why:
+            dropped[why] = dropped.get(why, 0) + 1
             continue
         found.append({"url": url, "text": text, "likes": likes})
+    log.info("[FACESWAP] Search found %d usable clip(s); dropped %s.", len(found), dropped or "none")
     return sorted(found, key=lambda row: row["likes"], reverse=True)
 
 
