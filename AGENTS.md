@@ -1,3 +1,57 @@
+2026-12-04, grow hard: a Grok Imagine studio, AI news takes, the coach, 1,000+ varied
+Replies — The Operator: "update fully this repo so we get more followers more likes and more
+everything", "Do not bring videos you steal somewhere else, only legit creative new content",
+"at least 1000 responses per day", "sound like a real person not like a bot and be mindful on
+repetitive anwsers", "vary diversify responses between long responses, short ones with emoticons,
+medium ones, smart ones, sharp ones, funny ones", "bot can use grok imagine at
+https://grok.com/imagine using safari", "post it from grok imagine app directly so it shows the made
+with grok imagine on the X", "make at least 5 grok imagine posts per day like big bangers", the
+daily White House dance "like we did", "any Elon musk tweet directly like and retweet as fast as
+possible ... and generate a grok imagine that you can upload as a response", "we post something they
+reply on it we reply on their reply then if they reply we just heart it", "never reply more than 1
+time on a reply thread", "there is a SI maximalist coach ... follow what the bot says ... on top of
+your flow", "i give you full control", then "create pr merge it push it and restart bot".
+
+- No more videos from anyone else: `VIDEO_ENABLED=0`, `VIDEO_LIVE=0`, `VIDEO_SHARE_ENABLED=0` locally.
+  Every own post is our own Grok Imagine creation or a take quoting AI news.
+- Studio (`CREATIVE_ENABLED`, `studio_job` every minute, `src/creative/`, Account `creative.toml`
+  and its two prompt files): ten Toronto slots a day, five Grok Imagine bangers, the daily dance
+  (the SI team at the White House, 15 s, 16:9, festive caption plus "Made with @grok @imagine") and
+  four news takes quoting the hottest fresh AI post (Top searches, 300+ likes, under 12 hours).
+  A banger riffs on today's AI news (it may quote the post) in the formats other Grok Imagine
+  creators are winning with (one Top search of viral Grok Imagine posts every 90 minutes). Concepts
+  come from Grok (the Reply route); every prompt ends "1080p, 60fps, super smooth framerate".
+  `src/x/grok_imagine.py` drives grok.com/imagine in Safari: Video mode, 1080p, 6/10/15 s, aspect,
+  prompt, Submit, the clip on /imagine/post/<id>, then Grok's own "Post actions → Post to X", which
+  opens X's composer with the clip attached; we paste the caption (and the quoted status URL last)
+  and click Post. First live post, 18:54 Toronto: https://x.com/thesimaximalist/status/2129001325287342418
+  (15 s 1920x1056, X's "Made with Grok Imagine · Make your own" label, Satya Nadella's post quoted).
+  `twitter_client.post_creative` is the chokepoint; `creative_posts.json` (guarded) keeps one post per
+  source for ever, daily ceilings by kind (imagine 9, news 4, watch 8, all 22 locally) and 40 minutes
+  between studio posts; an uncertain send stays pending and is never resent. X draws a quoted post
+  without a link, so the receipt matches the quoted author's handle.
+- Watched author: every new original is liked and reposted at once (`watched_action_share = 1.0`,
+  `CURATED_WATCH_REPOSTS_PER_DAY = 60`) and gets a Grok Imagine response quoting it within 45 minutes
+  (10 s clip, ten minutes from the last studio post). Grok's share button opens a new post, never a
+  Reply, so the response is a quote, as in the Operator's "Like this? 🤣" hit. Elections, wars,
+  tragedies and the other `excluded` topics of creative.toml get no clip.
+- Coach (`COACH_CHAT_URL`, `coach_job`, `src/replies/coach.py`, `src/x/coach_page.py`): the Grok bot
+  in X chat posts a report every 30 minutes. Every 15 minutes the bot reads the chat (shadow roots,
+  scrolled to the newest report), answers each picked post under four hours old with the coach's own
+  line through the ordinary Reply pipeline (`Candidate.coach`), and hands the report's ideas to the
+  studio (preferred in its concepts, up to three extra coach posts a day). A pick lifts only the AI
+  topic and like-floor checks for that exact status (`core.coach_picks`); heads-ups are logged.
+- Replies (Grok `grok-4.7`): 1,400 a day at most, target 1,000–1,400, 25 s plus 0–35 s jitter, the
+  watched search every 40 s instead of every 5 (it took half of Safari's time on November 24). A style
+  card per draft (`src/replies/reply_style.py`: tiny with emoji, short, medium and warm, funny, sharp,
+  smart and longer, rarely a question; never the same card twice in a row; emoji used recently are
+  avoided), up to three sentences, 50 words and 260 characters; a thumbs up at most once in four;
+  refused when the first two words repeat two of the last ten Replies or the last three words repeat
+  one of the last thirty; a refused draft gets one rewrite. Both Voice files follow the live bio.
+- Conversations: a first comment on our post still gets one Reply; a reply to one of our Replies is
+  liked once (`heart_follow_up`, `THANKS_HEART_FOLLOW_UPS`), never answered. Manual Replies still close
+  their post (`manual_replies_job` and the page check at the Reply click).
+
 2026-11-29, look human; never answer a post already answered by hand — Before a
 restart the Operator says "i dont want to look too spammy or like a bot", then
 "make all changes to look like human also dont reply to posts already replied or
@@ -2306,6 +2360,10 @@ Account.
 | Replied store: permanent status-ID history with process-locked claims | `src/guards/replied_store.py` |
 | Instagram leads for the video pipeline: creator Reels grids and keyword search read in the signed-in Safari session, audience floor and caption rule on the exact reel page | `src/video/instagram_browse.py`; capture in `src/video/native_source.py` |
 | Priority watch: first-enable boundaries, Latest discovery and independent like/repost/Reply attempts | `src/replies/priority_watch.py` |
+| Studio (2026-12-04): slots, news leads, Grok Imagine concepts, the daily dance, coach ideas, watched-author responses | `src/creative/studio.py`, `src/creative/config.py`; the Account's `creative.toml` and prompt files |
+| Grok Imagine in Safari: generate a clip, hand it to X with Grok's own Post to X; the studio write chokepoint | `src/x/grok_imagine.py`, `twitter_client.post_creative`; claims in `src/guards/creative_store.py` |
+| Coach: read the Grok coach's half-hourly report, answer its picks, pass its ideas to the studio | `src/replies/coach.py`, `src/x/coach_page.py`, `src/core/coach_picks.py`, `src/creative/ideas.py` |
+| Reply style cards and follow-up hearts | `src/replies/reply_style.py`; `twitter_client.heart_follow_up` from `src/replies/commenter_thanks.py` |
 | Work priority: bounded viewport handoff and reentrant browser/send queues, watched work before ready Replies before routine work | `src/core/watch_discovery.py`, `src/core/work_priority.py` |
 | Reply outcomes: exact own receipts, sampled public counters and advisory daily targets | `src/core/reply_feedback.py`, `src/x/reply_metrics.py` |
 | Repost history: permanent claims and uncertain publication reservations; verified page controls | `src/guards/repost_store.py`, `src/x/repost_page.py` |

@@ -280,17 +280,23 @@ def _delivery(author="") -> str:
                 "This scoped minimal reaction takes precedence over ordinary technical-answer lengths. "
                 "Return SKIP when nothing fitting and fresh remains.")
     if settings.get("REPLY_BROAD_DISCOVERY"):
-        return ("DELIVERY: short, sweet, plain conversation, usually one to six words. "
-                "Sometimes use one short sentence or useful question; at most 24 words and 140 characters, one sentence only. "
+        # Operator, 2026-12-04: long, medium, short-with-emoji, smart, sharp and funny Replies,
+        # like one well-liked person; the per-draft style card picks this reply's shape.
+        from ..guards.reply_selection import ORDINARY_MAX_CHARS, ORDINARY_MAX_SENTENCES, ORDINARY_MAX_WORDS
+        characters = min(ORDINARY_MAX_CHARS, settings.get("REPLY_SHORT_MAX_CHARS"))
+        return ("DELIVERY: follow this reply's STYLE card for length and tone. Across replies you mix tiny "
+                "reactions with an emoji, short punchy lines, warm medium replies, funny ones, sharp takes and "
+                "smarter two or three sentence replies, the way one well-liked, funny, kind person does. "
+                f"At most {ORDINARY_MAX_SENTENCES} sentences, {ORDINARY_MAX_WORDS} words and {characters} characters. "
                 "Read the whole post for the person's intent, including irony and rhetorical questions. "
-                "Simple agreement, a fitting reaction or an easy joke can stand alone; no obligatory new insight. "
+                "Simple agreement, a fitting reaction or an easy joke can stand alone; a longer reply earns its "
+                "length with a real thought, never with filler or a recap. "
                 "Facts or Agree may be the whole reply only when supported; never certify an unverified factual claim. "
-                "Short, concrete questions about a reported result or comparison are welcome even without a help request. "
-                "Ask when the detail is worth understanding, not as an automatic ending. "
+                "Short, concrete questions about a reported result or comparison are welcome now and then, "
+                "never as an automatic ending. "
                 "Give a technical explanation only for a real request for help; a source lane is only a hint. "
-                "Use everyday words. No obscure references, polished punchlines, elaborate metaphors or unsolicited "
-                "counterarguments to a casual opinion. Do not make a simple reaction longer to sound clever. "
-                "Brief thanks and playful subjective preferences are allowed when they fit; no stock phrase rotation. "
+                "Use everyday words. No obscure references, elaborate metaphors or unsolicited "
+                "counterarguments to a casual opinion. No stock phrase rotation, signature emoji or repeated openers. "
                 "Use only supplied text and actual media/source evidence; "
                 "SKIP if the point requires an unseen clip, unread linked article or unverified current fact. "
                 "Never invent personal experience. Honor heart spacing and recent confirmed/uncertain wording. "

@@ -81,6 +81,10 @@ WATCH_BOUNDS = {"PRIORITY_WATCH_NOTIFICATIONS": False, "MEME_REPOST_ENABLED": Fa
                 "PRIORITY_WATCH_REPLY_RETRY_MAX_SECONDS": 900, "PRIORITY_WATCH_CATCHUP_SCROLLS": 3,
                 "PRIORITY_REPOST_MIN_SECONDS": 60, "PRIORITY_QUOTE_DAILY_CAP": 2,
                 "PRIORITY_QUOTE_INTERVAL_MINUTES": 240}
+CREATIVE_BOUNDS = {"CREATIVE_IMAGINE_PER_DAY": 6, "CREATIVE_NEWS_PER_DAY": 4, "CREATIVE_WATCH_PER_DAY": 8,
+                   "CREATIVE_MAX_POSTS_PER_DAY": 18, "CREATIVE_MIN_GAP_MINUTES": 40, "CREATIVE_WATCH_GAP_MINUTES": 10,
+                   "CREATIVE_IMAGINE_SECONDS": 15, "CREATIVE_WATCH_SECONDS": 10, "CREATIVE_WATCH_MAX_AGE_MINUTES": 45,
+                   "COACH_READ_MINUTES": 15, "COACH_REPLIES_PER_REPORT": 8, "COACH_EXTRA_POSTS_PER_DAY": 3}
 REPLY_STYLE_BOUNDS = {"REPLY_MIN_CHARS": 8, "REPLY_MIN_LIKES": 0, "FEED_SWEEP_INTERVAL_MINUTES": 8, "CODEX_MIN_TIMEOUT_SECONDS": 300, "NEWS_MIN_SECONDS_BETWEEN_POSTS": 7200,
                       "REPLY_FOR_YOU_FIRST": False, "DIRECT_REPLY_INTERVAL_MINUTES": 2,
                       "DIRECT_REPLY_MAX_AGE_MINUTES": 7200, "FEED_FOLLOWING_EVERY_CYCLES": 10,
@@ -168,17 +172,18 @@ def test_live_account_uses_automatic_broad_replies_and_fast_scoped_elon_actions(
     assert shown["daily_draft_limit"] == shown["draft_session_limit"] == 0
     assert shown["workload_boost"]["active"] is False
     assert shown["draft_sessions"] == []
-    assert shown["maximum_replies_per_day"] == shown["planned_daily_total_cap"] == 200
-    assert shown["daily_advisory_target"] == 200
-    assert shown["advisory_reply_targets"] == [200, 200]
+    assert shown["maximum_replies_per_day"] == shown["planned_daily_total_cap"] == 1400
+    assert shown["daily_advisory_target"] == 1200
+    assert shown["advisory_reply_targets"] == [1000, 1400]
     assert shown["minimum_followers"] is None and shown["minimum_parent_likes"] == 5
     assert shown["large_account_priority"] is False
-    assert shown["maximum_reply_characters"] == 140
-    assert shown["maximum_reply_words"] == 24 and shown["maximum_reply_sentences"] == 1
+    # Operator, 2026-12-04: varied lengths, up to three sentences and 260 characters.
+    assert shown["maximum_reply_characters"] == 260
+    assert shown["maximum_reply_words"] == 50 and shown["maximum_reply_sentences"] == 3
     assert shown["maximum_per_author_per_day"] == 1
-    assert shown["minimum_seconds_between_replies"] == 120
-    assert shown["reply_jitter_seconds"] == 180
-    assert shown["reposts"] == 25 and shown["watched_replies"] == 20
+    assert shown["minimum_seconds_between_replies"] == 25
+    assert shown["reply_jitter_seconds"] == 35
+    assert shown["reposts"] == 60 and shown["watched_replies"] == 20  # 2026-12-04: every Elon original
     assert shown["confirmed_parent_like_required"] is True
     assert shown["watched_repost_scope"] == "verified new watched-author originals across topics"
     assert shown["watched_reply_limits"] == {"words": 12, "characters": 90}
@@ -186,7 +191,7 @@ def test_live_account_uses_automatic_broad_replies_and_fast_scoped_elon_actions(
     assert shown["watched_repost_minimum_seconds"] == 60
     assert shown["watched_source_deadline_seconds"] == 60
     assert shown["watched_dispatch_seconds"] == 2
-    assert shown["watched_discovery_seconds"] == 5
+    assert shown["watched_discovery_seconds"] == 40
     assert shown["follows"] == shown["originals"] == 0
     assert settings.get("REPLY_ALL_DAY") is False
     assert settings.get("MEME_REPOST_ENABLED") is False
@@ -231,7 +236,7 @@ def test_the_example_account_lists_its_jobs_and_ceilings(dry_run):
     # Its [limits] lowers the day's ceiling to 4, and the targets under it.
     assert (shown["min_target_posts"], shown["target_posts"], shown["max_profile_posts"]) == (3, 4, 4)
     bounded = {name: bound["value"] for name, bound in shown["bounded_settings"].items()}
-    assert bounded == {**PRE_187_BOUNDED, **WATCH_BOUNDS, **REPLY_STYLE_BOUNDS, "MAX_ORIGINALS_PER_DAY": 4, "MAX_FOLLOWS_PER_DAY": 5,
+    assert bounded == {**PRE_187_BOUNDED, **WATCH_BOUNDS, **REPLY_STYLE_BOUNDS, **CREATIVE_BOUNDS, "MAX_ORIGINALS_PER_DAY": 4, "MAX_FOLLOWS_PER_DAY": 5,
                        "LIKE_BOT_DAILY_CAP": 100, "FEED_SCROLL_PASSES": 8,
                        "FEED_SWEEP_SCAN_LIMIT": 80, "HOURLY_BREAK_MINUTES": 0, "REPLY_DAILY_TARGET_MIN": 0, "REPLY_DAILY_TARGET_MAX": 0}
     assert shown["settings_warnings"] == []

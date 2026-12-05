@@ -1,0 +1,139 @@
+"""Operator, 2026-12-04: the studio's slots, ideas, the daily dance, coach ideas and watched responses."""
+import json
+from datetime import datetime, timedelta
+from types import SimpleNamespace
+
+import pytest
+
+from src.creative import config, ideas, studio
+from src.guards import creative_store as store
+
+LEAD = {"url": "https://x.com/OpenAI/status/2128985771411673205", "text": "Introducing GPT-6.3 with instant tool use",
+        "likes": 4200}
+WATCHED = "https://x.com/elonmusk/status/2128822982592094000"
+
+
+@pytest.fixture
+def clock(settings_override, monkeypatch):
+    settings_override(CREATIVE_ENABLED=True, CREATIVE_IMAGINE_PER_DAY=9, CREATIVE_NEWS_PER_DAY=4, CREATIVE_WATCH_PER_DAY=8,
+                      CREATIVE_MAX_POSTS_PER_DAY=22, CREATIVE_MIN_GAP_MINUTES=40, CREATIVE_IMAGINE_SECONDS=15,
+                      CREATIVE_WATCH_SECONDS=10, COACH_EXTRA_POSTS_PER_DAY=3)
+    now = {"at": datetime.fromisoformat("2026-12-04T08:50:00-05:00")}
+    monkeypatch.setattr(store.active_hours, "now_local", lambda: now["at"])
+    monkeypatch.setattr(studio.active_hours, "now_local", lambda: now["at"])
+    monkeypatch.setattr(studio.active_hours, "is_active", lambda: True)
+    studio._attempts.clear(); studio._leads.clear(); studio._trends.clear(); ideas.clear()
+    monkeypatch.setattr(studio, "_trends_at", 1e18)  # no live trend read
+    return now
+
+
+def test_the_live_account_has_five_imagine_slots_a_daily_dance_and_four_news_takes():
+    cfg = config.load()
+    kinds = [slot.kind for slot in cfg.slots]
+    assert kinds.count("imagine") == 5 and kinds.count("dance") == 1 and kinds.count("news") == 4
+    assert "White House" in cfg.dance_brief and cfg.credit == "Made with @grok @imagine"
+    assert "1080p, 60fps, super smooth framerate" in cfg.prompt
+
+
+def test_unknown_or_malformed_config_stops(tmp_path):
+    (tmp_path / "p.md").write_text("prompt")
+    base = {"prompt_file": "p.md", "news_prompt_file": "p.md", "slot_grace_minutes": 60, "slot_jitter_minutes": 0,
+            "news_min_likes": 1, "news_max_age_hours": 6}
+    assert config.parse(tmp_path, {**base, "slots": [{"clock": "09:00", "kind": "dance"}]}).slots[0].minute == 540
+    for bad in ({**base, "surprise": 1}, {**base, "slots": [{"clock": "25:00", "kind": "news"}]},
+                {**base, "slots": [{"clock": "09:00", "kind": "repost"}]}):
+        with pytest.raises(config.CreativeConfigError):
+            config.parse(tmp_path, bad)
+
+
+def test_due_slot_is_the_earliest_open_one_and_a_taken_slot_closes(clock):
+    cfg = config.load()
+    slot, key = studio.due_slot(clock["at"], cfg)
+    assert key.startswith("2026-12-04/") and slot.minute <= 8 * 60 + 50
+    store.claim("news" if slot.kind == "news" else "imagine", "", "A real caption here", "p", slot=key)
+    following = studio.due_slot(clock["at"], cfg)
+    assert following is None or following[1] != key
+
+
+def _answer(monkeypatch, payload):
+    asked = []
+    monkeypatch.setattr(studio, "_ask", lambda prompt, label: asked.append((label, prompt)) or payload)
+    return asked
+
+
+def test_an_imagine_concept_always_asks_for_1080p_60fps_and_can_quote_a_lead(clock, monkeypatch):
+    asked = _answer(monkeypatch, {"caption": "GPT-6.3 walked into the lab like this 😂", "prompt": "Sam Altman as a heist hero",
+                                  "quote": True, "source": 1, "aspect": "9:16", "seconds": 10})
+    idea = studio.concept("imagine", leads=[LEAD])
+    assert idea["quote"] == LEAD["url"] and idea["aspect"] == "9:16" and idea["seconds"] == 10
+    assert idea["prompt"].endswith("crisp motion.") and "60fps" in idea["prompt"]
+    assert asked[0][0] == "STUDIO_IMAGINE" and LEAD["text"] in asked[0][1]
+
+
+def test_the_dance_is_a_15_second_widescreen_standalone_clip(clock, monkeypatch):
+    asked = _answer(monkeypatch, {"caption": "HAPPY FRIDAY 🇺🇸🕺🔥", "prompt": "The SI team dances in the East Room, 1080p 60fps",
+                                  "quote": True, "source": 1, "aspect": "1:1", "seconds": 6})
+    idea = studio.concept("dance", leads=[LEAD])
+    assert (idea["seconds"], idea["aspect"], idea["quote"]) == (15, "16:9", "")
+    assert asked[0][0] == "STUDIO_DANCE" and "White House" in asked[0][1]
+
+
+def test_excluded_topics_and_skips_give_no_idea(clock, monkeypatch):
+    _answer(monkeypatch, {"caption": "Election night energy", "prompt": "a vote count"})
+    assert studio.concept("imagine") == {}
+    _answer(monkeypatch, {"skip": True})
+    assert studio.concept("imagine") == {}
+
+
+def test_the_coach_ideas_reach_the_concept_and_may_make_an_extra_post(clock, monkeypatch):
+    ideas.offer("🎬 GTA 6 Jensen post (ready caption: 'GTA 6 just unlocked a new playable character')")
+    asked = _answer(monkeypatch, {"caption": "GTA 6 just unlocked a new playable character", "prompt": "Jensen in GTA 6"})
+    monkeypatch.setattr(studio, "due_slot", lambda now, cfg=None: None)
+    monkeypatch.setattr(studio, "news_leads", lambda cfg=None, reads=1: [])
+    monkeypatch.setattr(studio, "watch_sources", lambda cfg=None: [])
+    posted = []
+    monkeypatch.setattr(studio, "_post", lambda kind, idea, key="", credit="": posted.append((kind, idea, key, credit)) or True)
+    assert studio.run_studio_cycle() == 1
+    assert "COACH" in asked[0][1] and "GTA 6" in asked[0][1]
+    kind, idea, key, credit = posted[0]
+    assert kind == "imagine" and key == "coach/2026-12-04/1" and credit == "Made with @grok @imagine"
+    assert not ideas.unused()                                        # one idea, one attempt
+
+
+def test_a_new_watched_original_is_answered_first_with_a_quoting_clip(clock, monkeypatch):
+    from src.core import watch_discovery
+    monkeypatch.setattr(watch_discovery, "recent", lambda: [{"url": WATCHED, "text": "When they do this to me, I will make it highly entertaining 😂", "likes": 9000}])
+    monkeypatch.setattr(studio.x_urls, "age", lambda url, *a: timedelta(minutes=3))
+    _answer(monkeypatch, {"caption": "Like this? 🤣", "prompt": "Elon turns a hearing into a stand-up show", "seconds": 15})
+    posted = []
+    monkeypatch.setattr(studio, "_post", lambda kind, idea, key="", credit="": posted.append((kind, idea, key, credit)) or True)
+    assert studio.run_studio_cycle() == 1
+    kind, idea, key, credit = posted[0]
+    assert kind == "watch" and idea["quote"] == WATCHED and idea["seconds"] == 10 and credit == ""
+
+
+def test_a_news_slot_quotes_the_hottest_fresh_lead_with_a_take(clock, monkeypatch):
+    monkeypatch.setattr(studio, "watch_sources", lambda cfg=None: [])
+    clock["at"] = datetime.fromisoformat("2026-12-04T07:55:00-05:00")
+    monkeypatch.setattr(studio, "news_leads", lambda cfg=None, reads=1: [LEAD])
+    _answer(monkeypatch, {"take": "Instant tool use is the part builders will feel first."})
+    posted = []
+    monkeypatch.setattr(studio, "_post", lambda kind, idea, key="", credit="": posted.append((kind, idea, key)) or True)
+    assert studio.run_studio_cycle() == 1
+    assert posted[0][0] == "news" and posted[0][1]["quote"] == LEAD["url"] and posted[0][2].endswith("/07:40/news")
+
+
+def test_news_leads_keep_fresh_popular_on_topic_posts_only(clock, monkeypatch):
+    rows = [{**LEAD},
+            {"url": "https://x.com/someone/status/2128985771411673206", "text": "AI model launch", "likes": 10},
+            {"url": "https://x.com/bitcoin/status/2128985771411673207", "text": "Bitcoin AI trading bot launch", "likes": 9000},
+            {"url": "https://x.com/news/status/2128985771411673208", "text": "AI news on the war front", "likes": 9000}]
+    monkeypatch.setattr(studio, "_search", lambda query, max_tweets=20: rows)
+    monkeypatch.setattr(studio.x_urls, "age", lambda url, *a: timedelta(hours=2))
+    leads = studio.news_leads(reads=1)
+    assert [lead["url"] for lead in leads] == [LEAD["url"].lower()]
+
+
+def test_the_studio_does_nothing_when_disabled(settings_override):
+    settings_override(CREATIVE_ENABLED=False)
+    assert studio.run_studio_cycle() == 0

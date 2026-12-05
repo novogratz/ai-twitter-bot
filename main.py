@@ -53,7 +53,7 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
                    "watch": ThreadPoolExecutor(1), "watch_actions": ThreadPoolExecutor(1),
                    "watch_reply": ThreadPoolExecutor(1), "quotes": ThreadPoolExecutor(1),
                    "self_reposts": ThreadPoolExecutor(1), "memes": ThreadPoolExecutor(1),
-                   "drafts": ThreadPoolExecutor(1)},
+                   "drafts": ThreadPoolExecutor(1), "studio": ThreadPoolExecutor(1)},
         job_defaults={"misfire_grace_time": 60, "coalesce": True, "max_instances": 1},
     )
     if settings.get("REPLY_MANUAL_DISCOVERY") and not post_only:
@@ -73,6 +73,14 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
             scheduler.add_job(awake_job(health.wrap_job(health_job, "video_health", safari_health=False)),
                               trigger=IntervalTrigger(seconds=2), id="video_health_job", executor="video",
                               next_run_time=datetime.now(timezone.utc) + timedelta(seconds=2))
+        if settings.get("CREATIVE_ENABLED") and not reply_only:
+            # Operator, 2026-12-04: Grok Imagine bangers, AI news takes and Grok Imagine responses
+            # to the watched author; a post, so --post-only keeps it. Its own worker: a clip can
+            # take a few minutes and must never hold a Reply worker.
+            from src.creative.studio import run_studio_cycle
+            scheduler.add_job(awake_job(health.wrap_job(run_studio_cycle, "studio", safari_health=False)),
+                              trigger=IntervalTrigger(seconds=60), id="studio_job", executor="studio",
+                              next_run_time=datetime.now(timezone.utc) + timedelta(seconds=90))
         if settings.get("VIDEO_SHARE_ENABLED") and not reply_only:
             # 2026-11-25: reviewed viral AI videos posted with a short take; a post, so --post-only keeps it.
             from src.account.video_share_bot import run_video_share_cycle
@@ -103,6 +111,12 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
                 scheduler.add_job(awake_job(health.wrap_job(run_help_cycle, "invited_help"), reply=True),
                                   trigger=IntervalTrigger(minutes=3), id="curated_reply_job" if settings.get("REPLY_CURATED_MODE") else "invited_help_job",
                                   next_run_time=datetime.now(timezone.utc) + timedelta(seconds=2))
+            if settings.get("COACH_CHAT_URL").strip() and not settings.get("REPLY_MANUAL_ORDINARY"):
+                # Operator, 2026-12-04: follow the coach's half-hourly reports on top of our own flow.
+                from src.replies.coach import run_coach_cycle
+                scheduler.add_job(awake_job(health.wrap_job(run_coach_cycle, "coach"), reply=True),
+                                  trigger=IntervalTrigger(minutes=1), id="coach_job",
+                                  next_run_time=datetime.now(timezone.utc) + timedelta(seconds=150))
             if account.current().thank_commenters and not settings.get("REPLY_MANUAL_ORDINARY"):
                 # Operator, 2026-11-25: one short Reply to each person who comments on our posts.
                 from src.replies.commenter_thanks import run_thanks_cycle
@@ -217,6 +231,11 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
         from src.account.meme_repost_bot import run_meme_repost_cycle
         add(health.wrap_job(run_meme_repost_cycle, "meme_repost", safari_health=False), 5,
             "meme_repost_job", executor="memes", first_seconds=30)
+
+    if not reply_only and settings.get("CREATIVE_ENABLED"):
+        from src.creative.studio import run_studio_cycle
+        add(health.wrap_job(run_studio_cycle, "studio", safari_health=False), 1,
+            "studio_job", executor="studio", first_seconds=90)
 
     if not reply_only and settings.get("VIDEO_SHARE_ENABLED"):
         from src.account.video_share_bot import run_video_share_cycle
@@ -353,8 +372,9 @@ def main():
             "minimum_followers": None if broad else settings.get("REPLY_MIN_FOLLOWERS"),
             "large_account_priority": _ordinary_major_author_priority(),
             "minimum_parent_likes": reply_selection.minimum_likes(),
-            "maximum_reply_characters": min(140, settings.get("REPLY_SHORT_MAX_CHARS")),
-            "maximum_reply_words": 24, "maximum_reply_sentences": 1,
+            "maximum_reply_characters": min(reply_selection.ORDINARY_MAX_CHARS if broad else 140, settings.get("REPLY_SHORT_MAX_CHARS")),
+            "maximum_reply_words": reply_selection.ORDINARY_MAX_WORDS if broad else 24,
+            "maximum_reply_sentences": reply_selection.ORDINARY_MAX_SENTENCES if broad else 1,
             "artist_limits": {"characters": min(140 if broad else 90, settings.get("REPLY_SHORT_MAX_CHARS")),
                               "words": 24 if broad else 12, "sentences": 1,
                               "visual_review_required": not broad, "unseen_media_claims_allowed": False},
@@ -512,10 +532,11 @@ def main():
         plan = reply_budget.daily_plan()
         log.info("Bot started: broad AI artist and technical discovery; maximum %s Replies/day including uncertain sends; "
                  "advisory target %s–%s, no filler; %s+ exact-parent likes; major-author preference=%s; "
-                 "ordinary Replies one sentence/24 words/%s characters; confirmed parent like required=%s; %s; active %s.",
+                 "ordinary Replies in varied styles, up to %s sentences/%s words/%s characters; confirmed parent like required=%s; %s; active %s.",
                  reply_budget.ceiling(), plan["minimum"], plan["maximum"],
                  reply_selection.minimum_likes(), _ordinary_major_author_priority(),
-                 min(140, settings.get("REPLY_SHORT_MAX_CHARS")), settings.get("REPLY_REQUIRE_PARENT_LIKE"),
+                 reply_selection.ORDINARY_MAX_SENTENCES, reply_selection.ORDINARY_MAX_WORDS,
+                 min(reply_selection.ORDINARY_MAX_CHARS, settings.get("REPLY_SHORT_MAX_CHARS")), settings.get("REPLY_REQUIRE_PARENT_LIKE"),
                  _broad_discovery_description(), window_label())
     elif settings.get("REPLY_CURATED_MODE"):
         log.info("Bot started: curated AI artist videos and short technical Replies; maximum 100/day including uncertain sends; "

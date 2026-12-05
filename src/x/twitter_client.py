@@ -1738,6 +1738,220 @@ def post_video_share(tweet_url: str, take: str, media_id: str, source_text: str)
         steps=steps, after_record=lambda: video_share_store.settle(url, shipped=True))
 
 
+_STUDIO_POSTS = r"""(() => JSON.stringify([...document.querySelectorAll('article[data-testid="tweet"]')].slice(0, 10).map(a => {
+  const own = e => e?.closest('article[data-testid="tweet"]') === a && !e.closest('[data-testid="quoteTweet"], div[role="link"]');
+  const stamp = [...a.querySelectorAll('time')].find(own);
+  const link = stamp?.closest('a[href*="/status/"]');
+  const body = [...a.querySelectorAll('[data-testid="tweetText"]')].find(own);
+  return {url: link ? link.href : '', at: stamp ? stamp.getAttribute('datetime') : '',
+          words: ((body?.innerText || '').match(/[\p{L}\p{N}_]+/gu) || []),
+          video: [...a.querySelectorAll('video')].some(own),
+          sources: [...a.querySelectorAll('a[href*="/status/"]')].filter(e => !own(e)).map(e => e.href),
+          // 2026-12-04, first live clip: X draws the quoted post as a div[role=link] with no status
+          // link inside; its author's @handle is what identifies it.
+          quoted: [...a.querySelectorAll('[data-testid="quoteTweet"], div[role="link"]')]
+            .flatMap(q => (q.innerText.match(/@[A-Za-z0-9_]{1,15}/g) || []).map(h => h.slice(1).toLowerCase()))};
+})))()"""
+
+
+def _studio_receipt(caption: str, since, *, quote: str = "", video: bool = False) -> str:
+    """Our newest own post carrying exactly the caption's words, posted since `since`.
+
+    The caption's words lead the post's text: X hides the quoted status link when it turns the
+    post into a quote, and draws emoji as images, so only letters and digits are compared."""
+    from datetime import datetime, timedelta
+    from ..core import account
+    from . import grok_imagine
+    wanted = grok_imagine.words(caption)
+    for attempt in range(5):
+        require_active()
+        if attempt in (0, 2):
+            safari._run_js("location.href=" + json.dumps(config.BOT_PROFILE_URL) + "; 'studio-receipt';", 8)
+            time.sleep(6)
+        try:
+            rows = json.loads(safari._run_js(_STUDIO_POSTS, 10, log_prefix="[STUDIO]") or "[]")
+        except (TypeError, ValueError):
+            rows = []
+        for row in rows if isinstance(rows, list) else []:
+            url = x_urls.canonical_status_url(row.get("url", "")) if isinstance(row, dict) else ""
+            try:
+                posted = datetime.fromisoformat(str(row.get("at", "")).replace("Z", "+00:00"))
+            except (ValueError, AttributeError):
+                continue
+            quoted = {x_urls.canonical_status_url(u) for u in row.get("sources", [])}
+            quoted_by = set(row.get("quoted", []))
+            if (url and x_urls.author(url) in account.own_handles() and posted >= since - timedelta(seconds=60)
+                    and row.get("words", [])[:len(wanted)] == wanted and (not video or row.get("video"))
+                    and (not quote or quote in quoted or x_urls.author(quote) in quoted_by
+                         or "status" in row.get("words", []))):
+                return url
+        time.sleep(3)
+    return ""
+
+
+def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 10, aspect: str = "16:9",
+                  quote_url: str = "", slot: str = "", credit: str = "") -> WriteOutcome:
+    """A studio post (Operator, 2026-12-04): a Grok Imagine clip, or a short take quoting AI news.
+
+    `imagine` and `watch` make the clip on grok.com/imagine and hand it to X with Grok's own
+    "Post to X" button, so the post carries the Grok Imagine credit; a `quote_url` at the end of
+    the caption makes it a quote of that post. `news` quotes `quote_url` through its own Quote
+    menu with the caption as our take. The claim in creative_store comes before any browser step
+    and is kept once the Post click may have happened: SHIPPED needs our own status on the profile.
+    """
+    from ..core import account, reply_wording
+    from ..core.state_errors import StateUnreadable
+    from ..guards import action_guard, active_hours, content_guard, creative_store, respect_list
+    from ..guards.active_hours import OutsideActiveHours
+    from . import grok_imagine, repost_page
+    caption = reply_wording.apply(_scrub_metadata_leaks(" ".join(str(caption).split())), kind="original")
+    quote = x_urls.canonical_status_url(quote_url) if quote_url else ""
+    imagine = kind in ("imagine", "watch")
+    credit = " ".join(str(credit or "").split()) if imagine else ""
+    # The credit line ("Made with @grok @imagine") follows the caption on its own line, and the
+    # quoted status URL comes last so X shows that post under ours.
+    text = caption + ("\n" + credit if credit else "") + (" " + quote if imagine and quote else "")
+    state = {"ident": "", "sent": False, "grok": "", "url": ""}
+
+    def admit():
+        why = creative_store.refusal(kind, quote)
+        if not why and quote_url and not quote:
+            why = "quoted source is not an exact status URL"
+        if not why and imagine and not str(prompt).strip():
+            why = "Grok Imagine prompt missing"
+        if not why and not imagine and not quote:
+            why = "a news take quotes its source"
+        if not why and not caption:
+            why = "empty caption"
+        if not why:
+            ok, reason = content_guard.validate(caption, kind="original", short_title=True)
+            why = "" if ok else reason
+        if not why and respect_list.scrub_text_or_skip(caption)[1]:
+            why = "respect list"
+        if not why and content_guard.is_duplicate(caption):
+            why = "near-duplicate of a recent post"
+        if not why and not active_hours.is_active():
+            why = "outside Waking hours"
+        if why:
+            log.info("[STUDIO] %s not admitted (%s): %r", kind, why, caption[:120])
+            return WriteOutcome.REFUSED
+        return None
+
+    def claim():
+        state["ident"] = creative_store.claim(kind, quote, caption, str(prompt), slot)
+        return None if state["ident"] else WriteOutcome.REFUSED
+
+    def imagine_steps():
+        try:
+            clip = grok_imagine.generate(prompt, seconds=seconds, aspect=aspect)
+        except grok_imagine.ImagineError as exc:
+            log.info("[STUDIO] Grok Imagine produced nothing (%s); nothing posted.", exc)
+            return WriteOutcome.FAILED
+        state["grok"] = clip["url"]
+        creative_store.note_grok(state["ident"], clip["url"])
+        try:
+            grok_imagine.share_to_x(clip["post_id"], account.current().handle)
+        except grok_imagine.ImagineError as exc:
+            log.info("[STUDIO] The clip never reached a ready X composer (%s); nothing posted.", exc)
+            return WriteOutcome.FAILED
+        if not _activate_or_abort(clip["url"]) or not grok_imagine.focus_editor() or not _paste_or_abort(text, "STUDIO"):
+            return WriteOutcome.FAILED
+        time.sleep(2)
+        view = grok_imagine.composer()
+        require_active()  # the last point where a stop still means nothing sent
+        if view.get("words") != grok_imagine.words(text) or not view.get("media_ready") or view.get("uploading"):
+            log.info("[STUDIO] Draft or ceiling changed before Post; nothing posted (words=%s).", view.get("words"))
+            return WriteOutcome.REFUSED
+        since = active_hours.now_local()
+        state["sent"] = True
+        if not grok_imagine.click_post():
+            state["sent"] = False
+            log.info("[STUDIO] Post button unavailable; nothing posted.")
+            return WriteOutcome.FAILED
+        time.sleep(5)
+        state["url"] = _studio_receipt(caption, since, quote=quote, video=True)
+        return WriteOutcome.SHIPPED if state["url"] else WriteOutcome.UNCONFIRMED
+
+    def news_steps():
+        if not _activate_or_abort(quote) or not _open_or_abort(quote, "STUDIO"):
+            return WriteOutcome.FAILED
+        time.sleep(5)
+        if repost_page.read(quote, "open_quote").get("state") != "menu_opened":
+            log.info("[STUDIO] Quote menu did not open; nothing posted: %s", quote)
+            return WriteOutcome.FAILED
+        time.sleep(1)
+        if repost_page.read(quote, "quote").get("state") != "quote_opened":
+            log.info("[STUDIO] Quote composer did not open; nothing posted: %s", quote)
+            return WriteOutcome.FAILED
+        time.sleep(2.5)
+        if not grok_imagine.focus_editor() or not _paste_or_abort(caption, "STUDIO"):
+            return WriteOutcome.FAILED
+        time.sleep(1.5)
+        view = grok_imagine.composer()
+        # The quote card in X's composer carries no link (verified live, 2026-12-04): the quoted
+        # author's @handle under "Quote", on the exact status page whose Quote menu we opened.
+        bound = safari._run_js(
+            "(() => { const all=[...document.querySelectorAll('[role=\"dialog\"]')].filter(e=>e.getClientRects().length);"
+            " const inner=all.filter(d=>!all.some(o=>o!==d&&d.contains(o)));"
+            " const ds=inner.filter(d=>d.querySelector('[data-testid^=\"tweetTextarea_\"][contenteditable=\"true\"]'));"
+            " if(ds.length!==1) return 'no'; const t=ds[0].innerText.toLowerCase(); const q=t.indexOf('\\nquote\\n');"
+            " return q>=0 && t.slice(q).includes('@'+%s+'\\n') ? 'ok' : 'no'; })()"
+            % json.dumps(x_urls.author(quote)), 8, log_prefix="[STUDIO]") == "ok"
+        require_active()
+        if view.get("words") != grok_imagine.words(caption) or not bound or not view.get("post_enabled"):
+            log.info("[STUDIO] Quote draft does not hold exactly our take and source; nothing posted.")
+            return WriteOutcome.REFUSED
+        since = active_hours.now_local()
+        state["sent"] = True
+        if not grok_imagine.click_post():
+            state["sent"] = False
+            return WriteOutcome.FAILED
+        time.sleep(4)
+        state["url"] = _studio_receipt(caption, since, quote=quote)
+        return WriteOutcome.SHIPPED if state["url"] else WriteOutcome.UNCONFIRMED
+
+    def steps():
+        try:
+            outcome = imagine_steps() if imagine else news_steps()
+        except (OutsideActiveHours, StateUnreadable):
+            raise
+        except Exception:
+            log.exception("[STUDIO] %s step failed", kind)
+            outcome = WriteOutcome.UNCONFIRMED if state["sent"] else WriteOutcome.FAILED
+        finally:
+            try:
+                if not state["sent"]:
+                    grok_imagine.discard_composer()
+                grok_imagine.close_tab_on("x.com", "twitter.com")
+                grok_imagine.close_tab_on("grok.com/imagine")
+            except Exception:
+                log.exception("[STUDIO] Tab cleanup failed")
+        if outcome:
+            log.info("[STUDIO] Confirmed %s %s%s", kind, state["url"], f" (Grok: {state['grok']})" if state["grok"] else "")
+        elif outcome is WriteOutcome.UNCONFIRMED:
+            log.warning("[STUDIO] %s outcome uncertain; claim kept, never resent.", kind)
+        return outcome
+
+    def settle_failed():
+        if state["ident"] and not state["sent"]:
+            creative_store.settle(state["ident"], shipped=False, sent=False)
+
+    try:
+        outcome = confirmed_write.run(
+            "CREATIVE", WriteOutcome, would=lambda: f"post a {kind} studio post {caption!r}" + (f" quoting {quote}" if quote else ""),
+            rows=lambda: [(action_guard.CREATIVE, quote or None)],
+            before_lock=(admit, confirmed_write.DRY_RUN_EXIT), under_lock=(admit, claim),
+            steps=steps, after_record=lambda: creative_store.settle(state["ident"], shipped=True, url=state["url"], grok=state["grok"]),
+            close_tab=False)
+    finally:
+        settle_failed()
+    if outcome:
+        content_guard.note_posted(caption)
+        _record_posted(caption)
+        _register_own_original(state["url"])
+    return outcome
+
+
 def _comment_target(url: str, *, click: bool = False, expected_text: str = "", composing: bool = False) -> dict:
     """Prove that `url` is a first-level comment directly under a post of ours that
     starts its thread, not yet answered, and optionally click its Reply button.
@@ -1808,6 +2022,11 @@ def _comment_target(url: str, *, click: bool = False, expected_text: str = "", c
         return {}
     if page.get("refused"):
         log.info("[THANKS] Comment page refused (%s)%s: %s", page["refused"], " while composing" if composing else "", url)
+        # Operator, 2026-12-04: a reply to one of our own Replies, or a deeper turn under our post,
+        # is never answered; the thank-you job hearts it instead. Both refusals come after the
+        # check that the post right above it is ours.
+        if not click and not composing and page["refused"] in ("not_first_level", "parent_is_a_reply"):
+            return {"follow_up": True}
         return {}
     if page.get("already_replied") is True:
         return {"already_replied": True}
@@ -1815,6 +2034,84 @@ def _comment_target(url: str, *, click: bool = False, expected_text: str = "", c
             or x_urls.author(page.get("parent_url", "")) not in self_handles or page.get("clicked") is not click):
         return {}
     return page
+
+
+_HEART = r"""(() => {
+  const id = __TARGET__, author = __AUTHOR__, self = __SELF__, click = __CLICK__;
+  const articles = [...document.querySelectorAll('article')].filter(a => !a.closest('[role="dialog"]'));
+  const own = (article, selector) => [...article.querySelectorAll(selector)]
+    .filter(el => el.closest('article') === article && !el.closest('[data-testid="quoteTweet"], div[role="link"]'));
+  const status = link => link?.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)\/?$/);
+  const permalink = article => own(article, 'a[href]').find(l => status(l) && l.querySelector('time'));
+  const who = article => (status(permalink(article))?.[1] || '').toLowerCase();
+  const matches = articles.filter(a => status(permalink(a))?.[2] === id);
+  const index = articles.indexOf(matches[0]);
+  if (matches.length !== 1 || index < 1) return 'position';
+  const article = articles[index];
+  if (who(article) !== author || self.includes(author)) return 'author';
+  if (!self.includes(who(articles[index - 1]))) return 'parent_not_ours';
+  if (own(article, '[data-testid="unlike"]').length) return 'already_liked';
+  const likes = own(article, '[data-testid="like"]');
+  if (likes.length !== 1) return 'button';
+  if (click) likes[0].click();
+  return click ? 'clicked' : 'ready';
+})()"""
+
+
+def _heart_script(target: str, *, click: bool) -> str:
+    from ..core import account
+    js = _HEART.replace("__TARGET__", json.dumps(x_urls.status_id(target))).replace("__AUTHOR__", json.dumps(x_urls.author(target)))
+    return js.replace("__SELF__", json.dumps(sorted(account.own_handles()))).replace("__CLICK__", json.dumps(click))
+
+
+def heart_follow_up(url: str) -> LikeOutcome:
+    """Like a reply whose direct parent is one of our posts; it is never answered.
+
+    Operator, 2026-12-04: "reply to my followers responses but only 1 time per thread ... we post
+    something they reply on it we reply on their reply then if they reply we just heart it", and
+    "never reply more than 1 time on a reply thread". The page proves the post right above this
+    reply is ours before the click; LIKED needs the page to show it liked."""
+    from ..core import account
+    from ..guards import action_guard, active_hours, reply_admission, review_store
+    target = x_urls.canonical_status_url(url)
+    author = x_urls.author(target)
+
+    def admit():
+        if not target or not author or author in account.own_handles():
+            return LikeOutcome.FAILED
+        if reply_admission.is_blocked_account(author) or review_store.opted_out(author):
+            return LikeOutcome.BLOCKED
+        if _already_liked(target):
+            return LikeOutcome.ALREADY_LIKED
+        if not settings.get("THANKS_HEART_FOLLOW_UPS") or not active_hours.may_reply():
+            return LikeOutcome.REFUSED
+        return None
+
+    def steps():
+        if not safari.open_url(target):
+            return LikeOutcome.FAILED
+        time.sleep(5)
+        state = safari._run_js(_heart_script(target, click=False), 10, log_prefix="[HEART]")
+        if state == "already_liked":
+            _mark_liked(target)
+            return LikeOutcome.ALREADY_LIKED
+        if state != "ready":
+            log.info("[HEART] Not a reply to one of ours (%s); nothing clicked: %s", state or "unreadable", target)
+            return LikeOutcome.REFUSED
+        if safari._run_js(_heart_script(target, click=True), 10, log_prefix="[HEART]") != "clicked":
+            return LikeOutcome.FAILED
+        time.sleep(1.2)
+        if safari._run_js(_heart_script(target, click=False), 10, log_prefix="[HEART]") != "already_liked":
+            log.info("[HEART] Clicked like on %s but the page does not show it liked.", target)
+            return LikeOutcome.UNCONFIRMED
+        _mark_liked(target)
+        log.info("[HEART] Liked the follow-up %s", target)
+        return LikeOutcome.LIKED
+
+    return confirmed_write.run(
+        "HEART", LikeOutcome, would=lambda: f"heart the follow-up {target}",
+        rows=lambda: [(action_guard.LIKE, target)],
+        before_lock=(admit, confirmed_write.DRY_RUN_EXIT), under_lock=(admit,), steps=steps)
 
 
 def read_comment(url: str) -> dict:

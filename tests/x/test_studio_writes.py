@@ -1,0 +1,127 @@
+"""Operator, 2026-12-04: Grok Imagine clips posted through Grok's own Post to X; news takes quoting
+their source; follow-ups to our Replies hearted, never answered."""
+from datetime import datetime, timedelta
+
+import pytest
+
+from src.guards import creative_store as store
+from src.x import grok_imagine, safari, twitter_client
+from src.x.confirmed_write import WriteOutcome
+
+SOURCE = "https://x.com/elonmusk/status/2128822982592094000"
+
+
+@pytest.fixture
+def live(settings_override, monkeypatch):
+    settings_override(CREATIVE_ENABLED=True, DRY_RUN=False, CREATIVE_MIN_GAP_MINUTES=40, HOURLY_BREAK_MINUTES=0)
+    now = {"at": datetime.fromisoformat("2026-12-04T12:00:00-05:00")}
+    monkeypatch.setattr(store.active_hours, "now_local", lambda: now["at"])
+    monkeypatch.setattr(store.active_hours, "is_active", lambda *a: True)
+    monkeypatch.setattr(twitter_client, "require_active", lambda: None)
+    monkeypatch.setattr(grok_imagine, "require_active", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(grok_imagine, "close_tab_on", lambda *hosts: True)
+    monkeypatch.setattr(grok_imagine, "discard_composer", lambda: True)
+    monkeypatch.setattr(twitter_client, "_activate_or_abort", lambda url: True)
+    monkeypatch.setattr(twitter_client, "_paste_or_abort", lambda text, tag: True)
+    monkeypatch.setattr(twitter_client.time, "sleep", lambda s: None)
+    monkeypatch.setattr(twitter_client, "_record_posted", lambda text: None)
+    monkeypatch.setattr(twitter_client, "_register_own_original", lambda url: None)
+    return now
+
+
+def _imagine(monkeypatch, *, words, clicked=True, receipt="https://x.com/thesimaximalist/status/2129000000000000001"):
+    monkeypatch.setattr(grok_imagine, "generate", lambda prompt, seconds, aspect: {
+        "post_id": "5e9e83ac-0872-43c3-84ba-6261d64e778f", "url": "https://grok.com/imagine/post/5e9e83ac-0872-43c3-84ba-6261d64e778f"})
+    monkeypatch.setattr(grok_imagine, "share_to_x", lambda post_id, handle: {"ready": True})
+    monkeypatch.setattr(grok_imagine, "focus_editor", lambda: True)
+    monkeypatch.setattr(grok_imagine, "composer", lambda: {"words": words, "media_ready": True, "uploading": False})
+    monkeypatch.setattr(grok_imagine, "click_post", lambda: clicked)
+    monkeypatch.setattr(twitter_client, "_studio_receipt", lambda caption, since, quote="", video=False: receipt)
+
+
+def test_a_quoting_clip_ships_with_the_caption_credit_and_source_and_is_recorded(live, monkeypatch):
+    text = "Like this? 🤣\nMade with @grok @imagine " + SOURCE
+    _imagine(monkeypatch, words=grok_imagine.words(text))
+    outcome = twitter_client.post_creative("watch", "Like this? 🤣", prompt="Elon at a hearing, 1080p 60fps", seconds=10,
+                                           quote_url=SOURCE, credit="Made with @grok @imagine")
+    assert outcome is WriteOutcome.SHIPPED
+    row = store.posts()[-1]
+    assert row["status"] == "confirmed" and row["source"] == SOURCE and row["grok"].startswith("https://grok.com/imagine/post/")
+    assert store.used(SOURCE)
+
+
+def test_a_draft_that_differs_from_the_caption_is_never_posted_and_releases_its_claim(live, monkeypatch):
+    _imagine(monkeypatch, words=["something", "else"])
+    clicks = []
+    monkeypatch.setattr(grok_imagine, "click_post", lambda: clicks.append(1) or True)
+    assert twitter_client.post_creative("imagine", "The audition nobody was ready for", prompt="p") is WriteOutcome.REFUSED
+    assert not clicks and store.posts()[-1]["status"] == "released"
+
+
+def test_no_receipt_after_the_click_keeps_the_claim_and_never_resends(live, monkeypatch):
+    _imagine(monkeypatch, words=grok_imagine.words("Jensen chose violence today 😂"), receipt="")
+    assert twitter_client.post_creative("imagine", "Jensen chose violence today 😂", prompt="p") is WriteOutcome.UNCONFIRMED
+    assert store.posts()[-1]["status"] == "pending"
+    assert "apart" in store.refusal("imagine")
+
+
+def test_a_grok_failure_posts_nothing_and_frees_the_slot(live, monkeypatch):
+    def fail(prompt, seconds, aspect):
+        raise grok_imagine.ImagineError("Grok Imagine usage limit reached")
+    monkeypatch.setattr(grok_imagine, "generate", fail)
+    assert twitter_client.post_creative("imagine", "A caption that is fine", prompt="p", slot="2026-12-04/11:45/dance") is WriteOutcome.FAILED
+    assert store.posts()[-1]["status"] == "released" and not store.slots_done(live["at"])
+
+
+@pytest.mark.parametrize("kwargs,why", [({"prompt": ""}, "prompt"), ({"kind": "news", "quote_url": ""}, "quotes its source"),
+                                        ({"quote_url": "https://example.com/x"}, "exact status")])
+def test_admission_refuses_before_any_browser_step(live, monkeypatch, kwargs, why, caplog):
+    monkeypatch.setattr(grok_imagine, "generate", lambda *a, **k: pytest.fail("no browser step"))
+    kind = kwargs.pop("kind", "imagine")
+    args = {"prompt": "p", **kwargs}
+    assert twitter_client.post_creative(kind, "A caption that is fine", **args) is WriteOutcome.REFUSED
+    assert not store.posts()
+
+
+def test_dry_run_claims_nothing(live, settings_override, monkeypatch):
+    settings_override(DRY_RUN=True)
+    monkeypatch.setattr(grok_imagine, "generate", lambda *a, **k: pytest.fail("no browser step"))
+    assert twitter_client.post_creative("imagine", "A caption that is fine", prompt="p") is WriteOutcome.DRY_RUN
+    assert not store.posts()
+
+
+def test_words_ignore_emoji_and_keep_the_quoted_link():
+    assert grok_imagine.words("Like this? 🤣 https://x.com/elonmusk/status/123") == [
+        "Like", "this", "https", "x", "com", "elonmusk", "status", "123"]
+
+
+def test_a_follow_up_to_our_reply_is_hearted_once_and_needs_its_parent_to_be_ours(live, settings_override, monkeypatch):
+    settings_override(THANKS_HEART_FOLLOW_UPS=True)
+    from src.guards import active_hours
+    monkeypatch.setattr(active_hours, "may_reply", lambda: True)
+    monkeypatch.setattr(safari, "open_url", lambda url: True)
+    answers = iter(["ready", "clicked", "already_liked"])
+    monkeypatch.setattr(safari, "_run_js", lambda js, *a, **k: next(answers))
+    monkeypatch.setattr(twitter_client, "_already_liked", lambda url: False)
+    marked = []
+    monkeypatch.setattr(twitter_client, "_mark_liked", lambda url: marked.append(url))
+    url = "https://x.com/fan/status/2128990000000000001"
+    assert twitter_client.heart_follow_up(url) is twitter_client.LikeOutcome.LIKED and marked == [url]
+    monkeypatch.setattr(safari, "_run_js", lambda js, *a, **k: "parent_not_ours")
+    assert twitter_client.heart_follow_up(url.replace("01", "02")) is twitter_client.LikeOutcome.REFUSED
+
+
+def test_the_receipt_finds_our_quote_by_words_video_and_the_quoted_author(monkeypatch):
+    """First live clip (2026-12-04): X draws the quoted post with no status link, only its author."""
+    import json as _json
+    since = datetime.fromisoformat("2026-12-04T18:54:00-05:00")
+    rows = [{"url": "https://x.com/thesimaximalist/status/2129001325287342418", "at": "2026-12-04T23:54:05.000Z",
+             "words": ["The", "arena", "was", "not", "ready", "for", "Satya"], "video": True, "sources": [],
+             "quoted": ["satyanadella", "artificialanlys"]}]
+    monkeypatch.setattr(twitter_client, "require_active", lambda: None)
+    monkeypatch.setattr(twitter_client.time, "sleep", lambda s: None)
+    monkeypatch.setattr(safari, "_run_js", lambda js, *a, **k: _json.dumps(rows) if "studio-receipt" not in js else "")
+    quote = "https://x.com/satyanadella/status/2128913324612219128"
+    assert twitter_client._studio_receipt("The arena was not ready for Satya", since, quote=quote, video=True) == rows[0]["url"]
+    assert twitter_client._studio_receipt("The arena was not ready for Satya", since, quote=quote.replace("satyanadella", "other"), video=True) == ""

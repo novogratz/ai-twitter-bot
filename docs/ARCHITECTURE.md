@@ -289,8 +289,10 @@ The reply jobs live in `src/replies/`; `engage_job`,
 | `early_bird_job` | 5 min | Replies to fresh posts from the Account's always-reply accounts (`vip_reply`, then the lists after it in `[network]`) and the tracked-account list. |
 | `mega_watch_job` | 2 min | Replies to posts under four minutes old from the top tracked handles. |
 | `manual_replies_job` | 10 min, first at start | Reads our profile's Replies tab; the post above each of our Replies joins the Replied store, so a post answered by hand is never answered by the bot. |
-| `commenter_thanks_job` | 1 min (a full pass every 3; every minute for 30 minutes after a video post) | With `thank_commenters`: one short Reply under each comment that sits directly under one of our posts. |
-| `video_share_job` | 2 min | With `VIDEO_SHARE_ENABLED`: finds, reviews and posts viral AI videos from X with a short take, inside `VIDEO_SHARE_WINDOWS`. |
+| `commenter_thanks_job` | 1 min (a full pass every 3; every minute for 30 minutes after a video or studio post) | With `thank_commenters`: one short Reply under each comment that sits directly under one of our posts; a reply to one of our Replies is liked once, never answered (`THANKS_HEART_FOLLOW_UPS`). |
+| `video_share_job` | 2 min | With `VIDEO_SHARE_ENABLED` (off for this Account since 2026-12-04): finds, reviews and posts viral AI videos from X with a short take, inside `VIDEO_SHARE_WINDOWS`. |
+| `studio_job` | 1 min (own worker) | With `CREATIVE_ENABLED`: a Grok Imagine response to a new watched original first, else the earliest open slot of `creative.toml` (Grok Imagine banger, daily dance or AI news take), else one of the coach's ideas; one studio post at most per run. |
+| `coach_job` | 1 min (reads every `COACH_READ_MINUTES`) | With `COACH_CHAT_URL`: reads the Grok coach's newest report, answers its fresh picks with its lines through the Reply pipeline, passes its ideas to the studio. |
 | `replyback_job` | Disabled for the live Account | Replies under our latest post to people who answered it (debate turns, cap shared with `debate_job`), then visits and likes up to 5 of their profiles. It never follows: `follow_engagers_job` owns engager follows. |
 | `babysit_job` | Disabled for the live Account | Runs an extra replyback cycle while our latest post is under an hour old. |
 | `debate_job` | Disabled for the live Account | Answers fresh mentions, at most 4 debate turns per author per Toronto day, counted by `reply_to_tweet` and shared with `replyback_job` and `babysit_job`. |

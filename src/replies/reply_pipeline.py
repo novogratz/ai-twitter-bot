@@ -71,6 +71,7 @@ class Candidate:
     model: str = ""
     is_reply: bool = False
     gif: str = ""  # a reaction GIF search for the composer; best effort, never required
+    coach: str = ""  # the Operator's coach's suggested Reply for this post (2026-12-04); final checks still apply
     queued_at: float = field(default_factory=time.monotonic, compare=False, repr=False)
     expires_at: float | None = None  # buffered source freshness, never a posting claim
     likes: int | None = None  # observed parent counter; missing is unknown
@@ -122,7 +123,7 @@ def run(job: Job, candidates, cycle: Cycle, *, max_generations: int | None = Non
     candidates = prioritize(candidates, ordinary=ordinary_priority, diversify_authors=ordinary_priority)
     if job.reply_call is None:
         candidates = list(candidates)
-        if any(not c.reply for c in candidates):
+        if any(not c.reply and not c.coach for c in candidates):
             raise ValueError(f"[{job.label}] a job without a ReplyCall needs candidates that carry their reply")
     if job.pipelined:
         return _run_pipelined(job, iter(candidates), cycle, max_generations, max_shipped)
@@ -291,6 +292,8 @@ def _parent_verdict(job: Job, candidate: Candidate):
     if verdict and not topic_ok:
         return Verdict(Refusal.TOPIC, "source is outside the Account's engagement niche", verdict.author)
     minimum = reply_selection.minimum_likes()
+    if candidate.coach:
+        minimum = 0  # a coach pick is often minutes old on a big account; every other rule stays
     if verdict and minimum and (type(candidate.likes) is not int or candidate.likes < minimum):
         return Verdict(Refusal.ENGAGEMENT, "at least the configured observed parent likes required", verdict.author)
     return verdict
@@ -336,6 +339,10 @@ def _prepare_source(job, candidate, cycle):
 
 
 def _generate(job: Job, candidate: Candidate, author: str) -> Generation:
+    if candidate.coach:
+        # Operator, 2026-12-04: follow the coach. Its line is bound to the full source read just
+        # before, and _send's final admission judges it like any draft.
+        return Generation(Outcome.WRITTEN, language="en", text=candidate.coach, provider="coach", model="")
     if candidate.reply:
         # The reply search prompt is English (LanguageRule.ENGLISH).
         return Generation(Outcome.WRITTEN, language="en", text=candidate.reply,
@@ -351,12 +358,53 @@ def _generate(job: Job, candidate: Candidate, author: str) -> Generation:
     with video_pressure.measure("generation"):
         if settings.get("REPLY_CURATED_MODE"):
             from ..guards import reply_selection
-            from .curated import CALL, BROAD_CALL
-            call = BROAD_CALL if reply_selection.broad() else CALL
-            return reply_generator.generate(call, author=author, text=candidate.text,
+            from .curated import CALL
+            if reply_selection.broad():
+                return _broad_draft(job, candidate, author)
+            return reply_generator.generate(CALL, author=author, text=candidate.text,
                         fields=reply_selection.draft_fields(candidate.url, candidate.text))
         return reply_generator.generate(job.reply_call(author), author=author, text=candidate.text,
                                         context=candidate.context)
+
+
+def _draft_refusal(author: str, url: str, draft: str) -> str:
+    """Final admission's text rules, on the exact text `_send` would ship; "" when they pass.
+
+    Only a text refusal counts: every other verdict is the send path's to judge."""
+    from ..guards.reply_admission import judge_text
+    reply, _ = extract_pattern(draft)
+    verdict = judge_text(author, reply_wording.apply(humanize(reply)),
+                         manual_review=settings.get("REPLY_INVITED_ONLY"), source_url=url)
+    return verdict.reason if not verdict and verdict.refusal is Refusal.TEXT else ""
+
+
+def _broad_draft(job: Job, candidate: Candidate, author: str) -> Generation:
+    """One draft with its style card; a draft the final text rules would refuse gets one
+    rewrite with the reason and a different card (Operator, 2026-12-04), instead of
+    losing the candidate. A refused rewrite declines the post like a SKIP."""
+    import json
+    from ..guards import reply_selection
+    from . import reply_style
+    from .curated import BROAD_CALL
+    fields = reply_style.styled(reply_selection.draft_fields(candidate.url, candidate.text), candidate.url)
+    first = reply_generator.generate(BROAD_CALL, author=author, text=candidate.text, fields=fields)
+    if first.outcome is not Outcome.WRITTEN:
+        return first
+    why = _draft_refusal(author, candidate.url, first.text)
+    if not why:
+        return first
+    reply_diagnostics.record("generation", "rewrite")
+    log.info("[%s] Draft for @%s would be refused (%s): one rewrite.", job.label, author, why)
+    retry = reply_style.styled(reply_selection.draft_fields(candidate.url, candidate.text), candidate.url,
+                               exclude=(fields.get("style"),))
+    retry["style_card"] = (retry.get("style_card", "") + "\nYOUR FIRST DRAFT WAS REFUSED (" + why
+                           + "). Do not reuse its wording: " + json.dumps(first.text, ensure_ascii=False)
+                           + ". Write a different reply that avoids the problem.").strip()
+    second = reply_generator.generate(BROAD_CALL, author=author, text=candidate.text, fields=retry)
+    if second.outcome is Outcome.WRITTEN and (again := _draft_refusal(author, candidate.url, second.text)):
+        log.info("[%s] Rewrite for @%s would be refused too (%s).", job.label, author, again)
+        return Generation(Outcome.DECLINED, language=second.language)
+    return second
 
 
 def _stop_for_rate_limit(job: Job, cycle: Cycle) -> None:
