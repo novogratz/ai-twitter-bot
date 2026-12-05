@@ -773,6 +773,16 @@ local settings and state before restoration; remove newer-only runtime modules
 and local settings. Validate, start through the normal launcher, and check an
 actual Reply receipt rather than treating search activity as publication proof.
 
+## December 5 operator amendment — face swaps
+
+The Operator authorizes face-swap remakes of viral clips (X, TikTok, Instagram) on their own tool,
+redothat.ai, with Elon Musk, Donald Trump, Jensen Huang or Dario Amodei only, then posting them with
+the original's caption plus the person's name: 5 to 10 a day (`FACESWAP_PER_DAY`, ceiling 10). This
+narrows the December 4 "no videos from anyone else" rule for face swaps only. Each remake is reviewed
+on sampled frames before posting (one stable face, flattering, no sexual, violent, tragic, election or
+fake-news content); a refused remake is never posted. Studio spacing, the studio daily ceiling, one
+post per source for ever and the uncertain-send hold apply. See AGENTS.md (2026-12-05).
+
 ## December 4 operator amendment — studio, Grok Imagine, coach, 1,000+ Replies
 
 This supersedes the video and share policies below for this Account. No video from anyone else is

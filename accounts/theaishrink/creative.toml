@@ -75,3 +75,18 @@ with two to six emoji, like "HAPPY THANKSGIVING 🇺🇸🇺🇸❤️❤️🦃
 unrecognizable = '\b(satya|nadella|sundar|pichai|demis|hassabis|tim\s+cook|bezos|gates|lisa\s+su|karpathy|lecun|altman\s+and\s+satya|logan|murati|brockman|suleyman|mensch|aravind|srinivas)\b'
 # Appended on its own line to every Grok Imagine caption, as in the Operator's hit.
 credit = "Made with @grok @imagine"
+
+# Face swaps on the Operator's redothat.ai (2026-12-05): "find a very viral clip on tiktok instagram
+# etc ... faceswap with either trump elon or jensen", "always do Elon Trump Jensen or Dario", "speech
+# or dance close face or stuff like that works well", "it cannot be from far away with lots of people".
+# X Top searches for viral videos with one or two big, clear faces; each read adds since:<a week ago>.
+faceswap_queries = [
+  '(speech OR monologue OR "this scene" OR interview) filter:native_video -filter:replies min_faves:20000',
+  '(dance OR dancing OR "dance challenge") filter:native_video -filter:replies min_faves:20000',
+  '(singing OR "sings" OR performance OR "live performance") filter:native_video -filter:replies min_faves:20000',
+  '(iconic OR "movie scene" OR "best scene" OR "this moment") filter:native_video -filter:replies min_faves:20000',
+  '(funny OR "i can.t" OR hilarious OR reaction) filter:native_video -filter:replies min_faves:30000',
+]
+faceswap_min_likes = 20000
+# The person named in the caption, and the profile label on redothat.ai.
+faceswap_profiles = { "Elon Musk" = "Elon true", "Donald Trump" = "Trump", "Jensen Huang" = "Jensen Huang", "Dario Amodei" = "Dario" }

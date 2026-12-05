@@ -1795,6 +1795,97 @@ def _studio_receipt(caption: str, since, *, quote: str = "", video: bool = False
     return ""
 
 
+def post_faceswap(path, caption: str, source: str) -> WriteOutcome:
+    """A face-swap remake of a viral clip (Operator, 2026-12-05), uploaded from disk with our caption.
+
+    The claim in creative_store (kind `faceswap`, source = the clip it remakes) comes before any
+    browser step and is kept once the Post click may have happened; SHIPPED needs our own status
+    on the profile with the caption's words and a video."""
+    from pathlib import Path
+    from ..core import reply_wording
+    from ..core.state_errors import StateUnreadable
+    from ..guards import action_guard, active_hours, content_guard, creative_store, respect_list
+    from ..guards.active_hours import OutsideActiveHours
+    from ..video import config as video_config
+    from . import grok_imagine, safari_video
+    caption = reply_wording.apply(_scrub_metadata_leaks(" ".join(str(caption).split())), kind="original")
+    source = x_urls.canonical_status_url(source) if source else ""
+    state = {"ident": "", "sent": False, "url": "", "composer": None}
+
+    def admit():
+        why = creative_store.refusal("faceswap", source)
+        if not why and not source:
+            why = "a face swap names the clip it remakes"
+        if not why and not caption:
+            why = "empty caption"
+        if not why and not Path(path).is_file():
+            why = "clip file missing"
+        if not why:
+            ok, reason = content_guard.validate(caption, kind="original", short_title=True)
+            why = "" if ok else reason
+        if not why and respect_list.scrub_text_or_skip(caption)[1]:
+            why = "respect list"
+        if not why and content_guard.is_duplicate(caption):
+            why = "near-duplicate of a recent post"
+        if not why and not active_hours.is_active():
+            why = "outside Waking hours"
+        if why:
+            log.info("[FACESWAP] Post not admitted (%s): %r", why, caption[:120])
+            return WriteOutcome.REFUSED
+        return None
+
+    def claim():
+        state["ident"] = creative_store.claim("faceswap", source, caption, str(path))
+        return None if state["ident"] else WriteOutcome.REFUSED
+
+    def steps():
+        try:
+            composer = state["composer"] = safari_video.Composer(path, caption, video_config.load(), check=require_active)
+            composer.prepare(studio=True)
+            require_active()  # the last point where a stop still means nothing sent
+            if not composer.ready(check=False):
+                return WriteOutcome.REFUSED
+            since = active_hours.now_local()
+            state["sent"] = True
+            if not composer.click_post():
+                state["sent"] = False
+                return WriteOutcome.FAILED
+            time.sleep(6)
+            state["url"] = _studio_receipt(caption, since, video=True)
+            return WriteOutcome.SHIPPED if state["url"] else WriteOutcome.UNCONFIRMED
+        except (OutsideActiveHours, StateUnreadable):
+            raise
+        except Exception as exc:
+            log.info("[FACESWAP] Post step failed (%s: %s)", type(exc).__name__, exc)
+            return WriteOutcome.UNCONFIRMED if state["sent"] else WriteOutcome.FAILED
+        finally:
+            try:
+                if not state["sent"] and state["composer"] is not None:
+                    state["composer"].close()
+                grok_imagine.close_tab_on("x.com", "twitter.com")
+            except Exception:
+                log.exception("[FACESWAP] Tab cleanup failed")
+
+    try:
+        outcome = confirmed_write.run(
+            "FACESWAP", WriteOutcome, would=lambda: f"post a face swap {caption!r} remaking {source}",
+            rows=lambda: [(action_guard.CREATIVE, source or None)],
+            before_lock=(admit, confirmed_write.DRY_RUN_EXIT), under_lock=(admit, claim),
+            steps=steps, after_record=lambda: creative_store.settle(state["ident"], shipped=True, url=state["url"]),
+            close_tab=False)
+    finally:
+        if state["ident"] and not state["sent"]:
+            creative_store.settle(state["ident"], shipped=False, sent=False)
+    if outcome:
+        log.info("[FACESWAP] Confirmed %s", state["url"])
+        content_guard.note_posted(caption)
+        _record_posted(caption)
+        _register_own_original(state["url"])
+    elif outcome is WriteOutcome.UNCONFIRMED:
+        log.warning("[FACESWAP] Outcome uncertain; claim kept, never resent.")
+    return outcome
+
+
 def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 10, aspect: str = "16:9",
                   quote_url: str = "", slot: str = "", credit: str = "") -> WriteOutcome:
     """A studio post (Operator, 2026-12-04): a Grok Imagine clip, or a short take quoting AI news.

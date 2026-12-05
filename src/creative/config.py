@@ -9,7 +9,8 @@ from ..core import account
 KINDS = ("imagine", "news", "dance")
 _KEYS = {"prompt_file", "news_prompt_file", "slots", "slot_grace_minutes", "slot_jitter_minutes",
          "news_queries", "news_min_likes", "news_max_age_hours", "trend_queries", "excluded",
-         "dance_brief", "credit", "unrecognizable"}
+         "dance_brief", "credit", "unrecognizable", "faceswap_queries", "faceswap_profiles",
+         "faceswap_min_likes"}
 
 
 class CreativeConfigError(ValueError):
@@ -42,6 +43,10 @@ class CreativeConfig:
     dance_brief: str = ""
     credit: str = ""
     unrecognizable: re.Pattern = re.compile(r"(?!)")
+    # 2026-12-05: face swaps on redothat.ai (src/creative/faceswap.py).
+    faceswap_queries: tuple = ()
+    faceswap_profiles: tuple = ()  # (person's name for the caption, redothat profile label)
+    faceswap_min_likes: int = 20000
 
 
 def _text(folder: Path, name, key) -> str:
@@ -81,6 +86,10 @@ def parse(folder: Path, raw: dict) -> CreativeConfig:
         excluded = re.compile(raw.get("excluded", r"(?!)"), re.I)
     except (re.error, TypeError) as exc:
         raise CreativeConfigError("excluded must be a regular expression") from exc
+    profiles = raw.get("faceswap_profiles", {})
+    if (not isinstance(profiles, dict) or not all(isinstance(k, str) and k.strip() and isinstance(v, str) and v.strip()
+                                                   for k, v in profiles.items())):
+        raise CreativeConfigError("faceswap_profiles must map a person's name to a redothat profile label")
     return CreativeConfig(
         prompt=_text(folder, raw.get("prompt_file"), "prompt_file"),
         news_prompt=_text(folder, raw.get("news_prompt_file"), "news_prompt_file"),
@@ -94,7 +103,10 @@ def parse(folder: Path, raw: dict) -> CreativeConfig:
         excluded=excluded,
         dance_brief=_string(raw, "dance_brief", 2000),
         credit=_string(raw, "credit", 60),
-        unrecognizable=_pattern(raw, "unrecognizable"))
+        unrecognizable=_pattern(raw, "unrecognizable"),
+        faceswap_queries=_queries(raw, "faceswap_queries"),
+        faceswap_profiles=tuple((k.strip(), v.strip()) for k, v in profiles.items()),
+        faceswap_min_likes=_int(raw, "faceswap_min_likes", 0, 10_000_000) if "faceswap_min_likes" in raw else 20000)
 
 
 def _pattern(raw, key):

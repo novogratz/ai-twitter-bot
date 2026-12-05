@@ -30,7 +30,7 @@ BORN_AFTER_207 = frozenset({"priority_watch_state.json", "reposted_tweets.json",
                            "news.sqlite3", "news.lock", "news_inbox", "news_watch_history.json", "posting_queue.json",
                            "reply_feedback.json", "reply_performance.json", "reply_performance.md",
                            "video_pipeline.sqlite3", "video_assets", "video_saved_assets", "video_tools", "video_daily_report.json",
-                           "creative_posts.json"})
+                           "creative_posts.json", "faceswap_jobs.json", "faceswap_clips"})
 
 
 def _modules():

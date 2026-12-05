@@ -81,6 +81,13 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
             scheduler.add_job(awake_job(health.wrap_job(run_studio_cycle, "studio", safari_health=False)),
                               trigger=IntervalTrigger(seconds=60), id="studio_job", executor="studio",
                               next_run_time=datetime.now(timezone.utc) + timedelta(seconds=90))
+        if settings.get("FACESWAP_ENABLED") and not reply_only:
+            # Operator, 2026-12-05: viral clips remade on redothat.ai with the cast. The studio's
+            # worker, so a face-swap post never runs beside a studio post.
+            from src.creative.faceswap import run_faceswap_cycle
+            scheduler.add_job(awake_job(health.wrap_job(run_faceswap_cycle, "faceswap", safari_health=False)),
+                              trigger=IntervalTrigger(minutes=2), id="faceswap_job", executor="studio",
+                              next_run_time=datetime.now(timezone.utc) + timedelta(seconds=150))
         if settings.get("VIDEO_SHARE_ENABLED") and not reply_only:
             # 2026-11-25: reviewed viral AI videos posted with a short take; a post, so --post-only keeps it.
             from src.account.video_share_bot import run_video_share_cycle
@@ -236,6 +243,11 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
         from src.creative.studio import run_studio_cycle
         add(health.wrap_job(run_studio_cycle, "studio", safari_health=False), 1,
             "studio_job", executor="studio", first_seconds=90)
+
+    if not reply_only and settings.get("FACESWAP_ENABLED"):
+        from src.creative.faceswap import run_faceswap_cycle
+        add(health.wrap_job(run_faceswap_cycle, "faceswap", safari_health=False), 2,
+            "faceswap_job", executor="studio", first_seconds=150)
 
     if not reply_only and settings.get("VIDEO_SHARE_ENABLED"):
         from src.account.video_share_bot import run_video_share_cycle
