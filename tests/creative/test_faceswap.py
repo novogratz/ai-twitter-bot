@@ -227,6 +227,7 @@ def test_two_faces_turn_off_face_finding_before_the_profile(monkeypatch):
                 if clicks and clicks[-1] == "Start" else "/remake"}
     monkeypatch.setattr(redothat, "_step", step)
     monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: "ok")
+    monkeypatch.setattr(redothat, "_started", lambda seconds=12: True)
     started = redothat.submit(CLIP, "Trump")
     assert started["id"] == "15cbae96-a197-4d3f-8451-5aa3cc00f2d9"
     assert clicks.index("Turn off face finding") < clicks.index("pick Trump") < clicks.index("Start")
@@ -335,3 +336,20 @@ def test_a_link_to_a_list_is_a_fetch_error():
     from src.x import redothat
     pattern = re.search(r"/(too large[^/]*)/i", redothat._PROBLEM).group(1)
     assert re.search(pattern, "Link to a list: paste the link of a single video", re.I)
+
+
+def test_a_wiped_link_is_filled_again_until_fetch_starts(monkeypatch):
+    """2026-12-05: a link typed before the page loaded was wiped; the form read empty 3 minutes later."""
+    from src.x import redothat
+    monkeypatch.setattr(redothat, "require_active", lambda: None)
+    monkeypatch.setattr(redothat.safari, "open_url", lambda url: True)
+    monkeypatch.setattr(redothat.time, "sleep", lambda s: None)
+    monkeypatch.setattr(redothat, "_problems", lambda: [])
+    fills, starts = [], iter([False, True])
+    monkeypatch.setattr(redothat, "_click", lambda label, tags="button": True)
+    monkeypatch.setattr(redothat, "_started", lambda seconds=12: next(starts))
+    monkeypatch.setattr(redothat, "_step", lambda: {"step": "1", "faces": 0 if len(fills) == 2 else None})
+    monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: fills.append(1) or "ok" if "lien" in script and "set.call" in script else "ok")
+    with pytest.raises(redothat.RedothatError, match="0 faces"):
+        redothat.submit(CLIP, "Trump")
+    assert len(fills) == 2

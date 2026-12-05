@@ -80,6 +80,18 @@ def _problems() -> list:
     return value if isinstance(value, list) else []
 
 
+def _started(seconds: float = 12) -> bool:
+    """The fetch is under way (or already answered) after a Fetch click."""
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        text = _js("(() => { " + _FORM + " return JSON.stringify(text); })()") or ""
+        if re.search(r"Fetching the video|Downloading|people found|person found|No (?:one|person|people) found", str(text)) \
+                or [line for line in _problems()]:
+            return True
+        time.sleep(1.5)
+    return False
+
+
 def _step() -> dict:
     value = _js(_STEP)
     return value if isinstance(value, dict) else {}
@@ -123,13 +135,21 @@ def submit(link: str, profile: str) -> dict:
         _click("Change")
         _wait(lambda: _step().get("faces") is None and _js("JSON.stringify(!!document.querySelector('input[name=\"lien\"]'))"),
               15, "an empty remake form")
-    filled = _js("(() => { const i=document.querySelector('input[name=\"lien\"]'); if(!i) return 'none';"
-                 " Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,%s);"
-                 " i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true}));"
-                 " return 'ok'; })()" % json.dumps(link))
+    _FILL = ("(() => { const i=document.querySelector('input[name=\"lien\"]'); if(!i) return 'none';"
+             " Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,%s);"
+             " i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true}));"
+             " return i.value === %s ? 'ok' : 'lost'; })()" % (json.dumps(link), json.dumps(link)))
     before = set(_problems())
-    if filled != "ok" or not _click("Fetch"):
-        raise RedothatError("video link field or Fetch button missing")
+    # 2026-12-05: a link typed before the page finished loading was wiped and Fetch never started
+    # (the form still read empty three minutes later); fill again until Fetch is under way.
+    for attempt in range(3):
+        time.sleep(2)
+        if _js(_FILL) != "ok" or not _click("Fetch"):
+            continue
+        if _started():
+            break
+    else:
+        raise RedothatError("Fetch did not start")
 
     def fetched():
         # 2026-12-05: "Video too large: 200 MB at most" showed under the link while the driver
