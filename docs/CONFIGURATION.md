@@ -515,7 +515,7 @@ past a bound is brought back to it and logged as a `[SETTINGS]` warning.
 | `FOLLOW_LOW_PHASE_FOLLOWERS` | int | `300` |  | Followers count that ends the low phase. |
 | `MIN_SECONDS_BETWEEN_FOLLOWS` | int | `600` |  | Minimum gap between two follows. |
 | `FOLLOW_SPACING_JITTER_SECONDS` | int | `300` |  | Random delay added to the follow spacing. |
-| `MAX_FOLLOWS_PER_DAY` | int | `20` | floor `0`, ceiling `20` | Follows per day. |
+| `MAX_FOLLOWS_PER_DAY` | int | `20` | floor `0`, ceiling `40` | Follows per day. Ceiling 40 since 2026-12-05 (Operator: "find relevant accounts to follow everyday like 10 to 20" plus follow-backs of big accounts that engage). |
 | `CHURN_COOLDOWN_DAYS` | int | `30` |  | Days before an account followed or unfollowed may be touched again. |
 | `FOLLOW_ACTION_JITTER_SECONDS` | int | `45` |  | Random pause around a follow action. |
 | `BAN_SHORT_TERM_PRICE_TARGETS` | 0 or 1 | `1` | floor `1` | Refuse text carrying a short-term price target; always on. |
@@ -613,6 +613,13 @@ past a bound is brought back to it and logged as a `[SETTINGS]` warning.
 | `FACESWAP_IN_FLIGHT` | int | `2` | floor `1`, ceiling `4` | Remakes rendering on redothat.ai at once; a new one starts as soon as fewer run (Operator, 2026-12-05: "always have one running"). A render takes 20 to 60 minutes. |
 | `FACESWAP_STARTS_PER_DAY` | int | `24` | floor `0`, ceiling `48` | Remakes started on redothat.ai per Toronto day, failed renders included (Operator, 2026-12-05: "maybe find 20 a day or something minimum"; the tool is still in testing, so only reviewed ones are posted). |
 | `REPLY_GIF_SHARE` | finite float | `0.0` | floor `0.0`, ceiling `1.0` | Share of ordinary Replies sent with a GIF from X's own picker, a stable draw on the status ID (Operator, 2026-12-05: "sometimes reply with a GIF, like maybe 30% of the time"). Best effort: a Reply ships without the GIF when the picker fails. |
+| `GROWTH_FOLLOW_ENABLED` | 0 or 1 | `0` |  | The growth routine (Operator, 2026-12-05): follow relevant big AI accounts and big or verified accounts that liked or reposted our posts, then like and answer their pinned post and like one other recent post. Every follow cap still applies. |
+| `GROWTH_FOLLOWS_PER_DAY` | int | `15` | floor `0`, ceiling `20` | Relevant accounts the growth routine picks a day, spread evenly from 07:00 to 21:30 Toronto (Operator: "10 to 20 the best ones ... at different time of the day"). |
+| `FOLLOWBACK_BIG_PER_DAY` | int | `15` | floor `0`, ceiling `20` | Big or verified accounts that liked or reposted our posts the growth routine follows back a day. |
+| `FOLLOWBACK_BIG_MIN_FOLLOWERS` | int | `1000` | floor `0`, ceiling `1000000` | Followers a verified account that engaged with our posts needs for a follow-back; an unverified one needs FOLLOW_MIN_FOLLOWERS. |
+| `FOLLOWBACK_SCAN_MINUTES` | int | `30` | floor `10`, ceiling `240` | Minutes between two reads of who liked and reposted our recent posts. |
+| `GROWTH_MINUTES` | int | `10` | floor `5`, ceiling `60` | Minutes between two growth routine turns; one account at most per turn. |
+| `CREATIVE_LIFE_PER_DAY` | int | `0` | floor `0`, ceiling `6` | Most short funny everyday-life posts in the persona's voice per Toronto day (Operator, 2026-12-05: "Bring posts funny like 'Bought gta6 for my sons today ...'"). |
 | `CREATIVE_STARTUP_IMAGINE` | 0 or 1 | `0` |  | One Grok Imagine post right after each start, outside the slots, still under the daily ceilings and the 40-minute spacing (Operator, 2026-12-05: "1 grok imagine ... directly when we start"). |
 | `FACESWAP_MAX_SECONDS` | int | `30` | floor `5`, ceiling `120` | Longest clip a face swap starts on, read on redothat before Start (Operator, 2026-12-05: "only pick videos up to 30seconds max"). |
 | `FACESWAP_REPORT_MINUTES` | int | `30` | floor `10`, ceiling `240` | Minutes between the lab group's report of today's five best face-swap posts (views, likes, replies, reposts). |

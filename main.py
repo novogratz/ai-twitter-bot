@@ -54,7 +54,7 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
                    "watch_reply": ThreadPoolExecutor(1), "quotes": ThreadPoolExecutor(1),
                    "self_reposts": ThreadPoolExecutor(1), "memes": ThreadPoolExecutor(1),
                    "drafts": ThreadPoolExecutor(1), "studio": ThreadPoolExecutor(1),
-                   "faceswap": ThreadPoolExecutor(1)},
+                   "faceswap": ThreadPoolExecutor(1), "growth": ThreadPoolExecutor(1)},
         job_defaults={"misfire_grace_time": 60, "coalesce": True, "max_instances": 1},
     )
     if settings.get("REPLY_MANUAL_DISCOVERY") and not post_only:
@@ -101,6 +101,13 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
             scheduler.add_job(awake_job(health.wrap_job(run_lab_report_cycle, "lab_report", safari_health=False)),
                               trigger=IntervalTrigger(minutes=settings.get("FACESWAP_REPORT_MINUTES")),
                               id="lab_report_job", next_run_time=datetime.now(timezone.utc) + timedelta(seconds=60))
+        if settings.get("GROWTH_FOLLOW_ENABLED") and not post_only:
+            # Operator, 2026-12-05: follow relevant big accounts and big accounts that engage with us,
+            # then like and answer their pinned post and like one other post.
+            from src.replies.growth import run_growth_cycle
+            scheduler.add_job(awake_job(health.wrap_job(run_growth_cycle, "growth", safari_health=False)),
+                              trigger=IntervalTrigger(minutes=settings.get("GROWTH_MINUTES")), id="growth_job",
+                              executor="growth", next_run_time=datetime.now(timezone.utc) + timedelta(seconds=240))
         if settings.get("POST_CLEANUP_ENABLED") and not reply_only:
             # Operator, 2026-12-05: a new post under 1,000 views at 8 hours is deleted.
             from src.account.post_cleanup import run_post_cleanup_cycle
@@ -275,6 +282,11 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
         from src.creative.faceswap import run_lab_report_cycle
         add(health.wrap_job(run_lab_report_cycle, "lab_report", safari_health=False),
             settings.get("FACESWAP_REPORT_MINUTES"), "lab_report_job", first_seconds=60)
+
+    if not post_only and settings.get("GROWTH_FOLLOW_ENABLED"):
+        from src.replies.growth import run_growth_cycle
+        add(health.wrap_job(run_growth_cycle, "growth", safari_health=False), settings.get("GROWTH_MINUTES"),
+            "growth_job", executor="growth", first_seconds=240)
 
     if not reply_only and settings.get("POST_CLEANUP_ENABLED"):
         from src.account.post_cleanup import run_post_cleanup_cycle

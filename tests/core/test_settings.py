@@ -298,7 +298,7 @@ OPERATOR_BOUNDS = [
     ("LIKE_BOT_PER_CYCLE", "22", 10, 5),
     ("LIKE_BOT_DAILY_CAP", "1800", 500, 200),
     ("FOLLOW_TOTAL_CAP", "5000", 3500, 200),
-    ("MAX_FOLLOWS_PER_DAY", "40", 20, 10),
+    ("MAX_FOLLOWS_PER_DAY", "60", 40, 10),  # ceiling 40 since 2026-12-05 (growth routine)
     ("FOLLOWBACK_CAP", "30", 8, 4),
     ("FOLLOW_ENGAGERS_PER_DAY", "25", 10, 5),
     ("FOLLOW_ENGAGERS_PER_CYCLE", "5", 2, 1),

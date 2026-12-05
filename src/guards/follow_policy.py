@@ -83,6 +83,7 @@ class Relation(Enum):
     """What a handle is to the account (CONTEXT.md: Seed account,
     Follow-back, Engager, Stranger)."""
     SEED = "Seed account"
+    PICK = "growth pick"  # 2026-12-05: picked by the growth routine (src/account/growth.py)
     ENGAGER = "Engager"
     FOLLOWER = "follower"
     STRANGER = "Stranger"
@@ -251,6 +252,9 @@ def relation(handle: str) -> Relation:
     h = (handle or "").lower().lstrip("@")
     if is_whitelisted(h):
         return Relation.SEED
+    from . import growth_store
+    if growth_store.reason(h):
+        return Relation.PICK
     if is_follower(h):
         return Relation.FOLLOWER
     if h in {e.lower() for e in engagers()}:
@@ -511,6 +515,23 @@ def _quality_decision(followers: int, bio: str, name: str,
     return (True, "")
 
 
+def _engaged_decision(followers: int, bio: str, name: str) -> tuple:
+    """A big or verified account that liked or reposted one of our posts (Operator, 2026-12-05: "we
+    make sure we follow them"): no AI bio needed, the excluded topics and the English gate still apply,
+    and the size the routine checked must still show on the open profile."""
+    blob = f"{name or ''} {bio or ''}"
+    if account.current().relevance.off_topic.search(blob):
+        return (False, "profile matches the Account's excluded topics")
+    floor = settings.get("FOLLOWBACK_BIG_MIN_FOLLOWERS")
+    if followers < floor:
+        return (False, f"too small for a follow-back ({followers} followers < {floor})")
+    if settings.get("FOLLOW_REQUIRE_ENGLISH"):
+        why = _looks_non_english_profile(name, bio)
+        if why:
+            return (False, why)
+    return (True, "")
+
+
 def _quality_reject_recent(handle: str, days: int = 30) -> bool:
     ts = QUALITY_REJECTS.read().get((handle or "").lower(), "")
     try:
@@ -540,10 +561,15 @@ def judge_profile(handle: str, read_profile: Callable[[], dict]) -> Verdict:
     if rel is Relation.STRANGER:
         return Verdict(Refusal.POLICY, _STRANGER)
     profile = read_profile()
-    ok, why = _quality_decision(
-        _parse_follower_count(profile.get("followers", "")),
-        profile.get("bio", ""), profile.get("name", ""),
-        whitelisted=rel is Relation.SEED, engager=rel is Relation.ENGAGER)
+    from . import growth_store
+    if rel is Relation.PICK and growth_store.reason(handle) == "engaged":
+        ok, why = _engaged_decision(_parse_follower_count(profile.get("followers", "")),
+                                    profile.get("bio", ""), profile.get("name", ""))
+    else:
+        ok, why = _quality_decision(
+            _parse_follower_count(profile.get("followers", "")),
+            profile.get("bio", ""), profile.get("name", ""),
+            whitelisted=rel is Relation.SEED, engager=rel is Relation.ENGAGER)
     if not ok:
         _record_quality_reject(handle)
         return Verdict(Refusal.QUALITY_REJECTED, why)

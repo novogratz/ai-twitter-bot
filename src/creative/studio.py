@@ -21,7 +21,7 @@ import time
 from datetime import timedelta
 
 from ..core import account, settings, work_priority
-from ..core.llm_client import CallProfile, LLMStatus, Output, Surface, resolve, run_llm
+from ..core.llm_client import CallProfile, LLMStatus, Output, Surface, error_line, resolve, run_llm
 from ..core.logger import log
 from ..guards import active_hours, creative_store as store
 from ..x import scraper, twitter_client, x_urls
@@ -42,6 +42,9 @@ def _stable_shift(key: str, span: int) -> int:
     return int(hashlib.sha256(key.encode()).hexdigest(), 16) % (span + 1) if span else 0
 
 
+_STORE_KIND = {"news": "news", "life": "life"}  # a dance is a Grok Imagine post
+
+
 def due_slot(now, cfg=None):
     """The earliest slot of today that is open, not yet taken and not cooling down."""
     cfg = cfg or config.load()
@@ -49,7 +52,8 @@ def due_slot(now, cfg=None):
     minute = now.hour * 60 + now.minute
     for slot in cfg.slots:
         key = f"{now.date().isoformat()}/{slot.clock}/{slot.kind}"
-        if key in done:
+        # 2026-12-05: a kind at its daily ceiling (or turned off) never holds the slots after it.
+        if key in done or store.kind_full(_STORE_KIND.get(slot.kind, "imagine"), now):
             continue
         start = slot.minute + _stable_shift(key, cfg.slot_jitter_minutes)
         if start <= minute < start + cfg.slot_grace_minutes and _may_try(key, 3, 600):
@@ -147,7 +151,7 @@ def _ask(prompt: str, label: str) -> dict:
         log.info("[STUDIO] %s model call failed: %r", label, exc)
         return {}
     if result.status is LLMStatus.EXHAUSTED or result.returncode != 0:
-        log.info("[STUDIO] %s model unavailable (rc=%s).", label, result.returncode)
+        log.info("[STUDIO] %s model unavailable (rc=%s): %s", label, result.returncode, error_line(result.stderr)[:200])
         return {}
     try:
         value = json.loads(result.stdout)
@@ -313,6 +317,25 @@ def news_take(lead: dict, cfg=None) -> str:
     return "" if not take or cfg.excluded.search(take) else take
 
 
+def life_post(cfg=None) -> str:
+    """A short funny everyday-life post in the persona's voice (Operator, 2026-12-05: "Bring posts funny
+    like 'Bought gta6 for my sons today they are living their best life, I can finally do my videos in
+    peace haha'"); "" when the model has nothing good."""
+    cfg = cfg or config.load()
+    if not cfg.life_prompt:
+        return ""
+    prompt = "\n".join([cfg.life_prompt, "", f"Recent posts of ours (do something different): {_recent_block()}"])
+    answer = _ask(prompt, "STUDIO_LIFE")
+    if not answer or answer.get("skip") is True:
+        return ""
+    post = _clean(answer.get("post"), 220)
+    if (not post or cfg.excluded.search(post) or re.search(r"https?://|#\w|@\w", post)
+            or not 3 <= len(post.split()) <= 40):
+        log.info("[STUDIO] Life post refused: %r", post[:120])
+        return ""
+    return post
+
+
 def watch_sources(cfg=None) -> list:
     """New originals of the watched author that deserve a Grok Imagine response, newest first."""
     cfg = cfg or config.load()
@@ -367,10 +390,17 @@ def run_studio_cycle():
     if not due:
         return _coach_extra(now, cfg)
     slot, key = due
-    if store.refusal("news" if slot.kind == "news" else "imagine"):
+    if store.refusal(_STORE_KIND.get(slot.kind, "imagine")):
         return 0
     _tried(key)
     with work_priority.scope(work_priority.REPLY):
+        if slot.kind == "life":
+            post = life_post(cfg)
+            if not post:
+                log.info("[STUDIO] Life slot %s: no story good enough this time.", slot.clock)
+                return 0
+            return int(_post("life", {"caption": post, "prompt": "", "seconds": 0, "aspect": "", "quote": "",
+                                      "idea": "everyday story"}, key))
         if slot.kind == "news":
             for lead in news_leads(cfg, reads=2)[:3]:
                 _tried(lead["url"])

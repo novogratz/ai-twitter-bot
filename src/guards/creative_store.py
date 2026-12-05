@@ -21,10 +21,10 @@ from ..x import x_urls
 from . import active_hours
 
 STATE = StateFile("creative_posts.json", {"posts": []}, GUARDED)
-KINDS = ("imagine", "news", "watch", "faceswap")
+KINDS = ("imagine", "news", "watch", "faceswap", "life")
 STATUSES = ("pending", "confirmed", "released")
 _CAPS = {"imagine": "CREATIVE_IMAGINE_PER_DAY", "news": "CREATIVE_NEWS_PER_DAY", "watch": "CREATIVE_WATCH_PER_DAY",
-         "faceswap": "FACESWAP_PER_DAY"}
+         "faceswap": "FACESWAP_PER_DAY", "life": "CREATIVE_LIFE_PER_DAY"}
 
 
 def posts() -> list:
@@ -68,6 +68,12 @@ def slots_done(now=None) -> set:
 def last_at(now=None):
     rows = _live(posts())
     return max((datetime.fromisoformat(row["at"]) for row in rows), default=None)
+
+
+def kind_full(kind: str, now=None) -> bool:
+    """This kind's daily ceiling is reached (a ceiling of 0 turns the kind off)."""
+    now = now or active_hours.now_local()
+    return sum(1 for row in _today(posts(), now) if row["kind"] == kind) >= settings.get(_CAPS[kind])
 
 
 def refusal(kind: str, source: str = "", now=None) -> str:

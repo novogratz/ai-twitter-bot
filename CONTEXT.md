@@ -255,8 +255,14 @@ _Avoid_: whitelisted account, tier, discovered account
 Following an account that already follows this one.
 _Avoid_: reciprocal follow, reciprocity
 
+**Growth pick**:
+An account the growth routine chose to follow (2026-12-05): a relevant big AI account, or a big or
+verified account that liked or reposted one of our posts. Followed under every follow cap, then its
+pinned post is liked and answered once and one other post liked.
+_Avoid_: target, lead
+
 **Stranger**:
-An account that is neither a Seed account, a follower, nor an Engager; never
+An account that is neither a Seed account, a growth pick, a follower, nor an Engager; never
 followed, whoever asks. The follow policy finds the relation itself; no job
 declares it.
 _Avoid_: discovered account, feed account

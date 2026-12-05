@@ -6,6 +6,7 @@ import pytest
 
 from src.core.llm_client import (TEXT_PROFILE, CallProfile, LLMResult, LLMStatus, Output,
                                  contains_post_unsafe_leak)
+from src.core import llm_client
 from src.editorial.editorial_schemas import draft_profile
 from tests.helpers import USAGE_LIMIT
 
@@ -1163,3 +1164,14 @@ def test_grok_refuses_two_served_models():
     events[-1]["modelUsage"] = {"grok-4.7": {"modelCalls": 1}, "grok-4.7-build": {"modelCalls": 1}}
     raw = LLMResult(0, "\n".join(json.dumps(event) for event in events), "")
     assert llm._grok_output(raw, GROK_MODEL).returncode
+
+
+def test_the_logged_error_is_the_failure_not_a_warning_ahead_of_it():
+    """2026-12-05: every Grok call logged only the first stderr line, a harmless warning, which hid
+    "unknown model id" (a lapsed login) for half an hour."""
+    stderr = ('warning: --disallowed-tools "GetMcpTools" names no tool, so it removes nothing\n'
+              "warning: grok-4.7 isn't in the model catalog; ignoring --effort/--reasoning-effort low\n"
+              "Error: Couldn't set model 'grok-4.7': Invalid params: \"unknown model id\". Run 'grok models'.\n")
+    assert llm_client.error_line(stderr).startswith("Error: Couldn't set model 'grok-4.7'")
+    assert llm_client.error_line("warning: only a warning\n") == "warning: only a warning"
+    assert llm_client.error_line("") == ""

@@ -20,7 +20,7 @@ from typing import Literal
 
 from ..core import account, engagement_log, personality_store, reply_wording, settings, reply_diagnostics
 from ..core.humanizer import smart_trim, strip_agent_preamble
-from ..core.llm_client import TEXT_PROFILE, CallProfile, LLMStatus, Output, Surface, resolve, run_llm
+from ..core.llm_client import TEXT_PROFILE, CallProfile, LLMStatus, Output, Surface, error_line, resolve, run_llm
 from ..core.logger import log
 from ..core.reply_language import is_fr_forced, looks_french
 from ..guards.active_hours import OutsideActiveHours
@@ -139,7 +139,7 @@ def _generate(call: ReplyCall, *, author: str, text: str, context: str, fields: 
         log.info(f"[{call.label}] LLM rate limit reached: every provider hit its usage limit.")
         return Generation(Outcome.RATE_LIMITED, language=language)
     if result.returncode != 0:
-        log.info(f"[{call.label}] LLM error (rc={result.returncode}): {(result.stderr or '')[:200]}")
+        log.info(f"[{call.label}] LLM error (rc={result.returncode}): {error_line(result.stderr)[:240]}")
         return Generation(Outcome.FAILED, language=language,
                           failure="timeout" if result.returncode == 124 else "failed")
     reply = result.stdout

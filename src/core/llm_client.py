@@ -780,6 +780,16 @@ def _cli_adapter(provider: str) -> Callable[[_Request], LLMResult]:
     return run
 
 
+def error_line(stderr: str) -> str:
+    """The line of a CLI's stderr that says what failed. 2026-12-05: every Grok call logged only
+    'warning: --disallowed-tools "GetMcpTools" names no tool', which hid the real 'Error: Couldn't set
+    model ... unknown model id' (a lapsed login) for half an hour."""
+    lines = [line.strip() for line in str(stderr or "").splitlines() if line.strip()]
+    errors = [line for line in lines if re.match(r"(error|fatal|failed|you are not authenticated)\b", line, re.I)]
+    meaningful = [line for line in lines if not line.lower().startswith("warning:")]
+    return (errors or meaningful or lines or [""])[-1]
+
+
 _GROK_EFFORTS = frozenset({"none", "minimal", "low", "medium", "high", "xhigh", "max"})
 _GROK_DENIED_TOOLS = (
     "read_file", "Agent", "CallMcpTool", "GetMcpTools", "FetchMcpResource", "ListMcpResources",

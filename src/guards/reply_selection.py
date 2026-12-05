@@ -84,6 +84,12 @@ def profile(author, *, refresh=False):
     return row
 
 
+def known_profiles() -> list:
+    """The author profiles the follower floor read in the last six hours (handle, followers, bio)."""
+    now = time.time()
+    return [dict(row) for row in list(_profiles.values()) if 0 <= now - row.get("observed_at", 0) <= 21600]
+
+
 def audience_refusal(author):
     followers = profile(author).get("followers")
     if type(followers) is not int:
@@ -99,8 +105,11 @@ def basic_refusal(url, text, *, source_language=""):
         return "invalid or own source"
     if why := freshness_refusal(url):
         return why
+    from ..core import courtesy
     age = x_urls.age(url, active_hours.now_local())
-    if age is None or not timedelta(0) <= age <= timedelta(hours=24):
+    # 2026-12-05: a pinned post of an account the growth routine follows may be old.
+    oldest = timedelta(days=3650) if courtesy.allowed(url, "reply") else timedelta(hours=24)
+    if age is None or not timedelta(0) <= age <= oldest:
         return "source older than 24 hours or unknown/future timestamp"
     outer = reply_intent.outer_text(text).replace("’", "'")
     if reply_intent.NO_BOTS.search(outer) or review_store.opted_out(x_urls.author(url)):
@@ -150,8 +159,9 @@ def source_refusal(url, text):
             if not selected or selected["text"] != text:
                 return "watched source lacks a current exact selective topic review"
             return "" if account.watched_topic_allowed(text, url=url) else "watched source outside configured topics"
-        from ..core import coach_picks
-        return "" if account.matches_niche(text) or coach_picks.picked(url) else "Reply requires AI/SI topic evidence in this post"
+        from ..core import coach_picks, courtesy
+        return ("" if account.matches_niche(text) or coach_picks.picked(url) or courtesy.allowed(url, "reply")
+                else "Reply requires AI/SI topic evidence in this post")
     if why := audience_refusal(x_urls.author(url)):
         return why
     row = evidence(url, text)
