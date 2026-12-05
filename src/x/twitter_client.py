@@ -1809,7 +1809,7 @@ def post_faceswap(path, caption: str, source: str) -> WriteOutcome:
     from ..video import config as video_config
     from . import grok_imagine, safari_video
     caption = reply_wording.apply(_scrub_metadata_leaks(" ".join(str(caption).split())), kind="original")
-    source = x_urls.canonical_status_url(source) if source else ""
+    source = (x_urls.canonical_status_url(source) or str(source).strip()) if source else ""
     state = {"ident": "", "sent": False, "url": "", "composer": None}
 
     def admit():
@@ -2050,6 +2050,19 @@ def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 1
 
 
 def _comment_target(url: str, *, click: bool = False, expected_text: str = "", composing: bool = False) -> dict:
+    """See `_comment_page`. X draws the comment before our post above it: a page read while the
+    parent is not drawn yet is read again, up to four times (2026-12-05: every comment on our
+    best post of the night was refused 'comment_position' on that first read)."""
+    for attempt in range(4):
+        page = _comment_page(url, click=click, expected_text=expected_text, composing=composing)
+        if not page.get("parent_not_drawn"):
+            return page
+        time.sleep(3)
+    log.info("[THANKS] Our post never appeared above the comment: %s", url)
+    return {}
+
+
+def _comment_page(url: str, *, click: bool = False, expected_text: str = "", composing: bool = False) -> dict:
     """Prove that `url` is a first-level comment directly under a post of ours that
     starts its thread, not yet answered, and optionally click its Reply button.
 
@@ -2077,7 +2090,7 @@ def _comment_target(url: str, *, click: bool = False, expected_text: str = "", c
       if (!composeRoute && (!page || page[2] !== id || page[1].toLowerCase() !== author)) return refused('route');
       const matches = articles.filter(a => status(permalink(a))?.[2] === id);
       const index = articles.indexOf(matches[0]);
-      if (matches.length !== 1 || index < 1) return refused('comment_position');
+      if (matches.length !== 1 || index < 1) return refused(index === 0 ? 'parent_not_drawn' : 'comment_position');
       const article = articles[index], parent = articles[index - 1];
       if (who(article) !== author || self.includes(author)) return refused('comment_author');
       if (!self.includes(who(parent))) return refused('parent_not_ours');
@@ -2117,6 +2130,8 @@ def _comment_target(url: str, *, click: bool = False, expected_text: str = "", c
         return {}
     if not isinstance(page, dict):
         return {}
+    if page.get("refused") == "parent_not_drawn":
+        return {"parent_not_drawn": True}
     if page.get("refused"):
         log.info("[THANKS] Comment page refused (%s)%s: %s", page["refused"], " while composing" if composing else "", url)
         # Operator, 2026-12-04: a reply to one of our own Replies, or a deeper turn under our post,

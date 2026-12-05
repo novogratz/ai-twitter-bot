@@ -88,6 +88,12 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
             scheduler.add_job(awake_job(health.wrap_job(run_faceswap_cycle, "faceswap", safari_health=False)),
                               trigger=IntervalTrigger(minutes=2), id="faceswap_job", executor="studio",
                               next_run_time=datetime.now(timezone.utc) + timedelta(seconds=150))
+        if settings.get("TELEGRAM_FACESWAP_TOKEN") and not reply_only:
+            # 2026-12-05: the face-swap lab's Telegram group (links, notes, status).
+            from src.creative.faceswap import run_lab_chat_cycle
+            scheduler.add_job(awake_job(health.wrap_job(run_lab_chat_cycle, "lab_chat", safari_health=False)),
+                              trigger=IntervalTrigger(seconds=60), id="lab_chat_job",
+                              next_run_time=datetime.now(timezone.utc) + timedelta(seconds=20))
         if settings.get("VIDEO_SHARE_ENABLED") and not reply_only:
             # 2026-11-25: reviewed viral AI videos posted with a short take; a post, so --post-only keeps it.
             from src.account.video_share_bot import run_video_share_cycle
@@ -248,6 +254,11 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
         from src.creative.faceswap import run_faceswap_cycle
         add(health.wrap_job(run_faceswap_cycle, "faceswap", safari_health=False), 2,
             "faceswap_job", executor="studio", first_seconds=150)
+
+    if not reply_only and settings.get("TELEGRAM_FACESWAP_TOKEN"):
+        from src.creative.faceswap import run_lab_chat_cycle
+        add(health.wrap_job(run_lab_chat_cycle, "lab_chat", safari_health=False), 1,
+            "lab_chat_job", first_seconds=20)
 
     if not reply_only and settings.get("VIDEO_SHARE_ENABLED"):
         from src.account.video_share_bot import run_video_share_cycle

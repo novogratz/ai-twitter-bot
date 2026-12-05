@@ -76,10 +76,72 @@ def test_a_done_remake_is_dropped_when_the_review_refuses(clock, monkeypatch, tm
     clip = tmp_path / "x.mp4"
     clip.write_bytes(b"0")
     monkeypatch.setattr(redothat, "download", lambda ident, folder: clip)
-    monkeypatch.setattr(faceswap, "review", lambda path, person, text: "face melts at 4 s")
+    monkeypatch.setattr(faceswap, "review", lambda path, person, text: {
+        "rating": 4, "notes": "face melts at 4 s", "post": False, "why": "rated 4/10, below 7"})
+    shown = []
+    monkeypatch.setattr(faceswap.lab_chat, "show", lambda path, caption: shown.append(caption) or True)
     faceswap._finish(faceswap_store.jobs()[0])
     row = faceswap_store.jobs()[0]
-    assert row["state"] == "rejected" and "melts" in row["reason"]
+    assert row["state"] == "rejected" and row["rating"] == 4 and "below 7" in row["reason"]
+    assert "4/10" in shown[0] and "not posting" in shown[0]
+
+
+def test_a_semi_fail_rated_high_enough_is_posted_with_the_video_shown_to_the_lab(clock, monkeypatch, tmp_path):
+    """Operator, 2026-12-05: "give it a rating on /10 and if you think we should post we post"."""
+    from src.x import redothat
+    faceswap_store.add("10ff6226-d1cd-4607-b6a7-54c6e04a26e3", CLIP, "Donald Trump", "Trump", "Iconic 🎬")
+    clip = tmp_path / "x.mp4"
+    clip.write_bytes(b"0")
+    monkeypatch.setattr(redothat, "download", lambda ident, folder: clip)
+    monkeypatch.setattr(faceswap, "review", lambda *a: {"rating": 8, "notes": "Clean in close-ups.", "post": True, "why": ""})
+    monkeypatch.setattr(faceswap, "write_caption", lambda person, text: "Iconic 🎬 (Trump version)")
+    shown = []
+    monkeypatch.setattr(faceswap.lab_chat, "show", lambda path, caption: shown.append((path, caption)) or True)
+    faceswap._finish(faceswap_store.jobs()[0])
+    row = faceswap_store.jobs()[0]
+    assert row["state"] == "ready" and row["caption"] == "Iconic 🎬 (Trump version)"
+    assert shown[0][0] == clip and "8/10" in shown[0][1] and "POSTING" in shown[0][1]
+
+
+def test_the_lab_group_is_found_and_its_links_become_the_next_remakes(settings_override, monkeypatch):
+    from src.creative import lab_chat
+    settings_override(TELEGRAM_FACESWAP_TOKEN="1:abc")
+    updates = [{"update_id": 5, "my_chat_member": {"chat": {"id": -100, "type": "group", "title": "Lab"}}},
+               {"update_id": 6, "message": {"message_id": 9, "chat": {"id": -100, "type": "group"},
+                "from": {"first_name": "Benoit"}, "text": "do this one with jensen https://www.tiktok.com/@a/video/123"}},
+               {"update_id": 7, "message": {"message_id": 10, "chat": {"id": -555, "type": "private"},
+                "from": {"first_name": "Stranger"}, "text": "https://x.com/a/status/1"}}]
+    monkeypatch.setattr(lab_chat, "_call", lambda method, fields=None, **k: updates if method == "getUpdates" else {})
+    fresh = lab_chat.poll()
+    assert lab_chat.chat_id() == -100 and [m["from"] for m in fresh] == ["Benoit"]
+    assert lab_chat.next_request() == {"url": "https://www.tiktok.com/@a/video/123", "person": "Jensen Huang",
+                                       "from": "Benoit", "message": 9, "state": "queued"}
+    assert lab_chat.STATE.read()["offset"] == 8
+
+
+def test_a_link_from_the_lab_is_started_before_any_search(clock, settings_override, monkeypatch):
+    from src.creative import lab_chat
+    from src.x import redothat
+    settings_override(TELEGRAM_FACESWAP_TOKEN="1:abc")
+    lab_chat.STATE.write({"chat": -100, "offset": 0, "inbox": [], "requests": [
+        {"url": "https://www.tiktok.com/@a/video/123", "person": "Dario Amodei", "from": "Pierre", "message": 3, "state": "queued"}]})
+    monkeypatch.setattr(faceswap, "candidates", lambda cfg: pytest.fail("searched X"))
+    monkeypatch.setattr(redothat, "submit", lambda url, profile: {"id": "15cbae96-a197-4d3f-8451-5aa3cc00f2d9",
+                                                                  "faces": 1, "far": 0, "seconds": 12})
+    said = []
+    monkeypatch.setattr(lab_chat, "say", lambda text: said.append(text) or True)
+    faceswap._start(config.load())
+    row = faceswap_store.jobs()[0]
+    assert row["person"] == "Dario Amodei" and row["profile"] == "Dario" and row["source"].startswith("https://www.tiktok.com")
+    assert not lab_chat.next_request() and "sent by Pierre" in said[0]
+    assert faceswap_store.tried("https://www.tiktok.com/@a/video/123?lang=en")
+
+
+def test_no_token_no_telegram(settings_override, monkeypatch):
+    from src.creative import lab_chat
+    settings_override(TELEGRAM_FACESWAP_TOKEN="")
+    monkeypatch.setattr(lab_chat.urllib.request, "urlopen", lambda *a, **k: pytest.fail("network"))
+    assert not lab_chat.say("hi") and lab_chat.poll() == []
 
 
 def test_a_reviewed_remake_waits_for_the_studio_spacing(clock, monkeypatch):

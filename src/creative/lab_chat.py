@@ -1,0 +1,140 @@
+"""The face-swap lab's Telegram group: the Operator, Pierre and the lab bot (2026-12-05).
+
+The Operator: "on telegram lets create a new bot to provide feedback on redothat.ai ... invite me
+pierre and a new bot and lets have the new bot report things, feedback, say what he started and why",
+"alert on what faceswap we did, whats the result, whats the rating", "provide the actual videos in
+the channel", "provide suggestion to implement on the bot", "we will also discuss with bot there im
+benoit and you have to listen to what I say", "sometimes I will provide you links directly myself".
+
+The bot (TELEGRAM_FACESWAP_TOKEN) posts to the first group it is added to; the chat id is kept in
+`faceswap_lab_chat.json`. Every message the group sends it is kept in the same file (the newest
+300) for the agent session that runs the bot to read: links to clips become priority remakes,
+"status" gets a summary, anything else is acknowledged and kept. Nothing here posts to X.
+"""
+import json
+import re
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from pathlib import Path
+
+from ..core import settings
+from ..core.logger import log
+from ..core.state_store import DISPOSABLE, StateFile
+
+STATE = StateFile("faceswap_lab_chat.json", {"chat": None, "offset": 0, "inbox": [], "requests": []}, DISPOSABLE)
+API = "https://api.telegram.org/bot{token}/{method}"
+LINK = re.compile(r"https?://(?:www\.|m\.|vm\.|vt\.)?(?:x\.com|twitter\.com|tiktok\.com|instagram\.com)/\S+", re.I)
+PEOPLE = {"elon": "Elon Musk", "musk": "Elon Musk", "trump": "Donald Trump", "jensen": "Jensen Huang",
+          "huang": "Jensen Huang", "dario": "Dario Amodei", "amodei": "Dario Amodei"}
+
+
+def _token() -> str:
+    return settings.get("TELEGRAM_FACESWAP_TOKEN").strip()
+
+
+def enabled() -> bool:
+    return bool(_token())
+
+
+def _call(method: str, fields: dict | None = None, *, files: dict | None = None, timeout: int = 30):
+    token = _token()
+    if not token:
+        return None
+    url = API.format(token=token, method=method)
+    if files:
+        boundary = uuid.uuid4().hex
+        body = bytearray()
+        for key, value in (fields or {}).items():
+            body += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"{key}\"\r\n\r\n{value}\r\n").encode()
+        for key, path in files.items():
+            body += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"{key}\"; filename=\"{Path(path).name}\"\r\n"
+                     "Content-Type: video/mp4\r\n\r\n").encode() + Path(path).read_bytes() + b"\r\n"
+        body += f"--{boundary}--\r\n".encode()
+        request = urllib.request.Request(url, data=bytes(body), headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    else:
+        request = urllib.request.Request(url, data=urllib.parse.urlencode(fields or {}).encode())
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            answer = json.loads(response.read().decode())
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
+        log.info("[LAB] Telegram %s failed: %s", method, str(exc).replace(token, "<token>")[:200])
+        return None
+    return answer.get("result") if answer.get("ok") else None
+
+
+def chat_id():
+    return STATE.read().get("chat")
+
+
+def say(text: str) -> bool:
+    """One message to the lab group; False when there is no group yet or Telegram failed."""
+    chat = chat_id()
+    if not chat or not text.strip():
+        return False
+    return _call("sendMessage", {"chat_id": chat, "text": text[:4000], "disable_web_page_preview": "true"}) is not None
+
+
+def show(path, caption: str) -> bool:
+    """A video with its caption; past Telegram's 50 MB bot limit, the caption alone."""
+    chat = chat_id()
+    if not chat:
+        return False
+    if not Path(path).is_file() or Path(path).stat().st_size > 49_000_000:
+        return say(caption)
+    return _call("sendVideo", {"chat_id": chat, "caption": caption[:1024], "supports_streaming": "true"},
+                 files={"video": path}, timeout=180) is not None
+
+
+def _person(text: str) -> str:
+    lowered = text.lower()
+    return next((name for key, name in PEOPLE.items() if re.search(rf"\b{key}\b", lowered)), "")
+
+
+def poll() -> list:
+    """Read the group's new messages; returns them. The first group the bot sees becomes the lab."""
+    updates = _call("getUpdates", {"offset": STATE.read().get("offset", 0), "timeout": 0,
+                                   "allowed_updates": json.dumps(["message", "my_chat_member"])}, timeout=20)
+    if not updates:
+        return []
+    with STATE._lock:
+        data = STATE.read()
+        fresh = []
+        for update in updates:
+            data["offset"] = max(data.get("offset", 0), update.get("update_id", 0) + 1)
+            event = update.get("message") or update.get("my_chat_member") or {}
+            chat = event.get("chat") or {}
+            if chat.get("type") in ("group", "supergroup") and not data.get("chat"):
+                data["chat"] = chat["id"]
+                log.info("[LAB] Lab group found: %s", chat.get("title"))
+            if "message" not in update or chat.get("id") != data.get("chat"):
+                continue
+            message = update["message"]
+            text = (message.get("text") or message.get("caption") or "").strip()
+            if not text:
+                continue
+            sender = message.get("from") or {}
+            row = {"id": message.get("message_id"), "from": sender.get("first_name") or sender.get("username") or "?",
+                   "text": text[:2000], "at": message.get("date")}
+            data["inbox"] = (data.get("inbox", []) + [row])[-300:]
+            for link in LINK.findall(text):
+                data["requests"].append({"url": link.rstrip(").,"), "person": _person(text), "from": row["from"],
+                                         "message": row["id"], "state": "queued"})
+            fresh.append(row)
+        STATE.write(data)
+    return fresh
+
+
+def next_request() -> dict:
+    """The oldest link the group sent that is not started yet."""
+    return next((row for row in STATE.read().get("requests", []) if row.get("state") == "queued"), {})
+
+
+def settle_request(url: str, state: str) -> None:
+    with STATE._lock:
+        data = STATE.read()
+        for row in data.get("requests", []):
+            if row["url"] == url and row.get("state") == "queued":
+                row["state"] = state
+        STATE.write(data)

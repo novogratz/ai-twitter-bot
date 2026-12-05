@@ -176,8 +176,10 @@ def _finish_prompt(prompt: str) -> str:
     from ..core.humanizer import smart_trim
     prompt = " ".join(str(prompt or "").split())
     prompt = _clean(smart_trim(prompt, 3800) if len(prompt) > 3800 else prompt, 3800)
-    if prompt and "60fps" not in prompt.replace(" ", "").lower():
-        prompt += " 1080p, 60fps, super smooth framerate, cinematic lighting, ultra detailed, crisp motion."
+    # Operator, 2026-12-05: "really ask in prompt I want the highest framerate possible minimum 60 fps".
+    if prompt and "atleast60fps" not in prompt.replace(" ", "").lower():
+        prompt += (" 1080p. Highest frame rate possible, at least 60 fps (frames per second): a really"
+                   " smooth video, fluid motion, no stutter. Cinematic lighting, ultra detailed, crisp motion.")
     return prompt
 
 
