@@ -260,6 +260,7 @@ def _one_search(cfg, query: str) -> list:
         why = ("no status url" if not url else "reply" if x_urls.is_reply_like_tweet(tweet)
                else "likes unread" if type(likes) is not int else "under the like floor" if likes < cfg.faceswap_min_likes
                else "own post" if x_urls.author(url) in account.own_handles()
+               else "longer than allowed" if (tweet.get("video_seconds") or 0) > settings.get("FACESWAP_MAX_SECONDS")
                else "excluded topic" if cfg.excluded.search(text) or account.current().relevance.off_topic.search(text)
                else "already tried" if store.tried(url) or creative_store.used(url) else "")
         if why:

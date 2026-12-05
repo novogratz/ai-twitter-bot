@@ -251,7 +251,15 @@ def _scrape_tweets_from_page(label: str, max_tweets: int = 10, text_limit: int =
             }
             var hasVideo = Array.from(a.querySelectorAll('video, [data-testid="videoPlayer"]')).some(el =>
                 el.closest('article') === a && !el.closest('[data-testid="quoteTweet"], div[role="link"]'));
-            if (url) tweets.push(JSON.stringify({u: url, t: text.substring(0, TEXT_LIMIT), qt: quoted.substring(0, TEXT_LIMIT), a: author || 'unknown', l: likes, r: replies, v: views, hv: hasVideo, tl: tl, ir: isReply, rc: detectReplyArticle(a, ''), ts: ts}));
+            // The length badge X draws on a video ("0:45"), outer video only (2026-12-05: face swaps take 30 s at most).
+            var videoLength = '';
+            if (hasVideo) {
+                var badge = Array.from(a.querySelectorAll('[data-testid="videoPlayer"] span, [data-testid="videoComponent"] span')).find(s =>
+                    s.closest('article') === a && !s.closest('[data-testid="quoteTweet"], div[role="link"]')
+                    && /^\\d{1,2}:\\d{2}(:\\d{2})?$/.test((s.textContent || '').trim()));
+                videoLength = badge ? badge.textContent.trim() : '';
+            }
+            if (url) tweets.push(JSON.stringify({u: url, t: text.substring(0, TEXT_LIMIT), qt: quoted.substring(0, TEXT_LIMIT), a: author || 'unknown', l: likes, r: replies, v: views, hv: hasVideo, vd: videoLength, tl: tl, ir: isReply, rc: detectReplyArticle(a, ''), ts: ts}));
         }
         if (tweets.length === 0) return 'ARTICLES_' + articles.length + '_NO_URLS';
         return '[' + tweets.join(',') + ']';
@@ -315,6 +323,7 @@ def _scrape_tweets_from_page(label: str, max_tweets: int = 10, text_limit: int =
             "timestamp": t.get("ts") or "",
             "views": t["v"] if type(t.get("v")) is int and t["v"] >= 0 else None,
             "has_video": t.get("hv") is True,
+            "video_seconds": video_seconds(t.get("vd")),
         } for t in data]
         _reset_blank_page_count()
         log.info(f"[SCRAPE] Found {len(tweets)} tweets on {label}")
@@ -522,6 +531,20 @@ def scrape_home_feed(max_tweets: int = 15, *, text_limit: int = 200, stop_when=N
 def scrape_following_feed(max_tweets: int = 15, *, text_limit: int = 200):
     """Select Following explicitly; never return the other feed as Following."""
     return _scrape_feed("following feed", ("following", "abonnements", "suivi(e)s"), max_tweets, text_limit)
+
+
+def video_seconds(badge) -> int | None:
+    """A video's length from the badge X draws on it ("0:45", "1:02:03"); None when there is none.
+
+    The badge shows the time left while a video plays, so a playing card can read short: a length is a
+    floor-safe hint for skipping clips that are too long, never proof that one is short enough."""
+    parts = str(badge or "").strip().split(":")
+    if not 2 <= len(parts) <= 3 or not all(p.isdigit() for p in parts) or any(len(p) != 2 for p in parts[1:]):
+        return None
+    seconds = 0
+    for part in parts:
+        seconds = seconds * 60 + int(part)
+    return seconds
 
 
 def scrape_x_search(query: str, max_tweets: int = 10, tab: str = "top", text_limit: int = 200,

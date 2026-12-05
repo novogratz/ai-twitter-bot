@@ -433,3 +433,23 @@ def test_a_rotation_naming_someone_without_a_profile_is_refused(tmp_path):
     assert config.parse(tmp_path, dict(base, faceswap_rotation=["Donald Trump"])).faceswap_rotation == ("Donald Trump",)
     with pytest.raises(config.CreativeConfigError):
         config.parse(tmp_path, dict(base, faceswap_rotation=["Bill Gates"]))
+
+
+def test_a_clip_the_search_shows_as_too_long_never_reaches_redothat(monkeypatch, settings_override):
+    """2026-12-05: a third of the afternoon's redothat fetches were declined after minutes for a 60 s clip."""
+    from src.creative import studio
+    settings_override(FACESWAP_MAX_SECONDS=30)
+    cfg = config.load()
+    rows = [{"url": "https://x.com/maker/status/2129163804428873701", "text": "the dance", "likes": 50000, "video_seconds": 60},
+            {"url": "https://x.com/maker/status/2129163804428873702", "text": "the speech", "likes": 40000, "video_seconds": 24},
+            {"url": "https://x.com/maker/status/2129163804428873703", "text": "the song", "likes": 30000, "video_seconds": None}]
+    monkeypatch.setattr(studio, "_search", lambda query, **k: rows)
+    found = faceswap._one_search(cfg, "(dance) filter:native_video")
+    assert [row["url"][-2:] for row in found] == ["02", "03"]       # unknown length still goes to redothat's own check
+
+
+@pytest.mark.parametrize("badge,seconds", [("0:45", 45), ("1:02", 62), ("1:02:03", 3723), ("", None), ("LIVE", None),
+                                           ("0:7", None), (None, None)])
+def test_video_length_badge(badge, seconds):
+    from src.x import scraper
+    assert scraper.video_seconds(badge) == seconds

@@ -10,6 +10,10 @@ on its own page (first-level, directly under our post) before its one answer; fo
 `unrecognizable` names "bill gates": the bare word refused a fantasy episode at "the citadel gates". The
 first-viewer check is told what a fantasy episode and a dance are (`studio._KIND_NOTE`): it had refused an
 episode for "unexplained 'WoW Forever' jargon", the Operator's own series named after World of Warcraft.
+Face swaps: from 13:00 to 18:30 only three remakes started; most clips were declined on redothat after a
+two-to-three-minute Fetch (0 or 4-6 faces, or 60 s long). The X search now reads each card's video length
+badge (`scraper.video_seconds`), and a clip it shows longer than `FACESWAP_MAX_SECONDS` never reaches
+redothat; an unknown length still goes to redothat's own check.
 
 2026-12-05, 18:00, dances, majestic fantasy and epic gags; more face swaps; redothat tabs closed — The
 Operator, on a pancake-flip clip: "wtf are those stupid post trump and elon cooking ... I said make music
