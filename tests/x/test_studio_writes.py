@@ -197,3 +197,26 @@ def test_a_rendered_clip_that_does_not_open_is_never_posted(live, monkeypatch):
     outcome = twitter_client.post_creative("imagine", "The audition nobody was ready for", prompt="p",
                                            grok_post="3975a289-ab64-4238-b7cb-7bfecb480121")
     assert outcome is WriteOutcome.FAILED and not clicks and store.posts()[-1]["status"] == "released"
+
+
+def test_a_60fps_clip_shown_at_its_conversations_address_is_posted_from_there(live, monkeypatch):
+    """2026-12-05, 14:56: an Agent conversation's address moves to its latest video's page."""
+    here, video = "152a188b-940e-4d20-b967-b976318e40d1", "9f1c2d3e-0000-4000-8000-000000000001"
+    _imagine(monkeypatch, words=grok_imagine.words("The whole block showed up for this 😂"))
+    shared = []
+    monkeypatch.setattr(grok_imagine, "open_post", lambda p: {"post": here, "main": {"id": video}})
+    monkeypatch.setattr(grok_imagine, "share_to_x", lambda p, handle, files=(): shared.append((p, files)) or {"ready": True})
+    outcome = twitter_client.post_creative("imagine", "The whole block showed up for this 😂", prompt="p",
+                                           grok_post=video, grok_files=(video,))
+    assert outcome is WriteOutcome.SHIPPED and shared == [(here, (video,))]
+
+
+def test_a_60fps_clip_whose_page_shows_another_clip_is_never_posted(live, monkeypatch):
+    here, video = "152a188b-940e-4d20-b967-b976318e40d1", "9f1c2d3e-0000-4000-8000-000000000001"
+    _imagine(monkeypatch, words=["x"])
+    shared = []
+    monkeypatch.setattr(grok_imagine, "open_post", lambda p: {"post": here, "main": {"id": here}})
+    monkeypatch.setattr(grok_imagine, "share_to_x", lambda p, handle, files=(): shared.append((p, files)) or {"ready": True})
+    outcome = twitter_client.post_creative("imagine", "The whole block showed up for this 😂", prompt="p",
+                                           grok_post=video, grok_files=(video,))
+    assert outcome is WriteOutcome.FAILED and not shared and store.posts()[-1]["status"] == "released"

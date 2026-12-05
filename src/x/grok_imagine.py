@@ -361,7 +361,8 @@ def open_post(post_id: str, *, settle: int = 25, href: str = "") -> dict:
     while time.monotonic() < deadline:
         time.sleep(2)
         current = state()
-        if current.get("host") == "grok.com" and current.get("post") == post_id and (
+        # An Agent conversation's address moves to its latest video's page (2026-12-05): any clip page counts.
+        if current.get("host") == "grok.com" and current.get("post") and (
                 current.get("busy") or any(v.get("ready", 0) >= 2 for v in current.get("videos", []))):
             break
     videos = [v for v in current.get("videos", []) if not v.get("error")]

@@ -369,6 +369,7 @@ def test_a_dance_starts_in_agent_mode_with_its_song_and_posts_only_the_60fps_ver
     assert renders.open_renders()[0]["state"] == "rendering" and not fake["asked"]
 
     _later(clock, 3)                                                           # nothing new: ask for the conversion
+    fake["pages"][P1] = dict(_page(_video(V1, 1280, 720, 30.0)), post=P1)
     assert studio.run_studio_cycle() == 1
     row = renders.open_renders()[0]
     assert (row["state"], row["upscale_post"], row["asked"]) == ("upscaling", P2, 1) and fake["asked"][0][0] == P1
@@ -473,3 +474,17 @@ def test_dance_tracks_need_a_file_title_and_moves_and_a_saga_slot_needs_its_brie
             config.parse(tmp_path, bad)
     cfg = config.parse(tmp_path, {**base, "slots": [{"clock": "09:50", "kind": "saga"}], "saga_brief": "Elon & Optimus"})
     assert cfg.slots[0].kind == "saga" and cfg.tracks() == ()
+
+
+def test_the_conversion_is_asked_where_the_conversation_stands(clock, agent, monkeypatch):
+    """2026-12-05, 14:56: the clip's page had moved to its latest video, and asking on the old id failed."""
+    fake, renders, _ = agent
+    moved = "152a188b-940e-4d20-b967-b976318e40d1"
+    monkeypatch.setattr(studio.grok_imagine, "open_post", lambda post, href="": dict(fake["pages"][post], post=moved))
+    assert studio.run_studio_cycle() == 1
+    fake["pages"][P1] = _page(_video(V1, 1280, 720, 10.0))
+    fake["facts"][V1] = {"fps": 24.0, "width": 1280, "height": 720, "duration": 10.0}
+    for _ in range(2):
+        _later(clock, 3)
+        studio.run_studio_cycle()
+    assert fake["asked"] and fake["asked"][0][0] == moved

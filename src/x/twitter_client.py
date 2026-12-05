@@ -1993,9 +1993,10 @@ def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 1
         try:
             if grok_post:
                 page = grok_imagine.open_post(grok_post)
-                if page.get("post") != grok_post or not page.get("main"):
+                # The page may stand at the conversation's address (2026-12-05); the clip shown must be ours.
+                if not page.get("main") or grok_post not in (page.get("post"), page["main"].get("id")):
                     raise grok_imagine.ImagineError("the rendered clip did not open")
-                clip = {"post_id": grok_post, "url": f"{grok_imagine.PAGE}/post/{grok_post}"}
+                clip = {"post_id": page["post"], "url": f"{grok_imagine.PAGE}/post/{grok_post}"}
             else:
                 clip = grok_imagine.generate(prompt, seconds=seconds, aspect=aspect)
         except grok_imagine.ImagineError as exc:
@@ -2005,7 +2006,7 @@ def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 1
         creative_store.note_grok(state["ident"], clip["url"])
         try:
             if grok_post:
-                grok_imagine.share_to_x(grok_post, account.current().handle, files=tuple(grok_files))
+                grok_imagine.share_to_x(clip["post_id"], account.current().handle, files=tuple(grok_files))
             else:
                 grok_imagine.share_to_x(clip["post_id"], account.current().handle)
         except grok_imagine.ImagineError as exc:
