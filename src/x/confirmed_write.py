@@ -112,6 +112,9 @@ def _admit(tag: str, outcomes: type[O], would: Callable[[], str], rows: Rows,
     # 2026-12-04: studio posts (Grok Imagine clips, AI news takes) are the third profile
     # publication beside restricted Replies; post_creative checks its store and ceilings.
     video = video or (tag == "CREATIVE" and settings.get("CREATIVE_ENABLED"))
+    # 2026-12-05: a reviewed face-swap remake is the fourth; post_faceswap claims it in
+    # creative_store (kind faceswap). The first one, rated 8/10, was refused here.
+    video = video or (tag == "FACESWAP" and settings.get("FACESWAP_ENABLED"))
     # 2026-12-04: a heart on a reply to one of our own posts; heart_follow_up proves the parent is ours.
     video = video or (tag == "HEART" and settings.get("THANKS_HEART_FOLLOW_UPS"))
     if settings.get("REPLY_INVITED_ONLY") and tag != "REPLY" and not video:

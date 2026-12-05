@@ -304,3 +304,18 @@ def test_culture_war_clips_are_never_picked():
 def test_the_form_is_read_without_the_list_of_earlier_clips():
     from src.x import redothat
     assert "Previously sent videos" in redothat._STEP and "Previously sent videos" in redothat._PROBLEM
+
+
+def test_a_reviewed_face_swap_passes_the_restricted_replies_gate(settings_override):
+    """2026-12-05: the first remake rated 8/10 was refused "Restricted Replies: this X action is disabled"."""
+    from src.x import confirmed_write
+    from src.x.confirmed_write import WriteOutcome
+    settings_override(REPLY_INVITED_ONLY=True, REPLY_REVIEW_ONLY=False, FACESWAP_ENABLED=True)
+    assert confirmed_write._admit("FACESWAP", WriteOutcome, lambda: "post", lambda: [], []) is None
+    settings_override(FACESWAP_ENABLED=False)
+    assert confirmed_write._admit("FACESWAP", WriteOutcome, lambda: "post", lambda: [], []) == WriteOutcome.REFUSED
+
+
+def test_the_caption_credits_grok_and_redothat_once():
+    assert faceswap.with_credit("Iconic 🎬").endswith("Made with @grok and redothat.ai")
+    assert faceswap.with_credit("x\n\nMade with @grok and redothat.ai").count("redothat.ai") == 1

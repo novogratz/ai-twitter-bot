@@ -296,12 +296,76 @@ def _start(cfg) -> None:
         return
 
 
+CREDIT = "Made with @grok and redothat.ai"
+FONT = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+
+
+def _watermark(width: int, folder: Path) -> Path:
+    """A two-line badge, "@thesimaximalist" over "redothat.ai", on a soft dark pill (2026-12-05:
+    "add the watermark @thesimaximalist with redothat.ai the fancy watermark")."""
+    from PIL import Image, ImageDraw, ImageFont
+    big, small = max(22, width // 42), max(16, width // 64)
+    top, bottom = ImageFont.truetype(FONT, big), ImageFont.truetype(FONT, small)
+    lines = [("@thesimaximalist", top, (255, 255, 255, 255)), ("redothat.ai", bottom, (255, 214, 102, 255))]
+    sizes = [ImageDraw.Draw(Image.new("RGBA", (1, 1))).textbbox((0, 0), text, font=font) for text, font, _ in lines]
+    pad, gap = big // 2, big // 6
+    w = max(b[2] - b[0] for b in sizes) + 2 * pad
+    h = sum(b[3] - b[1] for b in sizes) + gap + 2 * pad
+    badge = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(badge)
+    draw.rounded_rectangle((0, 0, w - 1, h - 1), radius=h // 3, fill=(0, 0, 0, 120))
+    y = pad
+    for (text, font, colour), box in zip(lines, sizes):
+        x = (w - (box[2] - box[0])) // 2 - box[0]
+        draw.text((x + 2, y - box[1] + 2), text, font=font, fill=(0, 0, 0, 160))
+        draw.text((x, y - box[1]), text, font=font, fill=colour)
+        y += box[3] - box[1] + gap
+    path = folder / "watermark.png"
+    badge.save(path)
+    return path
+
+
+def finish_video(path: Path) -> Path:
+    """1080p (short side) at 60 fps with the badge in the bottom-right corner (2026-12-05: "make sure
+    we always upscale to 1080p 60fps with ffmpeg and we also add the watermark")."""
+    from ..video import config as video_config, media
+    vcfg = video_config.load()
+    target = path.with_name(path.stem + "-final.mp4")
+    if target.exists() and target.stat().st_size > 0:
+        return target
+    info = media.probe(path, vcfg)
+    landscape = info["width"] >= info["height"]
+    width = round(1080 * info["width"] / info["height"] / 2) * 2 if landscape else 1080
+    with tempfile.TemporaryDirectory(prefix="faceswap-finish-") as directory:
+        mark = _watermark(width, Path(directory))
+        scale = "scale=-2:1080:flags=lanczos" if landscape else "scale=1080:-2:flags=lanczos"
+        margin = max(16, width // 60)
+        media.ffmpeg(["-i", str(path), "-i", str(mark), "-filter_complex",
+                      f"[0:v]{scale},fps=60,setsar=1[v];[v][1:v]overlay=W-w-{margin}:H-h-{margin}[out]",
+                      "-map", "[out]", "-map", "0:a?", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+                      "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(target)], vcfg)
+    if not target.exists() or target.stat().st_size == 0:
+        raise RuntimeError("finished clip not written")
+    return target
+
+
+def with_credit(caption: str) -> str:
+    """The Operator, 2026-12-05: "say it in caption, made with ... redothat.ai"."""
+    return caption if "redothat.ai" in caption else f"{caption.rstrip()}\n\n{CREDIT}"
+
+
 def _post(job: dict) -> None:
     from ..x import twitter_client
     path = Path(job["path"])
     if not path.exists():
         store.update(job["id"], state="failed", reason="downloaded clip missing")
         return
+    try:
+        path = finish_video(path)
+    except Exception as exc:
+        log.info("[FACESWAP] Finishing %s failed (%s); retried at the next check.", job["id"], exc)
+        return
+    job = {**job, "caption": with_credit(job["caption"])}
     outcome = twitter_client.post_faceswap(path, job["caption"], job["source"])
     if outcome:
         store.update(job["id"], state="posted")
