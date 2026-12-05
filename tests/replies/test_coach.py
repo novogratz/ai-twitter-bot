@@ -83,3 +83,13 @@ def test_a_coach_line_is_the_draft_and_a_coach_pick_skips_only_the_like_floor(se
     generation = reply_pipeline._generate(coach.JOB, candidate, "jason")
     assert generation.text == candidate.coach and generation.provider == "coach"
     reply_pipeline.run(coach.JOB, [], reply_pipeline.Cycle())       # a coach candidate needs no ReplyCall
+
+
+def test_advice_to_post_or_reply_less_never_reaches_the_studio():
+    """Operator, 2026-12-05: "Follow more the grok bot except the one where he says post less or reply less"."""
+    from src.replies import coach
+    report = ("Make a clip of Jensen flipping a GPU pancake\nPost less today, the feed is crowded\n"
+              "Slow down on replies\nLet it breathe\nTry a Trump karaoke meme")
+    out = coach.ideas_text(report)
+    assert "pancake" in out and "karaoke" in out
+    assert "Post less" not in out and "Slow down" not in out and "breathe" not in out

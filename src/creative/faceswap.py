@@ -394,39 +394,64 @@ def _post_url(source: str) -> str:
     return rows[-1]["url"] if rows else ""
 
 
+SOURCES = {"faceswap": "🎭 redothat.ai", "imagine": "🎬 Grok Imagine", "watch": "🎬 Grok Imagine",
+           "news": "📰 news take", "life": "😂 story", "meme": "🖼 meme"}
+
+
+def _source_of(url: str) -> str:
+    """Where one of our posts came from: a redothat remake, a studio post, else posted by hand."""
+    sid = x_urls.status_id(url)
+    if any(x_urls.status_id(row.get("url") or "") == sid for row in store.jobs("posted")):
+        return SOURCES["faceswap"]
+    for row in creative_store.recent("", 500):
+        if row.get("url") and x_urls.status_id(row["url"]) == sid:
+            return SOURCES.get(row["kind"], "🤖 bot")
+    return "✍️ manual"
+
+
 def report_text(now=None) -> str:
-    """Today's face-swap posts, best five by views, read on X (Operator, 2026-12-05: "whats the
-    status of the best 5 posts we did today with redothat.ai number of views ... and likes etc")."""
+    """Every post of today with its counters, redothat.ai's share of the totals and the best three
+    (Operator, 2026-12-05: "show all posts of today views and likes etc", "show how much % and value
+    from total are the ReDoThat doing", "the best 3 posts of the day - with source: manually updated,
+    or redoit.ai or grok imagine")."""
     from ..x import reply_metrics
     now = now or active_hours.now_local()
-    posted = [r for r in store.jobs("posted") if datetime.fromisoformat(r["at"]).astimezone(now.tzinfo).date() == now.date()]
-    for row in posted:
-        if not row.get("url"):
-            row["url"] = _post_url(row["source"])
-    seen = []
-    for row in posted:
-        if not row.get("url"):
-            continue
-        counts = reply_metrics.observe(row["url"]) or {}
-        seen.append({**row, **{k: counts.get(k) for k in ("views", "likes", "replies", "reposts")}})
-    seen.sort(key=lambda r: r.get("views") if isinstance(r.get("views"), int) else -1, reverse=True)
+    posts = reply_metrics.own_posts_today()
+    num = lambda v: f"{v:,}" if isinstance(v, int) else "?"
+    total = lambda rows, key: sum(r[key] for r in rows if isinstance(r.get(key), int))
+    for row in posts:
+        row["source"] = _source_of(row["url"])
     started = [r for r in store.jobs() if datetime.fromisoformat(r["at"]).astimezone(now.tzinfo).date() == now.date()]
     by = {}
     for row in started:
         by[row["state"]] = by.get(row["state"], 0) + 1
-    lines = [f"📈 redothat.ai report {now:%H:%M} · {len(posted)} posted today · {len(started)} started"
-             + (" (" + ", ".join(f"{v} {k}" for k, v in sorted(by.items())) + ")" if by else "")]
-    if not seen:
-        lines.append("No face-swap post today yet." if not posted else "Couldn't read the counters this time.")
-    num = lambda v: f"{v:,}" if isinstance(v, int) else "?"
-    for rank, row in enumerate(seen[:5], 1):
-        age = (now - datetime.fromisoformat(row["at"]).astimezone(now.tzinfo)).total_seconds() / 3600
-        rating = f" · {row['rating']}/10" if isinstance(row.get("rating"), int) else ""
-        lines.append(f"{rank}. {row['person']}{rating} · 👁 {num(row.get('views'))} · ❤️ {num(row.get('likes'))}"
-                     f" · 💬 {num(row.get('replies'))} · 🔁 {num(row.get('reposts'))} · {age:.1f} h old\n   {row['url']}")
+    lines = [f"📈 Report {now:%H:%M} · {len(posts)} posts today"]
+    if not posts:
+        lines.append("No post of ours read today yet.")
+    else:
+        views, likes = total(posts, "views"), total(posts, "likes")
+        lines.append(f"Total: 👁 {views:,} · ❤️ {likes:,} · 💬 {total(posts, 'replies'):,} · 🔁 {total(posts, 'reposts'):,}")
+        ours = [r for r in posts if r["source"] == SOURCES["faceswap"]]
+        pct = lambda part, whole: f"{100 * part / whole:.0f}%" if whole else "0%"
+        rv, rl = total(ours, "views"), total(ours, "likes")
+        lines.append(f"🎭 redothat.ai: {len(ours)} posts · 👁 {rv:,} ({pct(rv, views)}) · ❤️ {rl:,} ({pct(rl, likes)})")
+        best = sorted(posts, key=lambda r: r.get("views") if isinstance(r.get("views"), int) else -1, reverse=True)[:3]
+        lines.append("")
+        lines.append("🏆 Best 3 today:")
+        for rank, row in enumerate(best, 1):
+            lines.append(f"{('🥇', '🥈', '🥉')[rank - 1]} {row['source']} · 👁 {num(row.get('views'))} · ❤️ {num(row.get('likes'))}"
+                         f" · 💬 {num(row.get('replies'))} · 🔁 {num(row.get('reposts'))}\n   {row['url']}")
+        lines.append("")
+        lines.append("All posts today:")
+        for row in posts:
+            text = " ".join(str(row.get("text", "")).split())[:40]
+            lines.append(f"{row['at']:%H:%M} {row['source']} · 👁 {num(row.get('views'))} · ❤️ {num(row.get('likes'))} · {text}")
+    lines.append("")
+    lines.append(f"redothat.ai today: {len(started)} started"
+                 + (" (" + ", ".join(f"{v} {k}" for k, v in sorted(by.items())) + ")" if by else ""))
     rendering = store.jobs("rendering")
     if rendering:
-        lines.append("Rendering now: " + ", ".join(f"{r['person']}" for r in rendering))
+        lines.append("Rendering now: " + ", ".join(r["person"] for r in rendering))
     return "\n".join(lines)
 
 

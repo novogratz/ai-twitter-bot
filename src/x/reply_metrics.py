@@ -82,3 +82,43 @@ def observe(url: str) -> dict | None:
             return None
         finally:
             safari.close_front_tab()
+
+
+_SCROLL = r"""(() => { const p = document.scrollingElement || document.documentElement;
+  const before = p.scrollTop; p.scrollTop = before + Math.floor((window.innerHeight || 800) * 0.85);
+  return p.scrollTop > before ? 'SCROLLED' : 'STALLED'; })()"""
+
+
+def own_posts_today(*, max_views: int = 10) -> list:
+    """Today's own posts (Replies excluded) read on our profile, with their counters, oldest first.
+
+    Operator, 2026-12-05: "show all posts of today views and likes etc" in the redothat.ai group's
+    report. Read-only; a post whose counters X does not draw keeps None, never zero."""
+    handle = account.current().handle
+    now = active_hours.now_local()
+    seen, stale = {}, 0
+    with safari._safari_lock:
+        active_hours.require_active()
+        if not safari.open_url(f"https://x.com/{handle}"):
+            return []
+        try:
+            time.sleep(5)
+            for _ in range(max_views):
+                fresh = old = 0
+                for row in read_visible():
+                    url = x_urls.canonical_status_url(row.get("url", ""))
+                    at = x_urls.posted_at(url) if url else None
+                    if not url or not at or x_urls.author(url) not in account.own_handles():
+                        continue
+                    if at.astimezone(now.tzinfo).date() != now.date():
+                        old += 1
+                        continue
+                    fresh += url not in seen
+                    seen[url] = {**row, "url": url, "at": at.astimezone(now.tzinfo)}
+                stale = stale + 1 if old and not fresh else 0
+                if stale >= 2 or safari._run_js(_SCROLL, 8, log_prefix="[REPLY-METRICS]", activate=False) != "SCROLLED":
+                    break
+                time.sleep(2.5)
+        finally:
+            safari.close_front_tab()
+    return sorted(seen.values(), key=lambda row: row["at"])

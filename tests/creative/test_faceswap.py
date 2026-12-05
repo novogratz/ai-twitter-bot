@@ -376,19 +376,24 @@ def test_a_clip_longer_than_30_seconds_is_refused_before_start(monkeypatch):
     assert "Start" not in clicks
 
 
-def test_the_lab_report_ranks_todays_posts_by_views(clock, monkeypatch):
-    """The Operator, 2026-12-05: "whats the status of the best 5 posts we did today ... a report every 30 mins"."""
+def test_the_lab_report_shows_every_post_redothats_share_and_the_best_three(clock, monkeypatch):
+    """The Operator, 2026-12-05: "show all posts of today views and likes etc", "how much % and value from
+    total are the ReDoThat doing", "the best 3 posts of the day - with source"."""
+    from datetime import datetime
     from src.x import reply_metrics
-    counts = {}
-    for n in range(6):
-        ident = f"10ff6226-d1cd-4607-b6a7-54c6e04a26e{n}"
-        source = f"https://x.com/someone/status/212900000000000000{n}"
-        faceswap_store.add(ident, source, "Donald Trump", "Trump", "")
-        url = f"https://x.com/thesimaximalist/status/212930000000000000{n}"
-        faceswap_store.update(ident, state="posted", url=url, rating=7 + n % 3)
-        counts[url] = {"views": 1000 * n, "likes": 10 * n, "replies": n, "reposts": None}
-    monkeypatch.setattr(reply_metrics, "observe", lambda url: counts[url])
-    text = faceswap.report_text()
-    lines = [l for l in text.splitlines() if l[:2] in {f"{i}." for i in range(1, 7)}]
-    assert len(lines) == 5 and "👁 5,000" in lines[0] and "👁 1,000" in lines[4] and "🔁 ?" in lines[0]
-    assert "6 posted today" in text
+    swap = "https://x.com/thesimaximalist/status/2129234418913161512"
+    faceswap_store.add("10ff6226-d1cd-4607-b6a7-54c6e04a26e3", CLIP, "Donald Trump", "Trump", "")
+    faceswap_store.update("10ff6226-d1cd-4607-b6a7-54c6e04a26e3", state="posted", url=swap, rating=8)
+    now = datetime.fromisoformat("2026-12-05T12:00:00-05:00")
+    rows = [{"url": swap, "text": "Trump sings", "views": 600, "likes": 20, "replies": 9, "reposts": 8, "at": now},
+            {"url": "https://x.com/thesimaximalist/status/2129248694012985498", "text": "Jensen dances",
+             "views": 300, "likes": 10, "replies": 1, "reposts": None, "at": now},
+            {"url": "https://x.com/thesimaximalist/status/2129066796330426854", "text": "Elon winning the AGI race",
+             "views": 100, "likes": 70, "replies": 30, "reposts": 5, "at": now}]
+    monkeypatch.setattr(reply_metrics, "own_posts_today", lambda **k: [dict(r) for r in rows])
+    text = faceswap.report_text(now)
+    assert "3 posts today" in text and "Total: 👁 1,000 · ❤️ 100" in text
+    assert "🎭 redothat.ai: 1 posts · 👁 600 (60%) · ❤️ 20 (20%)" in text
+    best = text.split("🏆 Best 3 today:")[1]
+    assert best.index("🎭 redothat.ai") < best.index("✍️ manual")
+    assert text.count("✍️ manual") == 4 and "Elon winning" in text

@@ -54,12 +54,18 @@ Write it as a director's storyboard in English, in this order:
 4. BEATS WITH TIMECODES for the clip length: 0-2 s the hook that shows the situation at once;
    the middle beats where it escalates; the last 2 s the payoff shot that lands the joke. Each beat
    says who moves, what they do, what the others visibly react with, and where the camera is.
-5. CAMERA AND LIGHT: shot sizes and moves (wide establishing shot, dolly in, whip pan, slow motion
-   on the payoff), lighting and color mood.
+5. CAMERA AND LIGHT (Operator, 2026-12-05: "multiple zoom, plans, extremely high quality, detailed,
+   photorealistic ... absolute cinema scenes to impress people online"): at least four different shots
+   with a cut or a camera move between them: an epic wide establishing shot, a dolly or crane in, a
+   close-up on a face reacting, a fast push-in or whip pan, an extreme close-up detail (hands, eyes,
+   sparks), slow motion on the payoff, then a hero wide shot. Blockbuster lighting (golden hour, neon
+   rim light, volumetric haze, lens flares), real anamorphic film look, shallow depth of field.
 6. SOUND: music style, sound effects, crowd reaction, and at most two short spoken lines in quotes,
    said clearly by a named person, that tell the viewer what is going on (the line says the premise in
    plain words, like "Who wants a GPU? Half price tonight only!").
-7. STYLE: photoreal cinematic, everyone flattering and cool, faces consistent all the way through.
+7. STYLE: photorealistic like a $200M movie, extremely detailed skin, fabric, metal and light, 8K-quality
+   textures, impressive graphics and effects, everyone flattering and cool, faces consistent all the way
+   through. Motion is buttery smooth: 60 frames per second, no stutter, no frame skipping, no morphing.
 Rules for every prompt:
 - Show them flattering, cool, heroic or affectionately funny: never humiliated, sexualized, hurt,
   arrested, scared or doing something shameful. Elon and Trump always look great. Keep it clearly
@@ -68,7 +74,7 @@ Rules for every prompt:
 - No elections, voting, parties, wars, religion, tragedies, violence against real people, gore,
   sexual content, children in danger, or slurs. A hearing or a debate is fine as pure comedy.
 - Little or no written text on screen (letters come out garbled): the story is told by action.
-- Always end with: "1080p. Highest frame rate possible, at least 60 fps (frames per second): a really smooth video, fluid motion, no stutter. Cinematic lighting, ultra detailed, crisp motion."
+- Always end with: "Render at 1080p and 60 frames per second (60 fps, not 24 or 30): extremely smooth, fluid, high frame rate motion with no stutter. Photorealistic, ultra detailed, cinematic, multiple camera angles and zooms."
 
 CONTEXT RULE (Operator, 2026-12-04: a standalone clip captioned "The Dec 10 waitlist just got a lot
 longer" was "missing context"): someone scrolling X has seen NO news today. A standalone post must make

@@ -176,11 +176,14 @@ def _finish_prompt(prompt: str) -> str:
     # 2026-12-05: a storyboard past the limit is cut at a sentence, never refused whole.
     from ..core.humanizer import smart_trim
     prompt = " ".join(str(prompt or "").split())
-    prompt = _clean(smart_trim(prompt, 3800) if len(prompt) > 3800 else prompt, 3800)
-    # Operator, 2026-12-05: "really ask in prompt I want the highest framerate possible minimum 60 fps".
-    if prompt and "atleast60fps" not in prompt.replace(" ", "").lower():
-        prompt += (" 1080p. Highest frame rate possible, at least 60 fps (frames per second): a really"
-                   " smooth video, fluid motion, no stutter. Cinematic lighting, ultra detailed, crisp motion.")
+    prompt = _clean(smart_trim(prompt, 3700) if len(prompt) > 3700 else prompt, 3700)
+    # Operator, 2026-12-05: "really ask in prompt I want the highest framerate possible minimum 60 fps",
+    # then "be clear on getting 60 frames per second", "for the ffmpeg etc you should say it to grok
+    # imagine not us": Grok Imagine renders 24 fps (measured that day), so the prompt says it plainly.
+    if prompt and "60framespersecond" not in prompt.replace(" ", "").lower():
+        prompt += (" Render at 1080p and 60 frames per second (60 fps, not 24 or 30): extremely smooth, fluid,"
+                   " high frame rate motion with no stutter. Photorealistic, ultra detailed, cinematic,"
+                   " multiple camera angles and zooms.")
     return prompt
 
 

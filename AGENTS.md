@@ -69,6 +69,20 @@ directly when we start and have bot report current status". `CREATIVE_STARTUP_IM
 one Grok Imagine post per start outside the slots, under the daily ceilings and the 40-minute spacing;
 `FACESWAP_IN_FLIGHT` is 3 locally so a new remake starts beside the two rendering; the report goes to
 the group a minute after start.
+Then: "the grok imagine dont have enough frame rates please be clear on getting 60 frames per
+second", "for the ffmpeg etc you should say it to grok imagine not us since we want to post from the
+online platform", "multiple zoom, plans, extremely high quality, detailed, photorealistic ... absolute
+cinema scenes", "do 1 grok imagine for each elon musk post". Grok Imagine renders 24 fps (measured on
+that day's clip), so every prompt now ends asking plainly for 60 frames per second, photorealism and
+several camera angles and zooms, and the brief asks for at least four shots; storyboards are cut at
+3,700 characters. Clips still go out through Grok's own Post to X. Locally `CREATIVE_WATCH_PER_DAY=20`
+and `CREATIVE_MAX_POSTS_PER_DAY=30` (the ceilings). "Follow more the grok bot except the one where he
+says post less or reply less": lines advising to slow down are dropped from the coach's ideas
+(`coach.SLOW_DOWN`), `COACH_EXTRA_POSTS_PER_DAY=8` locally. "sometimes reply with a GIF, like maybe
+30% of the time": `REPLY_GIF_SHARE` (0.3 locally), a stable draw per status, the GIF search follows
+the Reply's mood (`reply_style.gif_for`), best effort. The group report now reads every post of the
+day on our profile (`reply_metrics.own_posts_today`): totals, redothat.ai's share of views and likes,
+the best three with their source (redothat.ai, Grok Imagine, news take, or manual) and every post.
 
 2026-12-05, clips people get at once; fresher Replies to real accounts — The Operator, on the Sam
 Altman "chalkboard" clip: "i never understand anything lol ... we can do up to 4000 characters for the
