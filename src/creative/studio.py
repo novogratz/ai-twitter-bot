@@ -46,13 +46,15 @@ def _stable_shift(key: str, span: int) -> int:
 _STORE_KIND = {"news": "news", "life": "life"}  # a dance or an episode is a Grok Imagine post
 
 
-def due_slot(now, cfg=None):
-    """The earliest slot of today that is open, not yet taken and not cooling down."""
+def due_slot(now, cfg=None, kinds=()):
+    """The earliest slot of today that is open, not yet taken and not cooling down (of `kinds`, when given)."""
     cfg = cfg or config.load()
     done = store.slots_done(now)
     minute = now.hour * 60 + now.minute
     rendering = render_store.slots_taken(now)
     for slot in cfg.slots:
+        if kinds and slot.kind not in kinds:
+            continue
         key = f"{now.date().isoformat()}/{slot.clock}/{slot.kind}"
         # 2026-12-05: a kind at its daily ceiling (or turned off) never holds the slots after it.
         if key in done or key in rendering or store.kind_full(_STORE_KIND.get(slot.kind, "imagine"), now):
@@ -585,6 +587,12 @@ def run_studio_cycle():
         return _coach_extra(now, cfg)
     slot, key = due
     kind = _STORE_KIND.get(slot.kind, "imagine")
+    if kind != "imagine" and settings.get("CREATIVE_60FPS") and "apart" in store.refusal(kind):
+        # A news take or story waits for the gap; a clip slot behind it renders meanwhile (2026-12-05: the
+        # 14:45 news take held the 15:45 clip until 16:21).
+        later = due_slot(now, cfg, kinds=tuple(k for k in config.KINDS if _STORE_KIND.get(k, "imagine") == "imagine"))
+        if later:
+            (slot, key), kind = later, "imagine"
     if _start_refusal(kind) if kind == "imagine" else store.refusal(kind):
         return 0
     if (settings.get("CREATIVE_60FPS") and _STORE_KIND.get(slot.kind, "imagine") == "imagine"

@@ -36,7 +36,8 @@ page answered clicks; the click is now tried up to three times, five seconds eac
 thumbnails load only their metadata (readyState 1), so a video counts from readyState 1 with a known length.
 First 60 fps post, 15:39: https://x.com/thesimaximalist/status/2129314733182632291 (1920x1080, 60 fps, 10 s,
 with sound, posted from its own Grok page). A 60 fps clip now starts inside the gap between studio posts
-(`studio._start_refusal`; news takes and everyday stories still wait), and its post waits for the gap.
+(`studio._start_refusal`; news takes and everyday stories still wait), and its post waits for the gap. A
+news or story slot waiting for the gap no longer holds the clip slots behind it: the next clip slot renders.
 
 2026-12-05, face swaps on redothat.ai — The Operator: "we can now do faceswap i have developed a
 tool with a friend ... find a very viral clip on tiktok instagram etc... then you ... faceswap with
