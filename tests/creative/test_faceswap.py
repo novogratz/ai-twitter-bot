@@ -213,7 +213,7 @@ def test_the_profile_is_picked_by_its_label_line_and_a_miss_is_logged(monkeypatc
 def test_two_faces_turn_off_face_finding_before_the_profile(monkeypatch):
     """Live, 2026-12-05: with two people found, Continue stays disabled until face finding is off."""
     from src.x import redothat
-    clicks, steps = [], iter(["1", "1", "2", "2", "3", "3", "3", "3"])
+    clicks, steps = [], iter(["1", "1", "1", "2", "2", "3", "3", "3", "3"])
     monkeypatch.setattr(redothat.safari, "open_url", lambda url: True)
     monkeypatch.setattr(redothat, "require_active", lambda: None)
     monkeypatch.setattr(redothat.time, "sleep", lambda s: None)
@@ -222,7 +222,7 @@ def test_two_faces_turn_off_face_finding_before_the_profile(monkeypatch):
 
     def step():
         s = next(steps, "3")
-        return {"step": s, "faces": 2 if s == "1" else None, "start": s == "3", "checking": False,
+        return {"step": s, "faces": 2 if s == "1" and "Fetch" in clicks else None, "start": s == "3", "checking": False,
                 "far": 0, "seconds": 28.3, "path": "/generation?id=15cbae96-a197-4d3f-8451-5aa3cc00f2d9"
                 if clicks and clicks[-1] == "Start" else "/remake"}
     monkeypatch.setattr(redothat, "_step", step)
@@ -299,3 +299,8 @@ def test_a_fetch_error_on_redothat_ends_the_wait_with_its_words(monkeypatch):
 
 def test_culture_war_clips_are_never_picked():
     assert config.load().excluded.search("Not all cultures are equal.")
+
+
+def test_the_form_is_read_without_the_list_of_earlier_clips():
+    from src.x import redothat
+    assert "Previously sent videos" in redothat._STEP and "Previously sent videos" in redothat._PROBLEM

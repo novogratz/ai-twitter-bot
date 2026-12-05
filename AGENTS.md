@@ -39,7 +39,8 @@ Comment pages read before X draws our post above the comment are read again (up 
 every comment on the night's best post had been refused `comment_position` on the first read. `bin/run.sh` loads the video requirements when face swaps are on (the first review died on a missing module); a review that cannot run is retried at the next check. While Codex is locked out (usage limit until December 10) the signed-in Claude Code CLI reads the same frame sheets. Searches widened to ten queries at 10,000+ likes over two weeks (they ran dry within the hour); an
 error redothat shows after Fetch ("Video too large: 200 MB at most") declines the clip at once; culture-war
 words (cultures, religions, protests, politics) join the excluded topics after a search picked a "Not all
-cultures are equal" speech, which redothat had declined before Start.
+cultures are equal" speech, which redothat had declined before Start. The form is read without the "Previously sent videos" list below it (a title there with "couldn't"
+was taken for an error), and a form that reopens on the last clip is cleared with Change before the new link.
 
 2026-12-05, clips people get at once; fresher Replies to real accounts — The Operator, on the Sam
 Altman "chalkboard" clip: "i never understand anything lol ... we can do up to 4000 characters for the
