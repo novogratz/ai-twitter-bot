@@ -230,3 +230,15 @@ def test_two_faces_turn_off_face_finding_before_the_profile(monkeypatch):
     started = redothat.submit(CLIP, "Trump")
     assert started["id"] == "15cbae96-a197-4d3f-8451-5aa3cc00f2d9"
     assert clicks.index("Turn off face finding") < clicks.index("pick Trump") < clicks.index("Start")
+
+
+def test_a_review_that_cannot_run_keeps_the_remake_for_the_next_check(clock, monkeypatch, tmp_path):
+    from src.x import redothat
+    faceswap_store.add("10ff6226-d1cd-4607-b6a7-54c6e04a26e3", CLIP, "Donald Trump", "Trump", "")
+    clip = tmp_path / "x.mp4"
+    clip.write_bytes(b"0")
+    monkeypatch.setattr(redothat, "download", lambda ident, folder: clip)
+    monkeypatch.setattr(faceswap, "review", lambda *a: {"rating": 0, "post": False, "retry": True, "why": "review unavailable (ModuleNotFoundError)"})
+    monkeypatch.setattr(faceswap.lab_chat, "show", lambda *a: pytest.fail("reported"))
+    faceswap._finish(faceswap_store.jobs()[0])
+    assert faceswap_store.jobs()[0]["state"] == "rendering"

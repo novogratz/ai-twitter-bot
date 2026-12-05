@@ -30,10 +30,11 @@ export PATH="$PATH:$HOME/.grok/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local
 # must fail visibly, not be mistaken for disabled video support.
 RUN_CONFIG="$(uv run --with-requirements requirements.txt python -c '
 from src.core import config, settings
-print(config.BOT_HANDLE, int(settings.get("VIDEO_ENABLED") and not settings.get("REPLY_REVIEW_ONLY") and (not settings.get("REPLY_INVITED_ONLY") or settings.get("VIDEO_WITH_REPLIES"))), int(settings.get("VIDEO_SHARE_ENABLED")))')"
+print(config.BOT_HANDLE, int(settings.get("VIDEO_ENABLED") and not settings.get("REPLY_REVIEW_ONLY") and (not settings.get("REPLY_INVITED_ONLY") or settings.get("VIDEO_WITH_REPLIES"))), int(settings.get("VIDEO_SHARE_ENABLED") or settings.get("FACESWAP_ENABLED")))')"
 read -r RUN_HANDLE RUN_VIDEO_ENABLED RUN_VIDEO_SHARE <<< "$RUN_CONFIG"
 REQUIREMENTS_FILE=requirements.txt
-# 2026-11-25: video shares review frames with the video modules even when our own uploads are off.
+# 2026-11-25: video shares review frames with the video modules even when our own uploads are off;
+# so do face swaps (2026-12-05: the first review died on a missing module).
 if [[ "$RUN_VIDEO_ENABLED" == "1" || "$RUN_VIDEO_SHARE" == "1" ]]; then
   REQUIREMENTS_FILE=requirements-video.txt
 fi
