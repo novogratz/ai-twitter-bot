@@ -56,7 +56,7 @@ _STEP = r"""(() => {
   const vis = e => !!e && e.getClientRects().length > 0;
   const text = document.body.innerText;
   const step = (text.match(/Step (\d) of 3/) || [])[1] || '';
-  const found = text.match(/(\d+) (?:person|people) found/);
+  const found = text.match(/(\d+) (?:person|people|persons) found/) || (/No (?:one|person|people) found/i.test(text) ? [0, 0] : null);
   const far = text.match(/filmed from far away: ([\d.]+) s/);
   const rendered = text.match(/Rendered video: ([\d.]+) s/);
   const start = [...document.querySelectorAll('button')].filter(vis).find(b => b.innerText.trim() === 'Start');
@@ -82,6 +82,21 @@ def _click(label: str, *, tags: str = "button") -> bool:
     return _js(script) == "ok"
 
 
+def _pick_profile(profile: str) -> bool:
+    """Step 2's profiles are `fiche` radios whose label holds the name on its own line, beside
+    other text (first live run, 2026-12-05: an exact label match found nothing)."""
+    script = ("(() => { const want=%s.toLowerCase();"
+              " const radios=[...document.querySelectorAll('input[type=\"radio\"][name=\"fiche\"]')];"
+              " const hit=radios.find(r=>{const l=r.closest('label')||document.querySelector('label[for=\"'+r.id+'\"]');"
+              "   return l && l.innerText.split('\\n').map(x=>x.trim().toLowerCase()).includes(want);});"
+              " if(!hit) return JSON.stringify(radios.map(r=>(r.closest('label')||{}).innerText||r.value).slice(0,30));"
+              " (hit.closest('label')||hit).click(); return hit.checked ? 'ok' : 'unchecked'; })()" % json.dumps(profile))
+    value = _js(script)
+    if value != "ok":
+        log.info("[FACESWAP] Profile %r not picked; the page lists %s", profile, str(value)[:400])
+    return value == "ok"
+
+
 def submit(link: str, profile: str) -> dict:
     """Start one remake of `link` with `profile`; returns {"id", "faces", "far", "seconds"}.
 
@@ -103,7 +118,7 @@ def submit(link: str, profile: str) -> dict:
     if not _click("Continue"):
         raise RedothatError("step 1 Continue missing")
     _wait(lambda: _step().get("step") == "2", 15, "profile step")
-    if not _click(profile, tags="label, button, div"):
+    if not _pick_profile(profile):
         raise RedothatError(f"profile {profile!r} not found")
     time.sleep(1)
     if not _click("Continue"):
