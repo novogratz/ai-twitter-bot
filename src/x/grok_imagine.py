@@ -59,9 +59,14 @@ _STATE = r"""(() => {
   const videos = [...document.querySelectorAll('video')].map(v => {
     const src = v.currentSrc || v.src || '';
     const id = (src.match(/\/generated\/([0-9a-f-]{36})\//) || [])[1] || '';
+    const box = v.getBoundingClientRect();
     return {id, src: src.split('?')[0], ready: v.readyState, duration: Number.isFinite(v.duration) ? v.duration : 0,
-            width: v.videoWidth, height: v.videoHeight, error: !!v.error};
+            width: v.videoWidth, height: v.videoHeight, error: !!v.error, area: Math.round(box.width * box.height)};
   }).filter(v => v.id);
+  // The Agent's own progress line ("Preparing a frame") while a clip is being made (2026-12-05).
+  const busy = [...document.querySelectorAll('div, span, p')]
+    .some(e => vis(e) && e.children.length === 0 && /^(Preparing a frame|Preparing|Generating|Thinking|Planning|Rendering|Upscaling|Working on it)/i
+      .test((e.innerText || '').trim()) && (e.innerText || '').trim().length < 60);
   const alerts = [...document.querySelectorAll('[role="alert"],[role="status"],[data-sonner-toast],li[data-type="error"]')]
     .filter(vis).map(e => e.innerText.trim()).filter(Boolean).join(' | ').slice(0, 300);
   const body = (document.body?.innerText || '');
@@ -70,7 +75,8 @@ _STATE = r"""(() => {
     host: location.hostname, path: location.pathname, post: page ? page[1] : '',
     signed_in: !!document.querySelector('button[aria-label^="Account menu"]'),
     editor: !!editor, editor_text: (editor?.innerText || '').replace(/\s+/g, ' ').trim(),
-    video_mode: pressed('Video'), resolution: text('Video resolution'), duration: text('Video duration'),
+    video_mode: pressed('Video'), agent: pressed('Agent'), audio: !!button('Remove audio'), busy,
+    resolution: text('Video resolution'), duration: text('Video duration'),
     aspect: text('Aspect Ratio'), submit: !!button('Submit') && !button('Submit').disabled,
     videos, alerts, progress,
     limit: /reached (?:your|the) (?:daily |usage )?limit|upgrade to (?:supergrok|premium)|out of (?:credits|generations)/i.test(body),
@@ -195,6 +201,255 @@ def generate(prompt: str, *, seconds: int = 10, aspect: str = "16:9", timeout: i
     raise ImagineError(f"clip {post_id} not ready within {timeout} s")
 
 
+# --- Agent mode (Operator, 2026-12-05: "do at least 2 video dance a day with grok imagine - make sure its
+# extremely smooth high 60 frames per second use the agent mode", "I gave you music use that for 30s grok
+# imagine with agent", "make sure they all high quality 60 fps").
+#
+# Verified live that day: the Agent button switches the composer ("What would you like to create?");
+# Upload opens Grok's media panel (Generations, Uploads, Audio...) whose hidden file input takes audio;
+# the first upload asks to agree to the upload terms, then a Trim sheet closes with Done and the
+# composer shows "Remove audio". Submit moves the tab to /imagine/post/<id>, where "Preparing a frame"
+# shows until the clip is in (a 30 s dance came back 1280x720 at 24 fps with the song, in about six
+# minutes). Every clip Grok makes is 24 fps, and so is the 1080p file of a clip page's Upscale button
+# (`generated_video_1080_hd.mp4`, 1920x1056). The one true 60 fps clip came from the Agent told, in the
+# same request, to "use ffmpeg to convert that video to 1920x1080 at a true 60 frames per second with
+# motion interpolation (minterpolate fps=60, mi_mode=mci), keep the audio": a new 1920x1080 video at
+# 60 fps beside the 24 fps cut (Operator: "use the agent mode and tell him to use ffmpeg to upscale to
+# 1080p 60 fps"). Asked only to "upscale to 1080p at 60 fps", without ffmpeg, it made new 24 fps clips.
+# A clip's MP4 keeps its header first, so its first 600 KB give the exact frame rate.
+
+AUDIO_TYPES = {".mp3": "audio/mpeg", ".m4a": "audio/x-m4a", ".wav": "audio/wav", ".aac": "audio/aac"}
+
+
+def sixty_fps_ask(aspect: str = "16:9", *, then: bool = False) -> str:
+    """The request that got a true 60 fps video out of the Agent: its own ffmpeg conversion."""
+    size = {"9:16": "1080x1920", "1:1": "1080x1080", "2:3": "1080x1620", "3:2": "1620x1080"}.get(aspect, "1920x1080")
+    return (("Then use" if then else "Use") + f" ffmpeg to convert the final video to {size} at a true 60 frames "
+            "per second with motion interpolation (minterpolate fps=60, mi_mode=mci), keep the audio and every shot, "
+            "and give me the final 60 fps MP4.")
+
+
+UPSCALE_ASK = sixty_fps_ask()
+
+
+def page_href() -> str:
+    """The clip page's address with its Agent conversation, to come back to the conversation later."""
+    href = safari._run_js("location.href", 5, log_prefix="[IMAGINE]") or ""
+    return href if re.fullmatch(r"https://grok\.com/imagine/post/[0-9a-f-]{36}(\?[\w=&%.-]*)?", href) else ""
+
+
+def _click_text(label: str) -> bool:
+    """Click the visible button whose own text is exactly `label` (dialog buttons carry no aria-label)."""
+    js = ("(() => { const b=[...document.querySelectorAll('button')].filter(e=>e.getClientRects().length)"
+          ".find(b=>(b.innerText||'').trim()===%s && !b.disabled); if(!b) return 'missing'; b.click(); return 'ok'; })()"
+          % json.dumps(label))
+    return safari._run_js(js, 8, log_prefix="[IMAGINE]") == "ok"
+
+
+def _type_prompt(prompt: str) -> None:
+    typing = ("(() => { const e=[...document.querySelectorAll('.tiptap.ProseMirror[contenteditable=\"true\"]')]"
+              ".filter(x=>x.getClientRects().length)[0]; if(!e) return 'missing'; e.focus();"
+              " const s=window.getSelection(); s.selectAllChildren(e); document.execCommand('delete');"
+              " document.execCommand('insertText', false, %s); return 'ok'; })()" % json.dumps(prompt))
+    for attempt in range(3):
+        typed = safari._run_js(typing, 10, log_prefix="[IMAGINE]")
+        time.sleep(1)
+        if typed == "ok" and state().get("editor_text") == prompt:
+            return
+        log.info("[IMAGINE] Prompt not in the editor yet (attempt %d: %r).", attempt + 1, typed)
+        time.sleep(2)
+    raise ImagineError("prompt editor unavailable")
+
+
+def _upload_audio(path) -> None:
+    """Hand the song to the media panel's audio input, as a picked file would (no macOS dialog)."""
+    import base64
+    data = base64.b64encode(path.read_bytes()).decode()
+    if safari._run_js("window.__song = []; 'ok'", 8, log_prefix="[IMAGINE]") != "ok":
+        raise ImagineError("song upload could not start")
+    for start in range(0, len(data), 150_000):
+        safari._run_js("window.__song.push(%s); 'ok'" % json.dumps(data[start:start + 150_000]), 15, log_prefix="[IMAGINE]")
+    js = ("(() => { const b64=(window.__song||[]).join(''); window.__song=null; const bin=atob(b64);"
+          " const bytes=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);"
+          " const input=[...document.querySelectorAll('input[type=file]')].find(i=>/audio/.test(i.accept||''));"
+          " if(!input) return 'no-input'; const dt=new DataTransfer(); dt.items.add(new File([bytes], %s, {type: %s}));"
+          " input.files=dt.files; input.dispatchEvent(new Event('input',{bubbles:true}));"
+          " input.dispatchEvent(new Event('change',{bubbles:true})); return 'set'; })()"
+          % (json.dumps(path.name), json.dumps(AUDIO_TYPES.get(path.suffix.lower(), "audio/mpeg"))))
+    answer = safari._run_js(js, 30, log_prefix="[IMAGINE]")
+    if answer != "set":
+        raise ImagineError(f"song upload refused ({answer})")
+
+
+def _attach_audio(path) -> None:
+    """Attach one song to the Agent composer: the copy already in Grok's library, else an upload."""
+    from pathlib import Path
+    path = Path(path)
+    if not path.is_file() or path.suffix.lower() not in AUDIO_TYPES or path.stat().st_size > 25_000_000:
+        raise ImagineError(f"song file unusable: {path.name}")
+    if not _click("Upload"):
+        raise ImagineError("Upload button missing")
+    time.sleep(1.5)
+    _click_text("Audio")
+    time.sleep(1.2)
+    if _click("Use " + path.name):
+        log.info("[IMAGINE] Song %s taken from Grok's library.", path.name)
+    else:
+        _upload_audio(path)
+        log.info("[IMAGINE] Song %s uploaded.", path.name)
+    deadline = time.monotonic() + 45
+    while time.monotonic() < deadline:
+        require_active()
+        time.sleep(1.5)
+        if _click_text("I agree") or _click_text("Done"):
+            continue
+        if state().get("audio"):
+            return
+    raise ImagineError("song not attached")
+
+
+def agent_submit(prompt: str, audio=None) -> dict:
+    """Start one clip in Agent mode, with `audio` as its soundtrack when given.
+
+    Returns {"post_id", "url"} as soon as the post page opens: the clip keeps rendering on Grok's
+    side, the caller comes back for it with `open_post`."""
+    prompt = _norm(prompt)
+    if not prompt or len(prompt) > 4000:
+        raise ImagineError("prompt missing or too long")
+    require_active()
+    if not safari.open_url(PAGE):
+        raise ImagineError("Imagine page did not open")
+    first = _wait(lambda: (s := state()).get("editor") and s.get("signed_in") and s, 30, "Imagine editor")
+    if first.get("host") != "grok.com":
+        raise ImagineError("Grok Imagine did not load in Safari")
+    time.sleep(2)
+    _click("Dismiss cookie notice")
+    if not state().get("agent"):
+        _click("Agent")
+        _wait(lambda: state().get("agent"), 8, "Agent mode")
+    if audio:
+        _attach_audio(audio)
+    _type_prompt(prompt)
+    _wait(lambda: state().get("submit"), 10, "Submit button")
+    if not _click("Submit"):
+        raise ImagineError("Submit could not be clicked")
+    post_id = _wait(lambda: state().get("post"), 60, "Imagine post page")
+    log.info("[IMAGINE] Agent clip %s started%s: %s", post_id, f" with {getattr(audio, 'name', audio)}" if audio else "",
+             prompt[:140])
+    return {"post_id": post_id, "url": f"{PAGE}/post/{post_id}", "page": page_href()}
+
+
+def open_post(post_id: str, *, settle: int = 25, href: str = "") -> dict:
+    """Open one of our clips and read it: the page state, with `main` the clip shown largest. `href`, the
+    same page with its Agent conversation, shows what the Agent made there since."""
+    if not re.fullmatch(r"[0-9a-f-]{36}", post_id or ""):
+        raise ImagineError("post id unreadable")
+    require_active()
+    url = href if (href or "").startswith(f"{PAGE}/post/{post_id}") else f"{PAGE}/post/{post_id}"
+    if not safari.open_url(url):
+        raise ImagineError("clip page did not open")
+    current = {}
+    deadline = time.monotonic() + settle
+    while time.monotonic() < deadline:
+        time.sleep(2)
+        current = state()
+        if current.get("host") == "grok.com" and current.get("post") == post_id and (
+                current.get("busy") or any(v.get("ready", 0) >= 2 for v in current.get("videos", []))):
+            break
+    videos = [v for v in current.get("videos", []) if not v.get("error")]
+    current["main"] = max(videos, key=lambda v: (v.get("area", 0), v.get("ready", 0)), default={})
+    return current
+
+
+def ask_agent(post_id: str, text: str) -> str:
+    """Send `text` in the open clip's Agent chat; returns the post id of the version it starts."""
+    require_active()
+    if state().get("post") != post_id:
+        raise ImagineError("the clip's page is not in front")
+    _type_prompt(_norm(text))
+    _wait(lambda: state().get("submit"), 10, "Submit button")
+    if not _click("Submit"):
+        raise ImagineError("Submit could not be clicked")
+    # The Agent may answer on a new post page, or on this one (its 60 fps conversion of 2026-12-05 did).
+    new, deadline = post_id, time.monotonic() + 45
+    while time.monotonic() < deadline:
+        time.sleep(3)
+        if (p := state().get("post")) and p != post_id:
+            new = p
+            break
+    log.info("[IMAGINE] Asked the Agent on %s: %s -> %s", post_id, text[:80], new)
+    return new
+
+
+_HEAD = r"""(() => { window.__head = null; window.__heade = null;
+  const v = [...document.querySelectorAll('video')].find(v => (v.currentSrc || v.src || '').includes('/generated/' + __ID__ + '/'));
+  if (!v) return 'no-video';
+  fetch(v.currentSrc || v.src, {credentials: 'include'}).then(async r => {
+    if (!r.ok) throw new Error('http ' + r.status);
+    const reader = r.body.getReader(); const parts = []; let got = 0;
+    while (got < 600000) { const {done, value} = await reader.read(); if (done) break; parts.push(value); got += value.length; }
+    try { reader.cancel(); } catch (e) {}
+    const all = new Uint8Array(got); let at = 0; for (const p of parts) { all.set(p, at); at += p.length; }
+    let s = ''; for (let i = 0; i < all.length; i += 32768) s += String.fromCharCode.apply(null, all.subarray(i, i + 32768));
+    window.__head = btoa(s);
+  }).catch(e => { window.__heade = String(e); });
+  return 'ok'; })()"""
+
+
+def clip_facts(video_id: str) -> dict:
+    """The exact frame rate, size, length and audio of one clip on the open page: its first 600 KB,
+    fetched inside the signed-in page, read by ffprobe. {} when unreadable."""
+    import base64
+    import shutil
+    import subprocess
+    import tempfile
+    if not re.fullmatch(r"[0-9a-f-]{36}", video_id or ""):
+        return {}
+    if safari._run_js(_HEAD.replace("__ID__", json.dumps(video_id)), 10, log_prefix="[IMAGINE]") != "ok":
+        return {}
+    size = 0
+    for _ in range(40):
+        time.sleep(0.5)
+        status = safari._run_js("JSON.stringify([window.__head ? window.__head.length : 0, window.__heade])", 8,
+                                log_prefix="[IMAGINE]")
+        try:
+            size, error = json.loads(status or "[0, null]")
+        except (TypeError, ValueError):
+            size, error = 0, None
+        if size or error:
+            break
+    if not size:
+        return {}
+    data = "".join(safari._run_js(f"window.__head.slice({i}, {i + 1_000_000})", 20, log_prefix="[IMAGINE]") or ""
+                   for i in range(0, size, 1_000_000))
+    safari._run_js("window.__head = null; 'ok'", 5, log_prefix="[IMAGINE]")
+    probe = shutil.which("ffprobe") or "/opt/homebrew/bin/ffprobe"
+    with tempfile.NamedTemporaryFile(suffix=".mp4") as head:
+        try:
+            head.write(base64.b64decode(data))
+            head.flush()
+            out = subprocess.run([probe, "-v", "error", "-show_entries",
+                                  "stream=codec_type,width,height,r_frame_rate,avg_frame_rate:format=duration",
+                                  "-of", "json", head.name], capture_output=True, text=True, timeout=30).stdout
+            info = json.loads(out or "{}")
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return {}
+
+    def rate(text):
+        try:
+            top, _, bottom = str(text).partition("/")
+            return float(top) / float(bottom or 1)
+        except (TypeError, ValueError, ZeroDivisionError):
+            return 0.0
+    video = next((s for s in info.get("streams", []) if s.get("codec_type") == "video"), {})
+    if not video:
+        return {}
+    return {"fps": round(max(rate(video.get("avg_frame_rate")), rate(video.get("r_frame_rate"))), 2),
+            "width": int(video.get("width") or 0), "height": int(video.get("height") or 0),
+            "duration": float((info.get("format") or {}).get("duration") or 0),
+            "audio": any(s.get("codec_type") == "audio" for s in info.get("streams", []))}
+
+
 _COMPOSER = r"""(() => {
   const vis = e => !!e && e.getClientRects().length > 0;
   const all = [...document.querySelectorAll('[role="dialog"]')].filter(vis);
@@ -232,7 +487,7 @@ def words(text: str) -> list:
     return re.findall(r"[^\W]+", text, re.UNICODE)
 
 
-def share_to_x(post_id: str, handle: str, *, timeout: int = 180) -> dict:
+def share_to_x(post_id: str, handle: str, *, timeout: int = 180, files=()) -> dict:
     """Press Grok's own "Post to X" for this clip and wait until X's composer holds it, ready.
 
     Leaves the X composer as the front tab. Raises ImagineError when the clip never reaches a
@@ -250,7 +505,9 @@ def share_to_x(post_id: str, handle: str, *, timeout: int = 180) -> dict:
         if not _click("Post to X"):
             raise ImagineError("Post to X button missing")
     _wait(lambda: front_url().startswith(("https://x.com/compose/", "https://twitter.com/compose/")), 25, "X composer tab")
-    marker = post_id[:8] + ".mp4"
+    # An Agent clip's file is named after its video, not its post (2026-12-05): with `files`, only the
+    # measured video itself may be posted, never the page's other cut.
+    markers = {ident[:8] + ".mp4" for ident in (files or (post_id,)) if ident}
     deadline = time.monotonic() + timeout
     last = None
     while time.monotonic() < deadline:
@@ -264,7 +521,7 @@ def share_to_x(post_id: str, handle: str, *, timeout: int = 180) -> dict:
             raise ImagineError("X composer is signed in to another account")
         if view.get("error"):
             raise ImagineError("X composer reported an attachment error: " + view["error"][:120])
-        if (view.get("dialogs") == 1 and view.get("editor") and marker in view.get("files", [])
+        if (view.get("dialogs") == 1 and view.get("editor") and markers & set(view.get("files", []))
                 and len(set(view.get("files", []))) == 1 and view.get("media_ready")
                 and not view.get("uploading") and view.get("post_enabled")):
             return view

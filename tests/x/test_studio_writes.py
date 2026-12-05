@@ -170,3 +170,30 @@ def test_an_everyday_story_with_a_link_is_refused(live, settings_override, monke
     assert twitter_client.post_creative("life", "my new render https://example.com lol") is WriteOutcome.REFUSED
     settings_override(CREATIVE_LIFE_PER_DAY=0)
     assert twitter_client.post_creative("life", "the dog walked on the keyboard mid-prompt again") is WriteOutcome.REFUSED
+
+
+def test_a_clip_the_agent_already_made_at_60fps_is_posted_as_it_is(live, monkeypatch):
+    """2026-12-05: an Agent clip, upscaled to 60 fps, is opened and handed to X; nothing is generated again."""
+    post, video = "3975a289-ab64-4238-b7cb-7bfecb480121", "9f1c2d3e-0000-4000-8000-000000000001"
+    text = "TECKTONIK AT THE WHITE HOUSE 🇺🇸🕺🔥\nMade with @grok @imagine"
+    _imagine(monkeypatch, words=grok_imagine.words(text))
+    monkeypatch.setattr(grok_imagine, "generate", lambda *a, **k: pytest.fail("a rendered clip is never generated again"))
+    opened, shared = [], []
+    monkeypatch.setattr(grok_imagine, "open_post", lambda p: opened.append(p) or {"post": p, "main": {"id": video}})
+    monkeypatch.setattr(grok_imagine, "share_to_x", lambda p, handle, files=(): shared.append((p, files)) or {"ready": True})
+    outcome = twitter_client.post_creative("imagine", "TECKTONIK AT THE WHITE HOUSE 🇺🇸🕺🔥", prompt="the SI team dances",
+                                           seconds=30, slot="2026-12-04/11:45/dance", credit="Made with @grok @imagine",
+                                           grok_post=post, grok_files=(video,))
+    assert outcome is WriteOutcome.SHIPPED
+    assert opened == [post] and shared == [(post, (video,))]
+    assert store.posts()[-1]["grok"] == "https://grok.com/imagine/post/" + post
+
+
+def test_a_rendered_clip_that_does_not_open_is_never_posted(live, monkeypatch):
+    _imagine(monkeypatch, words=["x"])
+    monkeypatch.setattr(grok_imagine, "open_post", lambda p: {"post": p, "main": {}})
+    clicks = []
+    monkeypatch.setattr(grok_imagine, "click_post", lambda: clicks.append(1) or True)
+    outcome = twitter_client.post_creative("imagine", "The audition nobody was ready for", prompt="p",
+                                           grok_post="3975a289-ab64-4238-b7cb-7bfecb480121")
+    assert outcome is WriteOutcome.FAILED and not clicks and store.posts()[-1]["status"] == "released"

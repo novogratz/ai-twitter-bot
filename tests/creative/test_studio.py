@@ -27,12 +27,22 @@ def clock(settings_override, monkeypatch):
     return now
 
 
-def test_the_live_account_has_nine_imagine_slots_a_daily_dance_and_four_news_takes():
+def test_the_live_account_has_ten_grok_imagine_slots_two_dances_the_daily_episode_and_four_news_takes():
+    """2026-12-05: "do at least 2 video dance a day", "revive optimus and elon in wow world ... 1 per day"."""
     cfg = config.load()
     kinds = [slot.kind for slot in cfg.slots]
-    assert kinds.count("imagine") == 9 and kinds.count("dance") == 1 and kinds.count("news") == 4
+    assert (kinds.count("imagine"), kinds.count("dance"), kinds.count("saga"), kinds.count("news")) == (7, 2, 1, 4)
     assert "White House" in cfg.dance_brief and cfg.credit == "Made with @grok @imagine"
     assert "60 frames per second (60 fps, not 24 or 30)" in cfg.prompt
+    assert "Optimus" in cfg.saga_brief and "WoW" in cfg.saga_brief
+    assert {track[1] for track in cfg.dance_tracks} >= {"SI Tektonik", "Mayahi (Dragostea Din Tei)", "YMCA"}
+
+
+def test_trump_and_elon_are_the_stars_in_the_middle_of_every_clip():
+    """Operator, 2026-12-05: "always put donald trump and elon musk in middle of videos in future"."""
+    cfg = config.load()
+    assert "THE STARS" in cfg.prompt and "Donald Trump and Elon Musk" in cfg.prompt and "middle" in cfg.prompt
+    assert "ALWAYS in the middle" in cfg.dance_brief and "middle of the shot" in cfg.saga_brief
 
 
 def test_unknown_or_malformed_config_stops(tmp_path):
@@ -276,3 +286,190 @@ def test_a_life_slot_posts_an_everyday_story(clock, settings_override, monkeypat
     monkeypatch.setattr(studio, "_post", lambda kind, idea, key="", credit="": posted.append((kind, idea["caption"], key)) or True)
     assert studio.run_studio_cycle() == 1
     assert posted and posted[0][0] == "life" and posted[0][2].endswith("/life")
+
+
+# --- Agent clips at 60 fps (Operator, 2026-12-05: "do at least 2 video dance a day with grok imagine - make
+# sure its extremely smooth high 60 frames per second use the agent mode", "fully 60 fps").
+
+P1, P2 = "2cbdaa15-7d72-47a3-9b23-65a630f12bd8", "3975a289-ab64-4238-b7cb-7bfecb480121"
+V1, V2 = "1a06087b-7a41-497e-8deb-6601bdc03bcf", "9f1c2d3e-0000-4000-8000-000000000001"
+
+
+@pytest.fixture
+def agent(clock, settings_override, monkeypatch, tmp_path):
+    """A studio with one dance slot at 08:45, two songs on disk, and Grok's side faked."""
+    from contextlib import nullcontext
+    from src.guards import render_store
+    settings_override(CREATIVE_60FPS=True, CREATIVE_RENDERS_IN_FLIGHT=2, CREATIVE_RENDER_CHECK_SECONDS=60,
+                      CREATIVE_RENDER_TIMEOUT_MINUTES=50)
+    (tmp_path / "p.md").write_text("prompt")
+    (tmp_path / "music").mkdir()
+    (tmp_path / "music" / "si_tektonik.mp3").write_bytes(b"ID3")
+    (tmp_path / "music" / "mayahi.mp3").write_bytes(b"ID3")
+    cfg = config.parse(tmp_path, {
+        "prompt_file": "p.md", "news_prompt_file": "p.md", "slot_grace_minutes": 100, "slot_jitter_minutes": 0,
+        "news_min_likes": 1, "news_max_age_hours": 6, "slots": [{"clock": "08:45", "kind": "dance"}],
+        "dance_brief": "THE DANCE at the White House", "credit": "Made with @grok @imagine", "music_folder": "music",
+        "dance_tracks": [{"file": "si_tektonik.mp3", "title": "SI Tektonik", "moves": "tecktonik arms"},
+                         {"file": "mayahi.mp3", "title": "Mayahi", "moves": "numa numa"},
+                         {"file": "gone.mp3", "title": "Gone", "moves": "missing file"}]})
+    monkeypatch.setattr(studio.config, "load", lambda: cfg)
+    monkeypatch.setattr(studio, "news_leads", lambda cfg=None, reads=1: [])
+    monkeypatch.setattr(studio, "watch_sources", lambda cfg=None: [])
+    monkeypatch.setattr(studio.safari, "_safari_lock", nullcontext())
+    monkeypatch.setattr(studio.grok_imagine, "close_tab_on", lambda *hosts: True)
+    monkeypatch.setattr(studio.active_hours, "require_active", lambda: None)
+    fake = {"submitted": [], "asked": [], "pages": {}, "facts": {}, "posted": []}
+    monkeypatch.setattr(studio.grok_imagine, "agent_submit",
+                        lambda prompt, audio=None: fake["submitted"].append((prompt, audio)) or {"post_id": P1, "url": "u/" + P1})
+    monkeypatch.setattr(studio.grok_imagine, "open_post", lambda post, href="": dict(fake["pages"][post], post=post))
+    monkeypatch.setattr(studio.grok_imagine, "page_href", lambda: "")
+    monkeypatch.setattr(studio.grok_imagine, "clip_facts", lambda video: fake["facts"].get(video, {}))
+    monkeypatch.setattr(studio.grok_imagine, "ask_agent", lambda post, text: fake["asked"].append((post, text)) or P2)
+    monkeypatch.setattr(studio.twitter_client, "post_creative",
+                        lambda kind, caption, **k: fake["posted"].append((kind, caption, k)) or studio.WriteOutcome.SHIPPED)
+    _answer(monkeypatch, {"caption": "TECKTONIK AT THE WHITE HOUSE 🇺🇸🕺🔥", "prompt": "The SI team dances, Trump and Elon in the middle"})
+    return fake, render_store, cfg
+
+
+def _later(clock, minutes):
+    clock["at"] = clock["at"] + timedelta(minutes=minutes)
+
+
+def _video(ident, width, height, seconds, area=200000):
+    return {"id": ident, "ready": 4, "width": width, "height": height, "duration": seconds, "area": area}
+
+
+def _page(*videos, busy=False):
+    """A clip page as grok_imagine.open_post reads it; the side list's thumbnails are tiny."""
+    thumbs = [_video("0000aaaa-0000-4000-8000-00000000000%d" % i, 1920, 1080, 10.0, area=1116) for i in range(2)]
+    return {"busy": busy, "videos": [*videos, *thumbs], "main": max(videos, key=lambda v: v["area"], default={})}
+
+
+def test_a_dance_starts_in_agent_mode_with_its_song_and_posts_only_the_60fps_version(clock, agent):
+    fake, renders, cfg = agent
+    assert [t[1] for t in cfg.tracks()] == ["SI Tektonik", "Mayahi"]          # a missing song file is skipped
+    assert studio.run_studio_cycle() == 1
+    prompt, audio = fake["submitted"][0]
+    assert audio.name == "si_tektonik.mp3" and "attached song" in prompt and "one 30 second" in prompt
+    assert "use ffmpeg to convert the final video to 1920x1080 at a true 60 frames per second" in prompt
+    assert prompt.index("ffmpeg") < prompt.index("Storyboard:")              # a long storyboard never cuts it off
+    row = renders.open_renders()[0]
+    assert (row["state"], row["track"], row["seconds"], row["slot"]) == ("rendering", "SI Tektonik", 30, "2026-12-04/08:45/dance")
+    assert not fake["posted"] and studio.due_slot(clock["at"]) is None         # the slot is held while it renders
+
+    _later(clock, 2)                                                           # still preparing
+    fake["pages"][P1] = _page(busy=True)
+    assert studio.run_studio_cycle() == 1 and renders.open_renders()[0]["state"] == "rendering"
+
+    _later(clock, 2)                                                           # the 24 fps cut: look once more first
+    fake["pages"][P1] = _page(_video(V1, 1280, 720, 30.0))
+    fake["facts"][V1] = {"fps": 24.0, "width": 1280, "height": 720, "duration": 30.0, "audio": True}
+    assert studio.run_studio_cycle() == 1
+    assert renders.open_renders()[0]["state"] == "rendering" and not fake["asked"]
+
+    _later(clock, 3)                                                           # nothing new: ask for the conversion
+    assert studio.run_studio_cycle() == 1
+    row = renders.open_renders()[0]
+    assert (row["state"], row["upscale_post"], row["asked"]) == ("upscaling", P2, 1) and fake["asked"][0][0] == P1
+    assert fake["asked"][0][1].startswith("Use ffmpeg to convert the final video to 1920x1080 at a true 60 frames")
+
+    _later(clock, 3)                                                           # the 60 fps file beside the old cut
+    fake["pages"][P2] = _page(_video(V1, 1280, 720, 30.0), _video(V2, 1920, 1080, 30.0, area=60000))
+    fake["facts"][V2] = {"fps": 60.0, "width": 1920, "height": 1080, "duration": 30.0, "audio": True}
+    assert studio.run_studio_cycle() == 1 and renders.open_renders()[0]["state"] == "ready" and not fake["posted"]
+
+    assert studio.run_studio_cycle() == 1                                      # posted from that video's own page
+    kind, caption, k = fake["posted"][0]
+    assert (kind, k["grok_post"], k["grok_files"], k["slot"], k["credit"]) == (
+        "imagine", V2, (V2,), "2026-12-04/08:45/dance", "Made with @grok @imagine")
+    assert not renders.open_renders() and renders.renders()[-1]["state"] == "posted"
+
+
+def test_the_60fps_version_the_first_request_asked_for_is_posted_without_asking_again(clock, agent):
+    fake, renders, _ = agent
+    assert studio.run_studio_cycle() == 1
+    _later(clock, 3)
+    fake["pages"][P1] = _page(_video(V1, 1280, 720, 30.0), _video(V2, 1920, 1080, 30.0, area=60000))
+    fake["facts"][V1] = {"fps": 24.0, "width": 1280, "height": 720, "duration": 30.0}
+    fake["facts"][V2] = {"fps": 60.0, "width": 1920, "height": 1080, "duration": 30.0}
+    assert studio.run_studio_cycle() == 1
+    row = renders.open_renders()[0]
+    assert (row["state"], row["video"], row["upscale_post"]) == ("ready", V2, V2) and not fake["asked"]
+
+
+def test_another_renders_60fps_clip_on_the_page_is_never_taken(clock, agent):
+    fake, renders, _ = agent
+    renders.add(kind="imagine", slot="2026-12-04/06:00/imagine", caption="c", prompt="p", seconds=30, aspect="16:9",
+                post="11111111-0000-4000-8000-000000000000", url="u", video=V2, state="posted")
+    assert studio.run_studio_cycle() == 1
+    _later(clock, 3)
+    fake["pages"][P1] = _page(_video(V2, 1920, 1080, 30.0))
+    fake["facts"][V2] = {"fps": 60.0, "width": 1920, "height": 1080, "duration": 30.0}
+    assert studio.run_studio_cycle() == 1
+    assert renders.open_renders()[0]["state"] == "rendering" and not fake["posted"]
+
+
+def test_a_clip_that_never_reaches_60fps_is_never_posted(clock, agent):
+    fake, renders, _ = agent
+    assert studio.run_studio_cycle() == 1
+    cuts = [_video("%08d-0000-4000-8000-000000000000" % n, 1920, 1080, 30.0) for n in range(3)]
+    for cut in cuts:
+        fake["facts"][cut["id"]] = {"fps": 24.0 + cuts.index(cut), "width": 1920, "height": 1080, "duration": 30.0}
+    for look, page in enumerate([P1, P1, P2, P2, P2, P2]):                    # a new cut, then a quiet look, each time
+        _later(clock, 3)
+        fake["pages"][page] = _page(*cuts[:1 + look // 2])
+        studio.run_studio_cycle()
+    assert renders.renders()[-1]["state"] == "failed" and len(fake["asked"]) == 2 and not fake["posted"]
+
+
+def test_a_render_past_its_deadline_is_given_up_and_frees_the_slot(clock, agent):
+    fake, renders, _ = agent
+    assert studio.run_studio_cycle() == 1
+    _later(clock, 51)
+    fake["pages"][P1] = _page(busy=True)
+    studio.run_studio_cycle()
+    assert renders.renders()[0]["state"] == "failed" and not fake["posted"]
+
+
+def test_no_new_clip_starts_while_the_renders_in_flight_are_full(clock, agent, settings_override):
+    fake, renders, _ = agent
+    settings_override(CREATIVE_RENDERS_IN_FLIGHT=1)
+    renders.add(kind="imagine", slot="2026-12-04/06:00/imagine", caption="c", prompt="p", seconds=15, aspect="16:9",
+                post=P1, url="u")
+    fake["pages"][P1] = _page(busy=True)
+    assert studio.run_studio_cycle() == 1                                      # a check, never a new start
+    assert not fake["submitted"]
+
+
+def test_the_dance_names_its_song_and_lasts_30_seconds_in_agent_mode(clock, agent, monkeypatch):
+    from pathlib import Path
+    asked = _answer(monkeypatch, {"caption": "HAPPY FRIDAY 🕺", "prompt": "dance"})
+    idea = studio.concept("dance", track=(Path("x.mp3"), "Mayahi", "numa numa arms"))
+    assert idea["seconds"] == 30 and idea["aspect"] == "16:9"
+    assert 'THE SONG: "Mayahi" (numa numa arms)' in asked[0][1]
+
+
+def test_the_daily_episode_gets_its_brief_and_its_recent_episodes_and_no_news(clock, monkeypatch):
+    store.claim("imagine", "", "POV: Elon and Optimus just unlocked flying in WoW Forever 💀", "p", slot="2026-12-03/09:50/saga")
+    asked = _answer(monkeypatch, {"caption": "POV: Elon and Optimus tame a legendary dragon 🐉", "prompt": "Stormwind",
+                                  "quote": True, "source": 1, "aspect": "9:16", "seconds": 6})
+    idea = studio.concept("saga", leads=[LEAD])
+    label, prompt = asked[0]
+    assert label == "STUDIO_SAGA" and "WOW FOREVER" in prompt and "unlocked flying" in prompt
+    assert LEAD["text"] not in prompt and "Fresh, popular AI posts" not in prompt
+    assert (idea["seconds"], idea["aspect"], idea["quote"]) == (15, "16:9", "")
+
+
+def test_dance_tracks_need_a_file_title_and_moves_and_a_saga_slot_needs_its_brief(tmp_path):
+    (tmp_path / "p.md").write_text("prompt")
+    base = {"prompt_file": "p.md", "news_prompt_file": "p.md", "slot_grace_minutes": 60, "slot_jitter_minutes": 0,
+            "news_min_likes": 1, "news_max_age_hours": 6}
+    for bad in ({**base, "dance_tracks": [{"file": "a.mp3", "title": "A"}]},
+                {**base, "dance_tracks": [{"file": "../a.mp3", "title": "A", "moves": "m"}]},
+                {**base, "dance_tracks": [{"file": "a.exe", "title": "A", "moves": "m"}]},
+                {**base, "slots": [{"clock": "09:50", "kind": "saga"}]}):
+        with pytest.raises(config.CreativeConfigError):
+            config.parse(tmp_path, bad)
+    cfg = config.parse(tmp_path, {**base, "slots": [{"clock": "09:50", "kind": "saga"}], "saga_brief": "Elon & Optimus"})
+    assert cfg.slots[0].kind == "saga" and cfg.tracks() == ()

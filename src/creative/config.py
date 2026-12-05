@@ -6,11 +6,12 @@ import tomllib
 
 from ..core import account
 
-KINDS = ("imagine", "news", "dance", "life")
+KINDS = ("imagine", "news", "dance", "life", "saga")
 _KEYS = {"prompt_file", "news_prompt_file", "slots", "slot_grace_minutes", "slot_jitter_minutes",
          "news_queries", "news_min_likes", "news_max_age_hours", "trend_queries", "excluded",
          "dance_brief", "credit", "unrecognizable", "faceswap_queries", "faceswap_profiles",
-         "faceswap_min_likes", "life_prompt_file"}
+         "faceswap_min_likes", "life_prompt_file", "saga_brief", "music_folder", "dance_tracks"}
+_AUDIO = (".mp3", ".m4a", ".wav", ".aac")
 
 
 class CreativeConfigError(ValueError):
@@ -48,6 +49,13 @@ class CreativeConfig:
     faceswap_profiles: tuple = ()  # (person's name for the caption, redothat profile label)
     faceswap_min_likes: int = 20000
     life_prompt: str = ""  # 2026-12-05: short funny everyday-life posts of the persona
+    # 2026-12-05: the daily Elon & Optimus episode, and the songs of the Agent dances.
+    saga_brief: str = ""
+    dance_tracks: tuple = ()  # (Path, title, moves); a track whose file is missing is skipped at use
+
+    def tracks(self) -> tuple:
+        """The dance tracks whose files are here (the folder is kept out of git)."""
+        return tuple(track for track in self.dance_tracks if track[0].is_file())
 
 
 def _text(folder: Path, name, key) -> str:
@@ -81,7 +89,7 @@ def parse(folder: Path, raw: dict) -> CreativeConfig:
     for row in raw.get("slots", []):
         if (not isinstance(row, dict) or set(row) != {"clock", "kind"} or row["kind"] not in KINDS
                 or not isinstance(row["clock"], str) or not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", row["clock"])):
-            raise CreativeConfigError("each slot needs clock = \"HH:MM\" and kind = imagine, news, dance or life")
+            raise CreativeConfigError("each slot needs clock = \"HH:MM\" and kind = imagine, news, dance, life or saga")
         slots.append(Slot(row["clock"], row["kind"]))
     if any(slot.kind == "life" for slot in slots) and "life_prompt_file" not in raw:
         raise CreativeConfigError("a life slot needs life_prompt_file")
@@ -89,6 +97,19 @@ def parse(folder: Path, raw: dict) -> CreativeConfig:
         excluded = re.compile(raw.get("excluded", r"(?!)"), re.I)
     except (re.error, TypeError) as exc:
         raise CreativeConfigError("excluded must be a regular expression") from exc
+    music = raw.get("music_folder", "dance_music")
+    if not isinstance(music, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+", music) or music.startswith("."):
+        raise CreativeConfigError("music_folder must name a folder of the Account folder")
+    tracks = []
+    for row in raw.get("dance_tracks", []):
+        if (not isinstance(row, dict) or set(row) != {"file", "title", "moves"}
+                or not all(isinstance(row[k], str) and row[k].strip() for k in row)
+                or "/" in row["file"] or not row["file"].lower().endswith(_AUDIO)
+                or len(row["title"]) > 80 or len(row["moves"]) > 400):
+            raise CreativeConfigError("each dance track needs file (an audio file name), title and moves")
+        tracks.append((folder / music / row["file"], row["title"].strip(), " ".join(row["moves"].split())))
+    if any(slot.kind == "saga" for slot in slots) and not raw.get("saga_brief"):
+        raise CreativeConfigError("a saga slot needs saga_brief")
     profiles = raw.get("faceswap_profiles", {})
     if (not isinstance(profiles, dict) or not all(isinstance(k, str) and k.strip() and isinstance(v, str) and v.strip()
                                                    for k, v in profiles.items())):
@@ -110,7 +131,9 @@ def parse(folder: Path, raw: dict) -> CreativeConfig:
         faceswap_queries=_queries(raw, "faceswap_queries"),
         faceswap_profiles=tuple((k.strip(), v.strip()) for k, v in profiles.items()),
         faceswap_min_likes=_int(raw, "faceswap_min_likes", 0, 10_000_000) if "faceswap_min_likes" in raw else 20000,
-        life_prompt=_text(folder, raw["life_prompt_file"], "life_prompt_file") if "life_prompt_file" in raw else "")
+        life_prompt=_text(folder, raw["life_prompt_file"], "life_prompt_file") if "life_prompt_file" in raw else "",
+        saga_brief=_string(raw, "saga_brief", 3000),
+        dance_tracks=tuple(tracks))
 
 
 def _pattern(raw, key):

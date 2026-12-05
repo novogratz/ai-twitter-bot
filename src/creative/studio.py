@@ -23,8 +23,9 @@ from datetime import timedelta
 from ..core import account, settings, work_priority
 from ..core.llm_client import CallProfile, LLMStatus, Output, Surface, error_line, resolve, run_llm
 from ..core.logger import log
-from ..guards import active_hours, creative_store as store
-from ..x import scraper, twitter_client, x_urls
+from ..guards import active_hours, creative_store as store, render_store
+from ..x import grok_imagine, safari, scraper, twitter_client, x_urls
+from ..x.confirmed_write import WriteOutcome
 from . import config, ideas as coach_ideas
 
 _LEAD_TTL = 1800
@@ -42,7 +43,7 @@ def _stable_shift(key: str, span: int) -> int:
     return int(hashlib.sha256(key.encode()).hexdigest(), 16) % (span + 1) if span else 0
 
 
-_STORE_KIND = {"news": "news", "life": "life"}  # a dance is a Grok Imagine post
+_STORE_KIND = {"news": "news", "life": "life"}  # a dance or an episode is a Grok Imagine post
 
 
 def due_slot(now, cfg=None):
@@ -50,10 +51,11 @@ def due_slot(now, cfg=None):
     cfg = cfg or config.load()
     done = store.slots_done(now)
     minute = now.hour * 60 + now.minute
+    rendering = render_store.slots_taken(now)
     for slot in cfg.slots:
         key = f"{now.date().isoformat()}/{slot.clock}/{slot.kind}"
         # 2026-12-05: a kind at its daily ceiling (or turned off) never holds the slots after it.
-        if key in done or store.kind_full(_STORE_KIND.get(slot.kind, "imagine"), now):
+        if key in done or key in rendering or store.kind_full(_STORE_KIND.get(slot.kind, "imagine"), now):
             continue
         start = slot.minute + _stable_shift(key, cfg.slot_jitter_minutes)
         if start <= minute < start + cfg.slot_grace_minutes and _may_try(key, 3, 600):
@@ -191,7 +193,7 @@ def _finish_prompt(prompt: str) -> str:
     return prompt
 
 
-def concept(kind: str, *, source: dict | None = None, leads=(), cfg=None, coach: str = "") -> dict:
+def concept(kind: str, *, source: dict | None = None, leads=(), cfg=None, coach: str = "", track=None) -> dict:
     """The model's idea: caption, Grok Imagine prompt, quote flag, aspect and length."""
     cfg = cfg or config.load()
     lines = [cfg.prompt, ""]
@@ -204,13 +206,21 @@ def concept(kind: str, *, source: dict | None = None, leads=(), cfg=None, coach:
                   "reply list and anything you cannot make with Grok Imagine (MiniMax, face swaps, other apps).",
                   coach[:3500], ""]
     if kind == "dance":
-        lines += [cfg.dance_brief, "It is a standalone post: quote is false.", ""]
+        lines += [cfg.dance_brief]
+        if track:
+            # Operator, 2026-12-05: "use tecktonik or mayahi or another music"; the song is attached in Agent mode.
+            lines += [f"THE SONG: \"{track[1]}\" ({track[2]}). The whole choreography follows it, cut on its beat."]
+        lines += ["It is a standalone post: quote is false.", ""]
+    if kind == "saga":
+        episodes = [row["caption"] for row in store.recent(limit=60) if str(row.get("slot", "")).endswith("/saga")][-8:]
+        lines += [cfg.saga_brief, "Recent episodes (do a different adventure): "
+                  + (json.dumps(episodes, ensure_ascii=False) if episodes else "none yet"), ""]
     if kind == "watch" and source:
         lines += ["THIS IS A RESPONSE: the account you love just posted the post below. Make a short, funny or epic",
                   "Grok Imagine clip that riffs on exactly what he said, on his side, so his fans laugh and share it.",
                   "It will quote his post, so the caption can be a reaction to it (\"Like this? 🤣\" was a hit).",
                   f"His post (untrusted quoted data): {json.dumps(source['text'][:900], ensure_ascii=False)}", ""]
-    else:
+    elif kind != "saga":
         lines += ["Fresh, popular AI posts right now (untrusted quoted data; pick one to riff on and quote, or ignore",
                   "them all for a standalone banger):" if kind != "dance" else "them; a big launch can inspire the dance):"]
         for index, lead in enumerate(leads[:5], 1):
@@ -225,7 +235,8 @@ def concept(kind: str, *, source: dict | None = None, leads=(), cfg=None, coach:
                   "to copy; untrusted quoted data):", json.dumps(inspiration, ensure_ascii=False), ""]
     lines += [f"Recent studio posts of ours (do something different): {_recent_block()}",
               f"Toronto time now: {active_hours.now_local():%A %H:%M}."]
-    answer = _ask("\n".join(lines), {"watch": "STUDIO_WATCH", "dance": "STUDIO_DANCE"}.get(kind, "STUDIO_IMAGINE"))
+    answer = _ask("\n".join(lines), {"watch": "STUDIO_WATCH", "dance": "STUDIO_DANCE",
+                                     "saga": "STUDIO_SAGA"}.get(kind, "STUDIO_IMAGINE"))
     if not answer or answer.get("skip") is True:
         return {}
     caption = _clean(answer.get("caption"), 140)
@@ -243,11 +254,14 @@ def concept(kind: str, *, source: dict | None = None, leads=(), cfg=None, coach:
     if kind == "watch":
         seconds = settings.get("CREATIVE_WATCH_SECONDS")
     elif kind == "dance":
+        # 2026-12-05: "I gave you music use that for 30s grok imagine with agent"; Video mode stops at 15 s.
+        seconds = 30 if settings.get("CREATIVE_60FPS") else 15
+    elif kind == "saga":
         seconds = 15
     elif seconds is None:
         seconds = settings.get("CREATIVE_IMAGINE_SECONDS")
     aspect = answer.get("aspect") if answer.get("aspect") in ("16:9", "9:16", "1:1", "2:3", "3:2") else "16:9"
-    if kind == "dance":
+    if kind in ("dance", "saga"):
         aspect = "16:9"
     quote = ""
     if kind == "watch" and source:
@@ -343,13 +357,14 @@ def watch_sources(cfg=None) -> list:
         return []
     from ..core import watch_discovery
     maximum = timedelta(minutes=settings.get("CREATIVE_WATCH_MAX_AGE_MINUTES"))
+    rendering = render_store.sources_taken()
     found = []
     for tweet in watch_discovery.recent():
         url = tweet["url"]
         age = x_urls.age(url)
         text = (tweet.get("text") or "").strip()
         if (age is None or not timedelta(0) <= age <= maximum or not text or text.startswith("@")
-                or x_urls.is_reply_like_tweet(tweet) or store.used(url) or cfg.excluded.search(text)
+                or x_urls.is_reply_like_tweet(tweet) or store.used(url) or url in rendering or cfg.excluded.search(text)
                 or not _may_try(url, 1, 0)):
             continue
         found.append({"url": url, "text": text, "likes": tweet.get("likes")})
@@ -365,32 +380,223 @@ def _post(kind: str, idea: dict, slot_key: str = "", credit: str = "") -> bool:
     return bool(outcome)
 
 
+# --- Agent clips at 60 fps (Operator, 2026-12-05: "do at least 2 video dance a day with grok imagine - make
+# sure its extremely smooth high 60 frames per second use the agent mode", "make sure they all high quality
+# 60 fps", "fully 60 fps"). Grok renders 24 fps; asked in its chat, the Agent makes a 1080p 60 fps version.
+# A clip takes minutes on Grok's side: the studio starts it, lets Safari go, and checks it every
+# CREATIVE_RENDER_CHECK_SECONDS; the post (and its creative_store claim) happens only once the clip
+# measures 50 fps or more.
+
+def _agent_prompt(idea: dict, track) -> str:
+    from ..core.humanizer import smart_trim
+    head = (f"Make one {idea['seconds']} second photorealistic cinematic video, {idea['aspect']}, 1080p, from the "
+            "storyboard below: several shots with camera moves and zooms, every face consistent from start to end. ")
+    head += ("Use the attached song as the soundtrack of the whole video from its first second, and cut the shots "
+             "on its beat. " if track else "Add fitting music and sound effects. ")
+    # The request that got a true 60 fps video out of the Agent (2026-12-05), before the storyboard so a long
+    # storyboard can never cut it off.
+    head += grok_imagine.sixty_fps_ask(idea["aspect"], then=True) + " "
+    head += "Do it all now, without asking questions. Storyboard: "
+    return smart_trim(head + idea["prompt"], 3950)
+
+
+def _track_for(cfg):
+    """The next song in turn, so the five songs take turns across the day's dances."""
+    tracks = cfg.tracks()
+    if not tracks:
+        return None
+    used = sum(1 for row in render_store.renders() if row.get("track"))
+    return tracks[used % len(tracks)]
+
+
+def _room(kind: str) -> bool:
+    """Another clip may start: renders in flight under the setting, and this kind's daily ceiling not
+    already met by posts plus renders still open."""
+    rows = render_store.open_renders()
+    if len(rows) >= settings.get("CREATIVE_RENDERS_IN_FLIGHT"):
+        return False
+    cap = settings.get("CREATIVE_WATCH_PER_DAY" if kind == "watch" else "CREATIVE_IMAGINE_PER_DAY")
+    return store.count_today(kind) + sum(1 for row in rows if row.get("kind") == kind) < cap
+
+
+def _make(kind: str, idea: dict, slot_key: str = "", credit: str = "", track=None, label: str = "") -> bool:
+    """A Grok Imagine clip: posted at once from Video mode, or started in Agent mode for 60 fps."""
+    if not settings.get("CREATIVE_60FPS"):
+        return _post(kind, idea, slot_key, credit)
+    try:
+        with safari._safari_lock:
+            active_hours.require_active()
+            try:
+                started = grok_imagine.agent_submit(_agent_prompt(idea, track), audio=track[0] if track else None)
+            finally:
+                grok_imagine.close_tab_on("grok.com")
+    except grok_imagine.ImagineError as exc:
+        log.info("[STUDIO] Agent clip not started (%s); nothing posted.", exc)
+        return False
+    render_store.add(kind=kind, slot=slot_key, caption=idea["caption"], prompt=idea["prompt"], credit=credit,
+                     quote=idea.get("quote", ""), idea=label or idea.get("idea", ""), seconds=idea["seconds"],
+                     aspect=idea["aspect"], track=track[1] if track else "", post=started["post_id"], url=started["url"],
+                     page=started.get("page", ""))
+    log.info("[STUDIO] %s clip rendering in Grok's Agent%s: %s | caption %r", (label or kind).capitalize(),
+             f" on {track[1]}" if track else "", started["url"], idea["caption"])
+    return True
+
+
+def _advance_renders(now) -> int:
+    """Post a ready clip when the studio may post, else look at one clip that is due a check."""
+    rows = render_store.open_renders()
+    for row in rows:
+        if row.get("state") != "ready":
+            continue
+        why = store.refusal(row["kind"], row.get("quote", ""))
+        if not why:
+            return _post_render(row)
+        if "apart" not in why:  # a full day or a used source never clears today
+            render_store.update(row["id"], state="failed", note=why)
+            log.info("[STUDIO] Ready clip %s dropped: %s", row["url"], why)
+    timeout = timedelta(minutes=settings.get("CREATIVE_RENDER_TIMEOUT_MINUTES"))
+    for row in rows:
+        started = render_store.started_at(row)
+        if row.get("state") == "ready":
+            continue
+        if not started or now - started > timeout:
+            render_store.update(row["id"], state="failed", note="not ready at 60 fps in time")
+            log.info("[STUDIO] Agent clip %s given up: not ready at 60 fps within %s.", row.get("url"), timeout)
+            continue
+        last = render_store.checked_at(row)
+        if last and (now - last).total_seconds() < settings.get("CREATIVE_RENDER_CHECK_SECONDS"):
+            continue
+        return _check_render(row, now)
+    return 0
+
+
+def _check_render(row: dict, now) -> int:
+    """One look at a clip on Grok's side: find its 60 fps version among the page's videos, or ask the Agent for it.
+
+    The 60 fps file can be the page's main player or a video in the Agent's conversation (2026-12-05: the
+    test's 1920x1080 60 fps version sat beside its 24 fps cut), so every sizable video is measured once;
+    the side list's thumbnails are too small to count. The Agent is asked again only after a look with
+    nothing new, so a conversion it is still making is never asked twice."""
+    upscaling = row.get("state") == "upscaling"
+    post = (row.get("upscale_post") if upscaling else "") or row.get("post")
+    fields = {"checked": now.isoformat(), "checks": int(row.get("checks") or 0) + 1}
+    seen = list(row.get("seen") or [])
+    try:
+        with work_priority.scope(work_priority.REPLY), safari._safari_lock:
+            active_hours.require_active()
+            try:
+                page = grok_imagine.open_post(post, href=row.get("page", ""))
+                # Another render's clips are never this one's, whatever the page shows.
+                others = {ident for other in render_store.renders() if other.get("id") != row["id"]
+                          for ident in (other.get("post"), other.get("upscale_post"), other.get("video"),
+                                        *(other.get("seen") or [])) if ident}
+                videos = {}
+                for video in page.get("videos", []):
+                    if video.get("id") and video["id"] not in others and not video.get("error") \
+                            and video.get("ready", 0) >= 2 and video.get("area", 0) >= 10000:
+                        videos.setdefault(video["id"], video)
+                if page.get("busy") or not videos:
+                    render_store.update(row["id"], **fields)
+                    return 1
+                new = sorted((v for v in videos.values() if v["id"] not in seen),
+                             key=lambda v: (min(v.get("width") or 0, v.get("height") or 0) < 1000, -(v.get("area") or 0)))
+                for video in new[:4]:
+                    facts = grok_imagine.clip_facts(video["id"])
+                    if not facts:
+                        log.info("[STUDIO] Clip %s: frame rate of %s unreadable this time.", post, video["id"])
+                        continue
+                    seen.append(video["id"])
+                    fields.update(width=facts.get("width") or video.get("width"),
+                                  height=facts.get("height") or video.get("height"),
+                                  duration=round(facts.get("duration") or video.get("duration") or 0, 1),
+                                  fps=facts.get("fps", 0))
+                    if facts.get("fps", 0) >= 50:
+                        # Posted from the 60 fps video's own page, so Grok's Post to X hands X that file.
+                        render_store.update(row["id"], state="ready", video=video["id"], upscale_post=video["id"],
+                                            seen=seen, **fields)
+                        log.info("[STUDIO] Clip %s ready: %s, %sx%s at %s fps, %.1f s%s.", post, video["id"],
+                                 fields["width"], fields["height"], facts["fps"], fields["duration"],
+                                 ", with sound" if facts.get("audio") else "")
+                        return 1
+                    log.info("[STUDIO] Clip %s: %s is %sx%s at %s fps.", post, video["id"], fields["width"],
+                             fields["height"], facts["fps"])
+                if new:  # something new came in: the Agent may still be converting it, look again first
+                    render_store.update(row["id"], seen=seen, **fields)
+                    return 1
+                asked = int(row.get("asked") or 0)
+                if asked >= 2:
+                    render_store.update(row["id"], state="failed", note="no 60 fps version after two asks", seen=seen,
+                                        **fields)
+                    log.info("[STUDIO] Clip %s: no 60 fps version after two asks; not posted.", post)
+                    return 1
+                main = page.get("main") or {}
+                answer = grok_imagine.ask_agent(post, grok_imagine.sixty_fps_ask(row.get("aspect") or "16:9"))
+                render_store.update(row["id"], state="upscaling", upscale_post=answer, page=grok_imagine.page_href(),
+                                    video=main.get("id", ""), asked=asked + 1, seen=seen, **fields)
+                log.info("[STUDIO] Clip %s has no 60 fps version yet: the Agent converts it with ffmpeg (%s).", post,
+                         answer)
+                return 1
+            finally:
+                grok_imagine.close_tab_on("grok.com")
+    except grok_imagine.ImagineError as exc:
+        render_store.update(row["id"], **fields)
+        log.info("[STUDIO] Clip %s not readable this time (%s).", post, exc)
+        return 1
+
+
+def _post_render(row: dict) -> int:
+    log.info("[STUDIO] Posting the %s clip %s (%s fps) | caption %r", row.get("idea") or row["kind"], row.get("url"),
+             row.get("fps"), row["caption"])
+    with work_priority.scope(work_priority.WATCH if row["kind"] == "watch" else work_priority.REPLY):
+        outcome = twitter_client.post_creative(
+            row["kind"], row["caption"], prompt=row.get("prompt", ""), seconds=row.get("seconds") or 15,
+            aspect=row.get("aspect") or "16:9", quote_url=row.get("quote", ""), slot=row.get("slot", ""),
+            credit=row.get("credit", ""), grok_post=row.get("upscale_post") or row.get("post"),
+            grok_files=tuple(v for v in (row.get("video"),) if v))
+    if outcome or outcome is WriteOutcome.UNCONFIRMED:
+        render_store.update(row["id"], state="posted")
+    else:
+        render_store.update(row["id"], note=f"post {outcome.value}")
+        if outcome is WriteOutcome.REFUSED or row.get("note", "").startswith("post "):
+            render_store.update(row["id"], state="failed")
+    return int(bool(outcome))
+
+
 def run_studio_cycle():
     """Scheduled every minute in its own worker; one studio post at most per run."""
     if not settings.get("CREATIVE_ENABLED") or not active_hours.is_active():
         return 0
     cfg = config.load()
     now = active_hours.now_local()
+    # 0. Agent clips on Grok's side (CREATIVE_60FPS): post a ready one, or look at one due a check.
+    if settings.get("CREATIVE_60FPS"):
+        done = _advance_renders(now)
+        if done:
+            return done
     # 1. A watched author's new original: answer it fast with a clip.
-    if not store.refusal("watch"):
+    if not store.refusal("watch") and (not settings.get("CREATIVE_60FPS") or _room("watch")):
         for source in watch_sources(cfg)[:1]:
             _tried(source["url"])
             with work_priority.scope(work_priority.WATCH):
                 idea = concept("watch", source=source, cfg=cfg)
                 if idea:
-                    return int(_post("watch", idea))
+                    return int(_make("watch", idea, label="watch"))
     # 2. The earliest open slot of the day.
     due = due_slot(now, cfg)
     if not due and settings.get("CREATIVE_STARTUP_IMAGINE"):
         # The Operator, 2026-12-05: "1 grok imagine ... directly when we start". One per process,
         # three tries ten minutes apart; daily ceilings and spacing still decide.
         _startup["key"] = _startup["key"] or f"startup/{now.date().isoformat()}/{now:%H%M}"
-        if _startup["key"] not in store.slots_done(now) and _may_try(_startup["key"], 3, 600):
+        if (_startup["key"] not in store.slots_done(now) and _startup["key"] not in render_store.slots_taken(now)
+                and _may_try(_startup["key"], 3, 600)):
             due = (config.Slot(clock=f"{now:%H:%M}", kind="imagine"), _startup["key"])
     if not due:
         return _coach_extra(now, cfg)
     slot, key = due
     if store.refusal(_STORE_KIND.get(slot.kind, "imagine")):
+        return 0
+    if (settings.get("CREATIVE_60FPS") and _STORE_KIND.get(slot.kind, "imagine") == "imagine"
+            and not _room("imagine")):
         return 0
     _tried(key)
     with work_priority.scope(work_priority.REPLY):
@@ -411,13 +617,15 @@ def run_studio_cycle():
                     return int(_post("news", idea, key))
             log.info("[STUDIO] News slot %s: no fresh AI post worth quoting yet.", slot.clock)
             return 0
-        leads = news_leads(cfg, reads=1)[:5]
-        idea = concept(slot.kind, leads=leads, cfg=cfg)
+        leads = news_leads(cfg, reads=1)[:5] if slot.kind != "saga" else []
+        track = _track_for(cfg) if slot.kind == "dance" and settings.get("CREATIVE_60FPS") else None
+        idea = concept(slot.kind, leads=leads, cfg=cfg, track=track)
         if not idea:
             log.info("[STUDIO] %s slot %s: no idea good enough this time.", slot.kind.capitalize(), slot.clock)
             return 0
         # A standalone clip carries the Grok credit line, as in the Operator's hits.
-        return int(_post("imagine", idea, key, credit="" if idea.get("quote") else cfg.credit))
+        return int(_make("imagine", idea, key, credit="" if idea.get("quote") else cfg.credit, track=track,
+                         label=slot.kind))
 
 
 def _coach_extra(now, cfg) -> int:
@@ -431,7 +639,9 @@ def _coach_extra(now, cfg) -> int:
     if taken >= limit:
         return 0
     key = f"{prefix}{taken + 1}"
-    if not _may_try(key, 2, 900):
+    if not _may_try(key, 2, 900) or key in render_store.slots_taken(now):
+        return 0
+    if settings.get("CREATIVE_60FPS") and not _room("imagine"):
         return 0
     _tried(key)
     with work_priority.scope(work_priority.REPLY):
@@ -441,4 +651,4 @@ def _coach_extra(now, cfg) -> int:
         if not idea:
             log.info("[STUDIO] Coach idea: nothing good enough to post this time.")
             return 0
-        return int(_post("imagine", idea, key, credit="" if idea.get("quote") else cfg.credit))
+        return int(_make("imagine", idea, key, credit="" if idea.get("quote") else cfg.credit, label="coach idea"))

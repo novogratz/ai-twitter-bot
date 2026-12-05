@@ -29,3 +29,35 @@ def test_the_post_actions_menu_is_the_fallback(page, monkeypatch):
     with pytest.raises(grok_imagine.ImagineError, match="stop"):
         grok_imagine.share_to_x("1e255618", "thesimaximalist")
     assert page == ["Post to X", "Post actions", "Post to X"]
+
+
+def test_an_agent_clip_is_recognized_by_its_video_file_name(monkeypatch):
+    """2026-12-05: X names an Agent clip's file after its video, not after its post."""
+    monkeypatch.setattr(grok_imagine, "require_active", lambda: None)
+    monkeypatch.setattr(grok_imagine.time, "sleep", lambda s: None)
+    monkeypatch.setattr(grok_imagine, "state", lambda: {"post": "2cbdaa15-7d72-47a3-9b23-65a630f12bd8"})
+    monkeypatch.setattr(grok_imagine, "_click", lambda label: label == "Post to X")
+    monkeypatch.setattr(grok_imagine, "_wait", lambda *a, **k: True)
+    ready = {"dialogs": 1, "editor": True, "files": ["1a06087b.mp4"], "media_ready": True, "uploading": False,
+             "post_enabled": True, "account": "/thesimaximalist"}
+    monkeypatch.setattr(grok_imagine, "composer", lambda: ready)
+    view = grok_imagine.share_to_x("2cbdaa15-7d72-47a3-9b23-65a630f12bd8", "thesimaximalist",
+                                   files=("1a06087b-7a41-497e-8deb-6601bdc03bcf",), timeout=5)
+    assert view is ready
+    with pytest.raises(grok_imagine.ImagineError, match="never held"):
+        grok_imagine.share_to_x("2cbdaa15-7d72-47a3-9b23-65a630f12bd8", "thesimaximalist", timeout=0)
+
+
+def test_a_measured_agent_video_is_never_swapped_for_the_pages_other_cut(monkeypatch):
+    """2026-12-05: only the video measured at 60 fps may reach X, never the 24 fps cut of the same page."""
+    monkeypatch.setattr(grok_imagine, "require_active", lambda: None)
+    monkeypatch.setattr(grok_imagine.time, "sleep", lambda s: None)
+    monkeypatch.setattr(grok_imagine, "state", lambda: {"post": "2cbdaa15-7d72-47a3-9b23-65a630f12bd8"})
+    monkeypatch.setattr(grok_imagine, "_click", lambda label: label == "Post to X")
+    monkeypatch.setattr(grok_imagine, "_wait", lambda *a, **k: True)
+    other_cut = {"dialogs": 1, "editor": True, "files": ["2cbdaa15.mp4"], "media_ready": True, "uploading": False,
+                 "post_enabled": True, "account": "/thesimaximalist"}
+    monkeypatch.setattr(grok_imagine, "composer", lambda: other_cut)
+    with pytest.raises(grok_imagine.ImagineError, match="never held"):
+        grok_imagine.share_to_x("2cbdaa15-7d72-47a3-9b23-65a630f12bd8", "thesimaximalist",
+                                files=("97237565-ec6d-47c8-a034-56e16c4043d7",), timeout=0)
