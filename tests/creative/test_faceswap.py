@@ -242,3 +242,21 @@ def test_a_review_that_cannot_run_keeps_the_remake_for_the_next_check(clock, mon
     monkeypatch.setattr(faceswap.lab_chat, "show", lambda *a: pytest.fail("reported"))
     faceswap._finish(faceswap_store.jobs()[0])
     assert faceswap_store.jobs()[0]["state"] == "rendering"
+
+
+def test_claude_reads_the_sheets_when_codex_is_locked_out(monkeypatch, tmp_path):
+    """2026-12-05: Codex hit its usage limit until December 10; reviews fall back to Claude."""
+    import subprocess
+    seen = {}
+
+    def run(args, **kwargs):
+        seen["args"] = args
+        return subprocess.CompletedProcess(args, 0, 'Sure.\n{"rating": 8, "swap_visible": true, "flattering": true, '
+                                           '"safe": true, "notes": "Clean close-ups.", "suggestion": "Closer faces."}', "")
+    monkeypatch.setattr(subprocess, "run", run)
+    sheet = tmp_path / "sheet-0.png"
+    sheet.write_bytes(b"x")
+    verdict = faceswap._claude_review("Rate it.", [sheet], tmp_path)
+    assert verdict["rating"] == 8 and str(sheet.resolve()) in seen["args"][2] and "Read" in seen["args"]
+    monkeypatch.setattr(subprocess, "run", lambda args, **k: subprocess.CompletedProcess(args, 1, "", "limit"))
+    assert faceswap._claude_review("Rate it.", [sheet], tmp_path) == {}

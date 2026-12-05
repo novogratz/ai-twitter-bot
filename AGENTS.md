@@ -36,7 +36,7 @@ links sent there (X, TikTok, Instagram; "elon", "trump", "jensen" or "dario" pic
 remade before any search, "status" gets a summary, other notes are kept in `faceswap_lab_chat.json`
 for the agent session. Grok Imagine prompts now end "Highest frame rate possible, at least 60 fps".
 Comment pages read before X draws our post above the comment are read again (up to four times):
-every comment on the night's best post had been refused `comment_position` on the first read. `bin/run.sh` loads the video requirements when face swaps are on (the first review died on a missing module); a review that cannot run is retried at the next check.
+every comment on the night's best post had been refused `comment_position` on the first read. `bin/run.sh` loads the video requirements when face swaps are on (the first review died on a missing module); a review that cannot run is retried at the next check. While Codex is locked out (usage limit until December 10) the signed-in Claude Code CLI reads the same frame sheets.
 
 2026-12-05, clips people get at once; fresher Replies to real accounts — The Operator, on the Sam
 Altman "chalkboard" clip: "i never understand anything lol ... we can do up to 4000 characters for the
