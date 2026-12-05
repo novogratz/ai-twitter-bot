@@ -345,8 +345,8 @@ def _video(ident, width, height, seconds, area=200000):
 def _page(*videos, strip=(), busy=False):
     """A clip page as grok_imagine.open_post reads it: the clip large, the latest generations tiny beside it
     (two older ones, T0 and T1, already listed when the clip started)."""
-    side = [_video(i, w, h, s, area=1116) for i, w, h, s in strip]
-    old = [_video(T0, 1920, 1080, 30.0, area=1116), _video(T1, 1920, 1080, 10.0, area=1116)]
+    side = [dict(_video(i, w, h, s, area=1116), ready=1) for i, w, h, s in strip]   # metadata only, as live
+    old = [dict(_video(T0, 1920, 1080, 30.0, area=1116), ready=1), dict(_video(T1, 1920, 1080, 10.0, area=1116), ready=1)]
     return {"busy": busy, "videos": [*videos, *side, *old], "main": max(videos, key=lambda v: v["area"], default={})}
 
 
