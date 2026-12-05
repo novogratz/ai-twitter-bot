@@ -5,7 +5,7 @@ big", "speech or dance close face", "always do Elon Trump Jensen or Dario", "pos
 similar caption as the original one + you add the name", "lets do 5 to 10 face swap a day", "add all
 of this to your repo". I flagged that this reposts other creators' footage, against the December 4
 "no stolen videos" rule; the Operator chose to go ahead, so this narrows that rule for face swaps.
-`FACESWAP_ENABLED` adds `faceswap_job` (every 2 minutes, the studio's worker, `src/creative/faceswap.py`):
+`FACESWAP_ENABLED` adds `faceswap_job` (every 2 minutes, its own worker, `src/creative/faceswap.py`):
 an X Top search of the Account's `faceswap_queries` (20,000+ likes, past week), then
 `src/x/redothat.py` drives redothat.ai in Safari: /remake, the link, Fetch (one or two people found,
 else declined), the next profile of `faceswap_profiles` in turn, the default recipe, "Replace them

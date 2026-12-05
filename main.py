@@ -53,7 +53,8 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
                    "watch": ThreadPoolExecutor(1), "watch_actions": ThreadPoolExecutor(1),
                    "watch_reply": ThreadPoolExecutor(1), "quotes": ThreadPoolExecutor(1),
                    "self_reposts": ThreadPoolExecutor(1), "memes": ThreadPoolExecutor(1),
-                   "drafts": ThreadPoolExecutor(1), "studio": ThreadPoolExecutor(1)},
+                   "drafts": ThreadPoolExecutor(1), "studio": ThreadPoolExecutor(1),
+                   "faceswap": ThreadPoolExecutor(1)},
         job_defaults={"misfire_grace_time": 60, "coalesce": True, "max_instances": 1},
     )
     if settings.get("REPLY_MANUAL_DISCOVERY") and not post_only:
@@ -82,11 +83,12 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
                               trigger=IntervalTrigger(seconds=60), id="studio_job", executor="studio",
                               next_run_time=datetime.now(timezone.utc) + timedelta(seconds=90))
         if settings.get("FACESWAP_ENABLED") and not reply_only:
-            # Operator, 2026-12-05: viral clips remade on redothat.ai with the cast. The studio's
-            # worker, so a face-swap post never runs beside a studio post.
+            # Operator, 2026-12-05: viral clips remade on redothat.ai with the cast. Its own worker:
+            # on the studio's it missed every run while a studio post was being made; the two
+            # kinds still claim their posts and spacing in the same creative_store.
             from src.creative.faceswap import run_faceswap_cycle
             scheduler.add_job(awake_job(health.wrap_job(run_faceswap_cycle, "faceswap", safari_health=False)),
-                              trigger=IntervalTrigger(minutes=2), id="faceswap_job", executor="studio",
+                              trigger=IntervalTrigger(minutes=2), id="faceswap_job", executor="faceswap",
                               next_run_time=datetime.now(timezone.utc) + timedelta(seconds=150))
         if settings.get("TELEGRAM_FACESWAP_TOKEN") and not reply_only:
             # 2026-12-05: the face-swap lab's Telegram group (links, notes, status).
@@ -253,7 +255,7 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
     if not reply_only and settings.get("FACESWAP_ENABLED"):
         from src.creative.faceswap import run_faceswap_cycle
         add(health.wrap_job(run_faceswap_cycle, "faceswap", safari_health=False), 2,
-            "faceswap_job", executor="studio", first_seconds=150)
+            "faceswap_job", executor="faceswap", first_seconds=150)
 
     if not reply_only and settings.get("TELEGRAM_FACESWAP_TOKEN"):
         from src.creative.faceswap import run_lab_chat_cycle
