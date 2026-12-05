@@ -1025,9 +1025,12 @@ def quote_priority_post(tweet_url: str) -> WriteOutcome:
 
 
 def _reply_engagement_ok(url: str) -> bool:
+    from ..core import coach_picks, courtesy
     from ..guards import reply_selection
     minimum = reply_selection.minimum_likes()
-    if not minimum:
+    # The pipeline lifts the floor for a coach pick and a courtesy Reply; the page check agrees (2026-12-05:
+    # a quote of our post by a small account would pass admission, then fail here at the click).
+    if not minimum or coach_picks.picked(url) or courtesy.allowed(url, "reply"):
         return True
     page = _page_posts("read", x_urls.status_id(url))
     likes = page.get("likes")

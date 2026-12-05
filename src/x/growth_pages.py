@@ -47,6 +47,18 @@ _PEOPLE = r"""(() => {
   }).filter(r => r.handle && !seen.has(r.handle) && seen.add(r.handle)));
 })()"""
 
+_QUOTES = r"""(() => {
+  if (!['x.com','www.x.com'].includes(location.hostname) || !/\/status\/\d+\/quotes\/?$/.test(location.pathname)) return '[]';
+  const primary = document.querySelector('[data-testid="primaryColumn"]') || document;
+  return JSON.stringify([...primary.querySelectorAll('article[data-testid="tweet"]')].map(a => {
+    const link = [...a.querySelectorAll('a[href*="/status/"]')].find(l => l.querySelector('time')
+      && l.closest('article') === a && !l.closest('[data-testid="quoteTweet"], div[role="link"]'));
+    const own = [...a.querySelectorAll('[data-testid="tweetText"]')].find(t => !t.closest('div[role="link"]'));
+    return {url: link ? link.href.split('?')[0] : '', text: (own?.innerText || '').slice(0, 1200),
+            liked: !!a.querySelector('[data-testid="unlike"]')};
+  }).filter(p => p.url));
+})()"""
+
 _SCROLL = r"""(() => { const p = document.scrollingElement || document.documentElement;
   const before = p.scrollTop; p.scrollTop = before + Math.floor((window.innerHeight || 800) * 0.85);
   return p.scrollTop > before ? 'SCROLLED' : 'STALLED'; })()"""
@@ -124,3 +136,30 @@ def engagers(status_url: str, which: str = "likes", *, views: int = 3) -> list:
     log.info("[GROWTH] %s of %s: %d accounts read (%d verified).", which, url, len(found),
              sum(1 for r in found.values() if r.get("verified")))
     return list(found.values())
+
+
+def quotes(status_url: str, *, views: int = 2) -> list:
+    """Posts quoting one of our own posts: [{url, text, liked}], the quoting post's own text only
+    (Operator, 2026-12-05: "reply to people quote retweeting my bangers and like it")."""
+    url = x_urls.canonical_status_url(status_url)
+    if not url:
+        return []
+    found = {}
+    with safari._safari_lock:
+        active_hours.require_active()
+        try:
+            if not safari.open_url(f"{url}/quotes"):
+                return []
+            time.sleep(4)
+            for _ in range(views):
+                for row in _json(_QUOTES, []):
+                    if isinstance(row, dict) and row.get("url"):
+                        found.setdefault(x_urls.canonical_status_url(row["url"]), row)
+                if safari._run_js(_SCROLL, 8, log_prefix="[GROWTH]") != "SCROLLED":
+                    break
+                time.sleep(2)
+        finally:
+            safari.close_front_tab()
+    rows = [dict(row, url=u) for u, row in found.items() if u and x_urls.status_id(u) != x_urls.status_id(url)]
+    log.info("[QUOTES] %d quote(s) of %s read.", len(rows), url)
+    return rows

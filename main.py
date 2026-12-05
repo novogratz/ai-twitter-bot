@@ -108,6 +108,12 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
             scheduler.add_job(awake_job(health.wrap_job(run_growth_cycle, "growth", safari_health=False)),
                               trigger=IntervalTrigger(minutes=settings.get("GROWTH_MINUTES")), id="growth_job",
                               executor="growth", next_run_time=datetime.now(timezone.utc) + timedelta(seconds=240))
+        if settings.get("QUOTE_THANKS_ENABLED") and not post_only:
+            # Operator, 2026-12-05: "please reply to people quote retweeting my bangers and like it bro".
+            from src.replies.growth import run_quotes_cycle
+            scheduler.add_job(awake_job(health.wrap_job(run_quotes_cycle, "quotes", safari_health=False)),
+                              trigger=IntervalTrigger(minutes=5), id="quotes_job",
+                              executor="growth", next_run_time=datetime.now(timezone.utc) + timedelta(seconds=120))
         if settings.get("POST_CLEANUP_ENABLED") and not reply_only:
             # Operator, 2026-12-05: a new post under 1,000 views at 8 hours is deleted.
             from src.account.post_cleanup import run_post_cleanup_cycle
@@ -287,6 +293,11 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
         from src.replies.growth import run_growth_cycle
         add(health.wrap_job(run_growth_cycle, "growth", safari_health=False), settings.get("GROWTH_MINUTES"),
             "growth_job", executor="growth", first_seconds=240)
+
+    if not post_only and settings.get("QUOTE_THANKS_ENABLED"):
+        from src.replies.growth import run_quotes_cycle
+        add(health.wrap_job(run_quotes_cycle, "quotes", safari_health=False), 5, "quotes_job",
+            executor="growth", first_seconds=120)
 
     if not reply_only and settings.get("POST_CLEANUP_ENABLED"):
         from src.account.post_cleanup import run_post_cleanup_cycle

@@ -111,6 +111,12 @@ draft while the log showed only a harmless warning ("--disallowed-tools ... name
 answer now waits for the next Reply slot at the watched-author priority (`reply_pipeline.reply_slot`),
 each pass reads 60 mentions and answers up to `THANKS_PER_CYCLE` (10 locally), and CLI failures are logged
 by their error line (`llm_client.error_line`). `following_count.json` was resynced to the profile's 571.
+Then: "please reply to people quote retweeting my bangers and like it bro". `quotes_job` (every 5 minutes,
+`QUOTE_THANKS_ENABLED`, `run_quotes_cycle` in `src/replies/growth.py`) reads the quotes list of our posts of
+the last 36 hours (most viewed first, two lists a turn, each every `QUOTE_SCAN_MINUTES`) and likes and
+answers each quote once, the draft told the post quotes our own (`Candidate.note`). A courtesy Reply also
+lifts the parent-like floor, at admission and at the click (coach picks too, at the click). The growth
+job's pinned-post Reply had no ReplyCall and raised in the pipeline; both jobs now declare one.
 
 2026-12-05, clips people get at once; fresher Replies to real accounts — The Operator, on the Sam
 Altman "chalkboard" clip: "i never understand anything lol ... we can do up to 4000 characters for the

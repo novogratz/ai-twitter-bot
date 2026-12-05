@@ -23,7 +23,15 @@ from ..guards.reply_admission import is_blocked_account
 from . import reply_pipeline
 from ..x import growth_pages, twitter_client, x_urls
 
-JOB = reply_pipeline.Job("growth", "GROWTH", reply_call=None)
+def _reply_call(_author: str):
+    # Broad mode drafts with its own style cards; a job still declares its ReplyCall (2026-12-05: with
+    # None the pipeline raised "a job without a ReplyCall needs candidates that carry their reply").
+    from .curated import CALL
+    return CALL
+
+
+JOB = reply_pipeline.Job("growth", "GROWTH", reply_call=_reply_call)
+QUOTES_JOB = reply_pipeline.Job("quotes", "QUOTES", reply_call=_reply_call)
 STEPS = ("follow", "pinned_like", "pinned_reply", "other_like")
 DAY_START, DAY_END = 7.0, 21.5  # the even spread of the day's picks, Toronto hours
 _state = {"scan_at": -1e9}
@@ -61,7 +69,9 @@ def _reply(handle: str, url: str) -> None:
         log.info("[GROWTH] @%s pinned post unreadable: %s", handle, url)
         return
     candidate = reply_pipeline.Candidate(url, page["text"], f"GROWTH/{handle}", likes=page.get("likes"),
-                                         views=page.get("views"))
+                                         views=page.get("views"),
+                                         note=(f"this is @{handle}'s pinned post and we just followed them. React to "
+                                               "it like a warm new fan: short and casual, about what the post says."))
     cycle = reply_pipeline.Cycle()
     shipped = reply_pipeline.run(JOB, [candidate], cycle, max_generations=1)
     growth_store.mark(handle, "pinned_reply", "shipped" if shipped else
@@ -218,3 +228,87 @@ def run_growth_cycle() -> int:
         growth_store.consider(handle, "neither verified nor big")
         return 0
     return int(_start(handle, why, page, source))
+
+
+# --- quotes of our posts -------------------------------------------------------------
+
+def _quote_posts(now) -> list:
+    """Our posts whose quotes are due a read: the most viewed first (the half-hourly report's counts),
+    then the newest, each read at most every QUOTE_SCAN_MINUTES."""
+    from ..x import reply_metrics
+    views = {x_urls.canonical_status_url(r.get("url") or ""): r.get("views") or 0 for r in reply_metrics.last_own_posts(6 * 3600)}
+    due = []
+    for url in _our_recent_posts(now):
+        read = growth_store.list_read_at("q" + x_urls.status_id(url))
+        if read is None or now - read.astimezone(now.tzinfo) >= timedelta(minutes=settings.get("QUOTE_SCAN_MINUTES")):
+            due.append(url)
+    return sorted(due, key=lambda u: (-(views.get(u) or 0), -int(x_urls.status_id(u))))
+
+
+def _thank_quote(url: str, row: dict) -> int:
+    """Like the quote, then answer it once through the Reply pipeline; 1 when a step shipped."""
+    handle = x_urls.author(url)
+    done = row.get("done", {})
+    courtesy.allow(url)
+    worked = 0
+    if "like" not in done:
+        outcome = twitter_client.like_courtesy_post(url)
+        growth_store.mark_quote(url, "like", getattr(outcome, "value", str(outcome)))
+        worked |= bool(outcome)
+        log.info("[QUOTES] @%s quote like: %s %s", handle, getattr(outcome, "value", outcome), url)
+    if "reply" not in done:
+        with work_priority.scope(work_priority.REPLY):
+            page = twitter_client.read_reply_source(url)
+        if not page or not page.get("text"):
+            growth_store.mark_quote(url, "reply", "unreadable")
+            log.info("[QUOTES] @%s quote unreadable: %s", handle, url)
+            return worked
+        ours = (row.get("of_text") or "").strip()
+        candidate = reply_pipeline.Candidate(
+            url, page["text"], f"QUOTES/{handle}", likes=page.get("likes"), views=page.get("views"),
+            note=("this post QUOTES OUR OWN post" + (f" ({ours[:160]!r})" if ours else "") + ": they shared our "
+                  "clip with their own comment. Answer their comment like a friend thanking them: short, warm, "
+                  "playful; never describe our clip as someone else's work."))
+        cycle = reply_pipeline.Cycle()
+        shipped = reply_pipeline.run(QUOTES_JOB, [candidate], cycle, max_generations=1)
+        growth_store.mark_quote(url, "reply", "shipped" if shipped else
+                                ("not sent: " + ", ".join(cycle.refusals)) if cycle.refusals else "declined")
+        log.info("[QUOTES] @%s quote Reply %s%s: %s", handle, "sent" if shipped else "not sent",
+                 f" ({dict(cycle.refusals)})" if cycle.refusals else "", url)
+        worked |= bool(shipped)
+    return int(worked)
+
+
+def run_quotes_cycle() -> int:
+    """Operator, 2026-12-05: "please reply to people quote retweeting my bangers and like it bro".
+
+    Each quote of one of our posts (last 36 hours) is liked and answered once. Pending quotes first, then
+    up to two quotes lists read a turn; a turn handles up to QUOTE_THANKS_PER_CYCLE quotes."""
+    if not settings.get("QUOTE_THANKS_ENABLED") or not active_hours.is_active():
+        return 0
+    now = active_hours.now_local()
+    limit = settings.get("QUOTE_THANKS_PER_CYCLE")
+    handled = worked = 0
+    for url, row in growth_store.quotes_pending(now):
+        if handled >= limit:
+            return worked
+        handled += 1
+        worked += _thank_quote(url, row)
+    own = account.own_handles()
+    for post in _quote_posts(now)[:2]:
+        growth_store.mark_list_read("q" + x_urls.status_id(post))
+        texts = {x_urls.canonical_status_url(r.get("url") or ""): r.get("caption", "") for r in creative_store.recent("", 200)}
+        for quote in growth_pages.quotes(post):
+            url = x_urls.canonical_status_url(quote.get("url") or "")
+            handle = x_urls.author(url) if url else ""
+            age = x_urls.age(url) if url else None
+            if (not handle or handle in own or is_blocked_account(handle) or url in growth_store.quotes()
+                    or age is None or age > timedelta(hours=48)):
+                continue
+            growth_store.add_quote(url, post, quote.get("text", ""))
+            growth_store.note_quote(url, of_text=texts.get(post, ""))
+            log.info("[QUOTES] New quote of %s by @%s: %s %r", post, handle, url, (quote.get("text") or "")[:80])
+            if handled < limit:
+                handled += 1
+                worked += _thank_quote(url, growth_store.quotes().get(url, {}))
+    return worked

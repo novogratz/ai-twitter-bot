@@ -22,6 +22,8 @@
   pinned post liked and answered once, and one other recent post liked.
 - **Comments on our posts**: each first-level comment gets one answer (a reply to our answer gets a
   heart); answers wait for the next Reply slot ahead of ordinary Replies, up to 10 a pass.
+- **Quotes of our posts** (`QUOTE_THANKS_ENABLED`): each quote of one of our posts of the last 36 hours is
+  liked and answered once.
 - **Everyday stories**: three short funny posts a day in the persona's voice (`CREATIVE_LIFE_PER_DAY`),
   typed in X's composer; six news takes a day locally.
 - New studio and face-swap posts with fewer than 1,000 views after 16 hours are deleted
