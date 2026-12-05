@@ -241,11 +241,14 @@ def share_to_x(post_id: str, handle: str, *, timeout: int = 180) -> dict:
     require_active()
     if state().get("post") != post_id:
         raise ImagineError("the clip's post page is not in front")
-    if not _click("Post actions"):
-        raise ImagineError("Post actions menu missing")
-    time.sleep(1.2)
+    # 2026-12-05: grok.com moved "Post to X" out of the "Post actions" menu onto the post itself
+    # (three clips that morning failed "Post actions menu missing"); the menu is the fallback.
     if not _click("Post to X"):
-        raise ImagineError("Post to X button missing")
+        if not _click("Post actions"):
+            raise ImagineError("Post to X button and Post actions menu missing")
+        time.sleep(1.2)
+        if not _click("Post to X"):
+            raise ImagineError("Post to X button missing")
     _wait(lambda: front_url().startswith(("https://x.com/compose/", "https://twitter.com/compose/")), 25, "X composer tab")
     marker = post_id[:8] + ".mp4"
     deadline = time.monotonic() + timeout
