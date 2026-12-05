@@ -146,3 +146,25 @@ def test_the_profile_is_picked_by_its_label_line_and_a_miss_is_logged(monkeypatc
     assert 'name=\\"fiche\\"' not in sent[0] and 'name="fiche"' in sent[0] and '"Elon true"' in sent[0]
     monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: ["Trump", "Dario"])
     assert not redothat._pick_profile("Elon true")
+
+
+def test_two_faces_turn_off_face_finding_before_the_profile(monkeypatch):
+    """Live, 2026-12-05: with two people found, Continue stays disabled until face finding is off."""
+    from src.x import redothat
+    clicks, steps = [], iter(["1", "1", "2", "2", "3", "3", "3", "3"])
+    monkeypatch.setattr(redothat.safari, "open_url", lambda url: True)
+    monkeypatch.setattr(redothat, "require_active", lambda: None)
+    monkeypatch.setattr(redothat.time, "sleep", lambda s: None)
+    monkeypatch.setattr(redothat, "_click", lambda label, tags="button": clicks.append(label) or True)
+    monkeypatch.setattr(redothat, "_pick_profile", lambda p: clicks.append("pick " + p) or True)
+
+    def step():
+        s = next(steps, "3")
+        return {"step": s, "faces": 2 if s == "1" else None, "start": s == "3", "checking": False,
+                "far": 0, "seconds": 28.3, "path": "/generation?id=15cbae96-a197-4d3f-8451-5aa3cc00f2d9"
+                if clicks and clicks[-1] == "Start" else "/remake"}
+    monkeypatch.setattr(redothat, "_step", step)
+    monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: "ok")
+    started = redothat.submit(CLIP, "Trump")
+    assert started["id"] == "15cbae96-a197-4d3f-8451-5aa3cc00f2d9"
+    assert clicks.index("Turn off face finding") < clicks.index("pick Trump") < clicks.index("Start")

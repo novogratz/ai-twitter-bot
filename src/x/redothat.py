@@ -112,12 +112,17 @@ def submit(link: str, profile: str) -> dict:
                  " return 'ok'; })()" % json.dumps(link))
     if filled != "ok" or not _click("Fetch"):
         raise RedothatError("video link field or Fetch button missing")
-    faces = _wait(lambda: _step().get("faces") is not None and _step(), 90, "face count")["faces"]
+    faces = _wait(lambda: (s := _step()).get("faces") is not None and s, 90, "face count")["faces"]
     if not 1 <= faces <= 2:
         raise RedothatError(f"{faces} faces found; one or two clearly visible people needed")
     if not _click("Continue"):
         raise RedothatError("step 1 Continue missing")
     _wait(lambda: _step().get("step") == "2", 15, "profile step")
+    time.sleep(1)
+    # With two people found, step 2 first asks to "Turn off face finding" ("This version takes the
+    # main person"); the profile list appears only after it (verified live, 2026-12-05).
+    if _click("Turn off face finding"):
+        time.sleep(2)
     if not _pick_profile(profile):
         raise RedothatError(f"profile {profile!r} not found")
     time.sleep(1)
