@@ -13,7 +13,8 @@ episode for "unexplained 'WoW Forever' jargon", the Operator's own series named 
 Face swaps: from 13:00 to 18:30 only three remakes started; most clips were declined on redothat after a
 two-to-three-minute Fetch (0 or 4-6 faces, or 60 s long). The X search now reads each card's video length
 badge (`scraper.video_seconds`), and a clip it shows longer than `FACESWAP_MAX_SECONDS` never reaches
-redothat; an unknown length still goes to redothat's own check.
+redothat; an unknown length still goes to redothat's own check. Each comment page is read at Reply priority: at routine
+priority the first pass answered three comments in thirteen minutes on a post with 197 replies.
 
 2026-12-05, 18:00, dances, majestic fantasy and epic gags; more face swaps; redothat tabs closed — The
 Operator, on a pancake-flip clip: "wtf are those stupid post trump and elon cooking ... I said make music

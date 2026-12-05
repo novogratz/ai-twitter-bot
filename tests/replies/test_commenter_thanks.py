@@ -245,3 +245,15 @@ def test_the_replies_reader_stops_at_discover_more():
     from src.x import growth_pages
     assert "Discover more" in growth_pages._COMMENTS and "DOCUMENT_POSITION_FOLLOWING" in growth_pages._COMMENTS
 
+
+
+def test_a_comment_page_is_read_at_reply_priority(thanking, monkeypatch):
+    """2026-12-05: at routine priority each comment page waited behind the feed reads."""
+    from src.core import work_priority
+    seen = []
+    pages = {COMMENT: {"url": COMMENT, "text": "OMG cool!", "parent_text": "post"}}
+    _cycle(monkeypatch, pages)
+    monkeypatch.setattr(commenter_thanks.twitter_client, "read_comment",
+                        lambda url: seen.append(work_priority.current_priority()) or pages[url])
+    commenter_thanks.run_thanks_cycle()
+    assert seen == [work_priority.REPLY]

@@ -11,7 +11,7 @@ that we have not answered in that thread, so nobody gets a second turn.
 import time
 from datetime import timedelta
 
-from ..core import account, engagement_log, settings
+from ..core import account, engagement_log, settings, work_priority
 from ..core.llm_client import Surface
 from ..core.logger import log
 from ..core.state_errors import StateUnreadable
@@ -182,7 +182,10 @@ def run_thanks_cycle():
             continue
         reads += 1
         _reads[url] = (tries + 1, time.monotonic())
-        page = twitter_client.read_comment(url)
+        # 2026-12-05: at routine priority each comment page waited behind the feed reads (three answers in
+        # thirteen minutes on a post with 197 replies); a comment on our post is read as a Reply is.
+        with work_priority.scope(work_priority.REPLY):
+            page = twitter_client.read_comment(url)
         if page.get("follow_up"):
             _done[url] = time.monotonic()
             if may_heart:
