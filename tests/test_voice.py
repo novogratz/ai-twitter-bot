@@ -122,13 +122,14 @@ def test_voice_varies_reply_length_and_tone_without_banning_useful_questions():
         text = " ".join(path.read_text().lower().split())
         assert "usually one to six words" not in text and "24 words and 140 characters" not in text
         assert "real variety" in text and "style card" in text
-        assert "three sentences, 50 words and 260 characters" in text and "12 words and 90 characters" in text
+        assert "two short sentences, 30 words and 160 characters" in text and "12 words and 90 characters" in text
+        assert "too robotic" in text and "never sound like an analyst" in text
         assert "facts or agree can be the whole reply" in text
         assert "a short, concrete question is welcome" in text
         assert "the blue heart and the thumbs up were overused" in text
         assert "never plug redothat.ai, @kaiaventa" in text
         assert not re.search(r"\b(?:278|40) characters\b", text)
-    assert curated.BROAD_CALL.max_chars == 260
+    assert curated.BROAD_CALL.max_chars == 160
     assert "{style_card}" in curated.BROAD_CALL.template and "{char_limit} characters" in curated.BROAD_CALL.template
     assert "12 words and 90 characters" in curated_reposts.FAST_CALL.template
     assert "one short sentence, 24 words and 140 characters" in reply_generator._delivery()

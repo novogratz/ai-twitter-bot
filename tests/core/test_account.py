@@ -104,7 +104,7 @@ def test_the_account_keeps_its_schedule_and_sources_after_the_rename():
                              "REPLY_MANUAL_ORDINARY": False, "REPLY_MANUAL_DISCOVERY": False,
                              "REPLY_CURATED_MODE": True, "REPLY_BROAD_DISCOVERY": True,
                              "REPLY_FOR_YOU_FIRST": False, "REPLY_MIN_FOLLOWERS": 5000,
-                             "REPLY_SHORT_MAX_CHARS": 260, "REPLY_REQUIRE_PARENT_LIKE": True, "REPLY_PARENT_LIKE_SHARE": 0.8,
+                             "REPLY_SHORT_MAX_CHARS": 160, "REPLY_REQUIRE_PARENT_LIKE": True, "REPLY_PARENT_LIKE_SHARE": 0.8,
                              "CURATED_WATCH_REPLIES_PER_DAY": 20, "CURATED_WATCH_REPOSTS_PER_DAY": 60,
                              "CURATED_WATCH_REPLY_MIN_SECONDS": 8, "CURATED_WATCH_REPOST_MIN_SECONDS": 60,
                              "REPLY_REVIEW_ONLY": False, "REPLY_REVIEW_DAILY_LIMIT": 80,

@@ -172,8 +172,13 @@ def generate(prompt: str, *, seconds: int = 10, aspect: str = "16:9", timeout: i
     while time.monotonic() < deadline:
         require_active()
         current = state()
-        if current.get("post") and current["post"] != post_id:
-            raise ImagineError("the Imagine tab moved to another post")
+        if current.get("post") != post_id:
+            # First live studio run, 2026-12-04: the tab moved to another post mid-generation (a Grok
+            # redirect or a hand on Safari). Go back to our own clip instead of giving it up.
+            log.info("[IMAGINE] Tab is on %s; back to %s", current.get("post") or current.get("path"), post_id)
+            safari._run_js("location.href=" + json.dumps(f"{PAGE}/post/{post_id}") + "; 'imagine-back';", 8)
+            time.sleep(5)
+            continue
         clips = [v for v in current.get("videos", []) if v.get("id") == post_id and not v.get("error")]
         if clips and max(v.get("ready", 0) for v in clips) >= 2 and not current.get("progress"):
             clip = max(clips, key=lambda v: v.get("ready", 0))

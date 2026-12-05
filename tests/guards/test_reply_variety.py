@@ -22,7 +22,7 @@ def url(author="builder", n=0):
 def mode(monkeypatch, settings_override, memory_ledger):
     clock(monkeypatch, NOW)
     settings_override(REPLY_CURATED_MODE=True, REPLY_BROAD_DISCOVERY=True, REPLY_INVITED_ONLY=True,
-                      MAX_REPLIES_PER_DAY=1400, REPLY_MIN_LIKES=5, REPLY_SHORT_MAX_CHARS=260)
+                      MAX_REPLIES_PER_DAY=1400, REPLY_MIN_LIKES=5, REPLY_SHORT_MAX_CHARS=160)
     monkeypatch.setattr(reply_selection, "_sources", {})
     monkeypatch.setattr(reply_selection.time, "time", lambda: NOW.timestamp())
     reply_selection.remember(url(), SOURCE, "share", {})
@@ -70,11 +70,21 @@ def test_the_same_three_word_ending_as_any_of_the_last_thirty_refuses(monkeypatc
 
 def test_short_drafts_and_varied_shapes_pass(monkeypatch):
     recent(monkeypatch, ["That pipeline is clean 🔥", "Wild timing", "What changed for agents?"])
-    for draft in ("This is the laptop dream 🔥",
-                  "Open weights that fit on a laptop change who gets to build. That is the real story here, "
-                  "not the benchmark."):
+    for draft in ("This is the laptop dream 🔥", "ok running this on my laptop tonight",
+                  "Laptop models are the best thing this year, no kidding"):
         verdict = admitted(draft)
         assert verdict, (draft, verdict.reason)
+
+
+@pytest.mark.parametrize("draft", [
+    "A new scan from the negative is the headline, but the archive is what makes this disc last.",
+    "Open weights that fit on a laptop change who builds. That is the real story here.",
+    "Publishing the loss curve turns transparency into a competitive move, which is new for labs.",
+    "Instant quota upgrades is exactly the kind of fix that matters."])
+def test_analyst_and_press_release_shapes_are_refused(monkeypatch, draft):
+    """Operator, 2026-12-04: "replies are too robotics not enough human"."""
+    recent(monkeypatch, ["Distinct earlier reply"])
+    assert "analyst" in reply_selection.text_refusal("someone", draft)
 
 
 def test_the_watched_author_keeps_his_short_register_without_shape_checks(monkeypatch, watched_account):

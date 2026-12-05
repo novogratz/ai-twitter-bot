@@ -26,37 +26,36 @@ class Card:
     direction: str
 
 
+# Operator, 2026-12-04, after the first live hour: "replies are too robotics not enough human and
+# are too long". Short and casual leads; the longer, insightful card is rare and still short.
 CARDS = (
-    Card("tiny", 18, "one",
-         "TINY: three to seven words plus exactly one emoji that fits the mood. A natural English "
-         "phrase built on everyday words (this, that's, it's, is, my, the, so), never a lone "
+    Card("tiny", 26, "one",
+         "TINY: two to seven casual words plus one emoji, like a quick text to a friend "
+         "(\"ok this is so good\", \"lol he really did that\", \"need this asap\"). Never a lone "
          "adjective or a bare emoji."),
-    Card("short", 18, "optional",
-         "SHORT: one punchy line of five to fourteen words, specific to this post."),
-    Card("medium", 18, "optional",
-         "MEDIUM, WARM: one or two sentences, fifteen to thirty words. Talk to them like a friend "
-         "who gets it: nice, sweet and specific, no filler."),
-    Card("funny", 16, "optional",
-         "FUNNY: one or two lines with a light joke, playful exaggeration or friendly tease that "
-         "builds on THIS post. Everyday words, no obscure reference; the person is in on the joke."),
-    Card("sharp", 12, "none",
-         "SHARP: a confident take with a reason, one or two sentences of twelve to thirty-five "
-         "words. Agree or push back with substance; no hedging, no lecture."),
-    Card("smart", 12, "none",
-         "SMART, LONGER: two or three sentences, thirty to forty-five words and at most 260 "
-         "characters. One real insight, implication or 'what this unlocks' that people would "
-         "want to save. No list, no lesson, no recap of their post."),
-    Card("question", 6, "none",
-         "QUESTION: one curious, specific question about a detail they mentioned, eight to twenty "
-         "words. If nothing in the post invites a real question, write a short warm reaction instead."),
+    Card("short", 30, "optional",
+         "SHORT: one casual line, four to twelve words, the way you'd actually say it out loud."),
+    Card("funny", 18, "optional",
+         "FUNNY: one short line (at most fifteen words) with a light joke, playful exaggeration or "
+         "friendly tease about THIS post. Everyday words; they're in on the joke."),
+    Card("medium", 14, "optional",
+         "WARM: one sentence, at most twenty words, nice and sweet and specific, like a friend who gets it."),
+    Card("sharp", 7, "none",
+         "SHARP: a quick opinion in one sentence of at most eighteen words, said the way you'd say it, "
+         "not written like an article."),
+    Card("smart", 3, "none",
+         "SMART: one or two short sentences, at most thirty words, with one real insight said casually."),
+    Card("question", 2, "none",
+         "QUESTION: one short curious question, at most twelve words, about something they mentioned. "
+         "If nothing invites a real question, write a short warm reaction instead."),
 )
 NAMES = tuple(card.name for card in CARDS)
 _BY_NAME = {card.name: card for card in CARDS}
 
 # A help request needs an answer; art and wins invite warmth and play.
 _LANE_TILT = {
-    "technical": {"tiny": 0.2, "short": 1.0, "medium": 1.5, "funny": 0.4, "sharp": 1.5, "smart": 2.5, "question": 1.0},
-    "artist": {"tiny": 1.6, "short": 1.0, "medium": 1.4, "funny": 1.3, "sharp": 0.4, "smart": 0.5, "question": 0.6},
+    "technical": {"tiny": 0.4, "short": 1.2, "medium": 1.2, "funny": 0.6, "sharp": 1.6, "smart": 3.0, "question": 2.0},
+    "artist": {"tiny": 1.5, "short": 1.0, "medium": 1.3, "funny": 1.2, "sharp": 0.3, "smart": 0.3, "question": 0.5},
 }
 
 # Suggestions by mood, never a rotation. Hearts come only through the heart rule.
@@ -146,6 +145,14 @@ def styled(fields: dict, url: str, *, exclude=()) -> dict:
     return {**fields, "style": chosen.name, "style_card": render(chosen, avoid=avoid)}
 
 
+HUMAN = ("SOUND HUMAN: write it the way a real person types on X, fast and casual. Contractions, fragments "
+         "and plain words are good; starting with something like \"ok\", \"wait\", \"lol\", \"honestly\" or \"omg\" "
+         "is fine now and then, never the same one twice in a row. Never sound like an analyst, a press "
+         "release, LinkedIn or a teacher: no \"X is the headline, but\", \"is what makes\", \"is exactly the "
+         "kind of\", \"is a great reminder\", \"turns X into Y\", \"the real story\", \"the part that\", "
+         "\"which is new for\", no summary of their post and no explaining why it matters. Shorter is better.")
+
+
 def render(chosen: Card, *, avoid=(), heart_note: str = "") -> str:
     """The prompt block for `chosen`; `avoid` lists recently used emoji."""
     avoided = set(avoid)
@@ -164,6 +171,7 @@ def render(chosen: Card, *, avoid=(), heart_note: str = "") -> str:
         "STYLE FOR THIS REPLY (you vary like a real person; the post's intent still decides): "
         + chosen.direction,
         "Emoji: " + emoji + ".",
+        HUMAN,
     ]
     if avoided:
         lines.append("Do not use " + " ".join(sorted(avoided)) + ": your last replies already used them.")

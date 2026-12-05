@@ -2,9 +2,9 @@
 
 **Current setup (December 4, 2026):** "I make AI videos & cover AI news daily."
 
-- **Replies** on Grok `grok-4.7`: up to 1,400 a day (target 1,000+), 25–60 seconds apart, a
-  different style card for each (tiny with emoji, short, warm, funny, sharp, smart and longer, the
-  odd question), anti-repetition checks, one Reply per post for ever, one per author a day, never a
+- **Replies** on Grok `grok-4.7`: up to 1,400 a day (target 1,000+), 25–60 seconds apart, short
+  and casual (160 characters at most, analyst tone refused), a different style card for each
+  (tiny with emoji, short, warm, funny, now and then sharp), anti-repetition checks, one Reply per post for ever, one per author a day, never a
   post already answered by hand. Replies to our Replies get a heart, never a second Reply.
 - **Studio** (`CREATIVE_ENABLED`, `accounts/theaishrink/creative.toml`): five Grok Imagine bangers a
   day plus the daily White House dance, made on grok.com/imagine in Safari (1080p, 60 fps, up to

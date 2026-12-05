@@ -769,8 +769,9 @@ in a realistic fake of a real event; Elon and Trump always look great; no electi
 tragedies or the other excluded topics. Every prompt asks for 1080p, 60 fps, super smooth framerate.
 
 Replies: 1,400 a day at most (target 1,000–1,400), 25 seconds plus 0–35 seconds between them, varied
-style cards up to three sentences and 260 characters, recent openings, endings and emoji avoided, and
-one rewrite before a draft is dropped. The watched author's new originals are all liked and
+style cards, short and casual (two short sentences, 30 words and 160 characters at most, analyst and
+press-release shapes refused), recent openings, endings and emoji avoided, and one rewrite before a
+draft is dropped. The coach's lines are an angle for our own draft, never pasted. The watched author's new originals are all liked and
 reposted at once (60 reposts a day at most). The Operator's coach (a Grok bot in X chat) is followed:
 its picked posts are answered with its line through every Reply check, except that a pick lifts the
 AI-topic requirement and the like floor for that exact post. One Reply per comment thread: a reply to

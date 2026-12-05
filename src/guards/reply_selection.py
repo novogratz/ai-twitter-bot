@@ -244,7 +244,15 @@ def preferred_lane():
 
 # Operator, 2026-12-04: long, medium and short Replies alike; the watched author keeps
 # his own few-word register.
-ORDINARY_MAX_CHARS, ORDINARY_MAX_WORDS, ORDINARY_MAX_SENTENCES = 260, 50, 3
+# Operator, 2026-12-04, after the first live hour: "too robotic ... and are too long".
+ORDINARY_MAX_CHARS, ORDINARY_MAX_WORDS, ORDINARY_MAX_SENTENCES = 160, 30, 2
+# Analyst and press-release structures that made the first live Replies read like a bot.
+ROBOTIC = re.compile(
+    r"\b(?:is|was) (?:the|a) headline\b|\bis what makes\b|\bis exactly the kind of\b|\bis (?:a|such a) "
+    r"(?:great|good|nice|powerful|perfect) reminder\b|\bthe real story\b|\bturns? (?:\w+ ){1,4}into (?:a |an )?"
+    r"(?:competitive|real|whole)\b|\bwhich is new for\b|\bis the (?:part|release|bit|move|detail) that\b|"
+    r"\bis where (?:\w+ ){1,3}(?:becomes?|stops?|starts?)\b|\bmakes sense,? since\b|\bthe kind of (?:\w+ ){0,2}"
+    r"(?:that|which) (?:actually|truly|really)\b|\b(?:matters|counts) (?:most|more) than\b", re.I)
 WATCHED_MAX_CHARS, WATCHED_MAX_WORDS = 90, 12
 
 
@@ -277,6 +285,8 @@ def text_refusal(author, text, *, url=""):
             return f"Reply must stay within {ORDINARY_MAX_SENTENCES} sentences"
         if not watched and (why := structure_refusal(text)):
             return why
+        if not watched and ROBOTIC.search(text):
+            return "sounds like an analyst or a press release, not a person"
     else:
         if len(text) > min(140, settings.get("REPLY_SHORT_MAX_CHARS")) or len(text.split()) > 24 or "\n" in text:
             return "Reply must be one short line, at most 24 words and 140 characters"
