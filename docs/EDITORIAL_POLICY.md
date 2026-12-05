@@ -1,5 +1,11 @@
 # Editorial policy — November 20, 2026
 
+2026-12-04, more Grok Imagine — The Operator: "i dont see enough grok imagine stuff though ...
+increase it", then "10 per day is cool". The studio schedules nine Grok Imagine slots and the daily
+dance (`CREATIVE_IMAGINE_PER_DAY=10` locally, within the existing ceiling of 12) and four news takes.
+Forty minutes between studio posts and the first-viewer check stay: a slot is an opportunity, never
+filler.
+
 2026-11-29, a human pace — The Operator: "i dont want to look too spammy or like a
 bot". Ordinary Replies are two to five minutes apart (120 s plus 0–180 s jitter),
 200 a day at most including uncertain sends; one Reply in five skips the parent
