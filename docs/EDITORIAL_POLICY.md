@@ -2699,3 +2699,10 @@ episodes and three funny clips, each an epic scene with one absurd twist; cookin
 studio and office sketches are no longer made. Face swaps start up to 40 remakes a day, four rendering at
 once, Trump and Jensen twice in six; the daily post ceiling (10), the review rating floor (7/10), the
 40 minutes between studio posts and every other gate are unchanged.
+
+
+2026-12-05, comment answers read our commented posts — On "bot is not replying to all the replies we
+got", each thanks pass reads the replies under our most commented posts (an X search of our own originals
+with three or more replies, every half hour; each post's replies at most every fifteen minutes) before the
+mentions tab. Discovery only: one answer per comment for ever, first-level comments directly under our post
+only, follow-ups hearted, the Reply spacing and every other thank-you rule are unchanged.

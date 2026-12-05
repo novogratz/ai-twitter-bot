@@ -125,9 +125,10 @@ little too literal. It is a standalone post: quote is false. 16:9. The caption f
 "POV: Elon and Optimus just unlocked flying in WoW Forever 💀" then a short second line ("Stormwind was
 only the beginning. ⚔️🦾"); the credit line is added for you. Never the same adventure or place as a
 recent episode."""
-# Faces Grok Imagine does not render recognizably (2026-12-04: "satyella doesnt look like this"):
+# Faces Grok Imagine does not render recognizably (2026-12-04: "satyella doesnt look like this");
+# "bill gates", not "gates": a fantasy episode at "the citadel gates" was refused (2026-12-05, 18:06):
 # an idea whose Grok Imagine prompt names one of them is dropped.
-unrecognizable = '\b(satya|nadella|sundar|pichai|demis|hassabis|tim\s+cook|bezos|gates|lisa\s+su|karpathy|lecun|altman\s+and\s+satya|logan|murati|brockman|suleyman|mensch|aravind|srinivas)\b'
+unrecognizable = '\b(satya|nadella|sundar|pichai|demis|hassabis|tim\s+cook|bezos|bill\s+gates|lisa\s+su|karpathy|lecun|altman\s+and\s+satya|logan|murati|brockman|suleyman|mensch|aravind|srinivas)\b'
 # Appended on its own line to every Grok Imagine caption, as in the Operator's hit.
 credit = "Made with @grok @imagine"
 

@@ -62,6 +62,8 @@ def _cycle(monkeypatch, pages, outcome=WriteOutcome.SHIPPED, text="Glad you like
     monkeypatch.setattr(commenter_thanks, "require_active", lambda: None)
     monkeypatch.setattr(commenter_thanks.x_urls, "age", lambda url, *a: __import__("datetime").timedelta(minutes=5))
     monkeypatch.setattr(commenter_thanks.scraper, "scrape_mentions", lambda max_tweets=30: [{"url": url} for url in pages])
+    monkeypatch.setattr(commenter_thanks.scraper, "scrape_x_search", lambda *a, **k: [])
+    commenter_thanks._POSTS.update(urls=[], at=0.0)
     monkeypatch.setattr(commenter_thanks.twitter_client, "read_comment", lambda url: pages[url])
     monkeypatch.setattr(commenter_thanks.reply_generator, "generate", lambda call, **k: reply_generator.Generation(
         reply_generator.Outcome.WRITTEN, "en", text, provider="grok", model="m"))
@@ -200,3 +202,46 @@ def test_the_reply_slot_waits_out_the_spacing_inside_the_send_turn(monkeypatch):
         order.append(("send", work_priority.current_priority(), reply_pipeline._SEND_LOCK.owned()))
     assert order == [("wait", "THANKS", COMMENT), ("send", work_priority.WATCH, True)]
     assert not reply_pipeline._SEND_LOCK.owned()
+
+
+POST = "https://x.com/thesimaximalist/status/2129066796330426854"
+
+
+def test_replies_under_our_most_commented_post_are_answered_before_the_mentions_tab(thanking, monkeypatch, settings_override):
+    """Operator, 2026-12-05: "there are so many replies on my posts that are not answered by bot like literally
+    the top post that is close to 200k today": the mentions tab is flooded by answers to our Replies elsewhere."""
+    under = [f"https://x.com/fan{i}/status/21290667963304268{i:02d}" for i in range(2)]
+    mention = "https://x.com/other/status/2129066796330426899"
+    pages = {url: {"text": "so good", "parent_text": "post"} for url in under + [mention]}
+    sent = _cycle(monkeypatch, pages)
+    searched, listed = [], []
+    monkeypatch.setattr(commenter_thanks.scraper, "scrape_x_search", lambda query, **k: searched.append(query) or [
+        {"url": "https://x.com/thesimaximalist/status/2129066796330426800", "replies": 4},
+        {"url": POST, "replies": 212},
+        {"url": "https://x.com/someone/status/2129066796330426801", "replies": 90}])
+    monkeypatch.setattr(commenter_thanks.growth_pages, "comments", lambda post: listed.append(post) or (under if post == POST else []))
+    monkeypatch.setattr(commenter_thanks.scraper, "scrape_mentions", lambda max_tweets=30: [{"url": mention}])
+    assert commenter_thanks.run_thanks_cycle() == 3
+    assert [url for url, *_ in sent] == under + [mention]
+    assert "from:thesimaximalist" in searched[0] and "min_replies:" in searched[0] and "-filter:replies" in searched[0]
+    assert listed[0] == POST and len(listed) == 2                       # most commented first, two posts a pass
+    assert "someone" not in " ".join(listed)                             # never another account's post
+    monkeypatch.setattr(commenter_thanks, "_last_cycle", 0.0)
+    commenter_thanks.run_thanks_cycle()
+    assert len(searched) == 1 and len(listed) == 2                       # search kept half an hour, lists read every 15 min
+
+
+def test_the_mentions_tab_is_not_read_when_our_posts_fill_the_pass(thanking, monkeypatch, settings_override):
+    settings_override(THANKS_PER_CYCLE=1)
+    under = "https://x.com/fan/status/2129066796330426811"
+    sent = _cycle(monkeypatch, {under: {"text": "so good", "parent_text": "post"}})
+    monkeypatch.setattr(commenter_thanks.scraper, "scrape_x_search", lambda query, **k: [{"url": POST, "replies": 30}])
+    monkeypatch.setattr(commenter_thanks.growth_pages, "comments", lambda post: [under])
+    monkeypatch.setattr(commenter_thanks.scraper, "scrape_mentions", lambda **k: pytest.fail("the pass was already full"))
+    assert commenter_thanks.run_thanks_cycle() == 1 and sent[0][0] == under
+
+
+def test_the_replies_reader_stops_at_discover_more():
+    from src.x import growth_pages
+    assert "Discover more" in growth_pages._COMMENTS and "DOCUMENT_POSITION_FOLLOWING" in growth_pages._COMMENTS
+

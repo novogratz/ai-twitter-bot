@@ -533,3 +533,23 @@ def test_a_clip_is_not_looked_at_before_its_60fps_version_can_exist(clock, agent
     _later(clock, 4)
     studio.run_studio_cycle()
     assert looked == [P1]
+
+
+def test_castle_gates_are_not_bill_gates():
+    """2026-12-05, 18:06: a fantasy episode at "the citadel gates" was refused as a face Grok Imagine does not render."""
+    cfg = config.load()
+    assert not cfg.unrecognizable.search("Elon and Optimus ride gryphons through the citadel gates at sunrise")
+    assert cfg.unrecognizable.search("Bill Gates joins the dance") and cfg.unrecognizable.search("Satya Nadella waves")
+
+
+def test_the_viewer_check_knows_the_series_and_the_dances(monkeypatch):
+    """2026-12-05, 18:16: a majestic Elon & Optimus episode was refused for "unexplained 'WoW Forever' jargon"."""
+    asked = []
+    monkeypatch.setattr(studio, "_ask", lambda prompt, surface: asked.append(prompt) or {"clear": True, "score": 8})
+    idea = {"caption": "POV: Elon and Optimus just unlocked dragon flight in WoW Forever 💀", "prompt": "p", "quote": ""}
+    assert studio.viewer_refusal(idea, kind="saga") == ""
+    assert "World of Warcraft" in asked[-1] and "not an inside joke" in asked[-1]
+    studio.viewer_refusal(dict(idea, caption="Friday vibes 🕺"), kind="dance")
+    assert "does not need a joke" in asked[-1]
+    studio.viewer_refusal(dict(idea, caption="He brought his own pack 😂"))
+    assert "World of Warcraft" not in asked[-1] and "does not need a joke" not in asked[-1]
