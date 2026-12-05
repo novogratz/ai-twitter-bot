@@ -547,7 +547,7 @@ def _fallback(primary: str) -> tuple[Optional[str], str]:
         return fallback, ""
     if fallback not in FALLBACKS:
         return None, f"{fallback} is never a fallback"
-    if fallback != "ollama" and not shutil.which(fallback):
+    if fallback != "ollama" and not _cli_path(fallback):
         return None, f"{fallback} is not installed"
     if fallback == primary == "ollama":
         # Ollama's settings come from the profile: retrying it would ask the same.
@@ -741,12 +741,34 @@ def _ollama_adapter(request: _Request) -> LLMResult:
     return _run_ollama_http(request.prompt, request.label, request.timeout, request.profile, request.model)
 
 
+_CLI_HOME_DIRS = (".grok/bin", ".local/bin")
+_CLI_SYSTEM_DIRS = ("/opt/homebrew/bin", "/usr/local/bin")
+
+
+def _cli_path(name: str) -> Optional[str]:
+    """The CLI's path, also in the operator's install folders (2026-12-04).
+
+    A launcher with a bare PATH (launchd, another agent's shell) found no
+    ``grok`` and every Reply and studio call failed with rc=127 for an hour.
+    """
+    if shutil.which(name):
+        return name
+    dirs = [os.path.join(os.path.expanduser("~"), d) for d in _CLI_HOME_DIRS] + list(_CLI_SYSTEM_DIRS)
+    for folder in dirs:
+        candidate = os.path.join(folder, name)
+        if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return candidate
+    return None
+
+
 def _cli_adapter(provider: str) -> Callable[[_Request], LLMResult]:
     def run(request: _Request) -> LLMResult:
-        if not shutil.which(provider):
+        binary = _cli_path(provider)
+        if not binary:
             return LLMResult(127, "", f"{request.label}: {provider} is not installed; nothing was run.")
         cmd = _build_cmd(request.prompt, request.model, request.output_json,
                          request.allowed_tools, provider)
+        cmd[0] = binary if cmd and cmd[0] == provider else cmd[0]
         from .video_pressure import model_call
         with model_call(provider, request.timeout):
             # Recheck after any shared model admission/telemetry work. Waiting
@@ -774,7 +796,8 @@ def _grok_adapter(request: _Request) -> LLMResult:
         return LLMResult(1, "", f"{request.label}: invalid GROK_REASONING_EFFORT; nothing was run.")
     if request.allowed_tools:
         return LLMResult(1, "", f"{request.label}: the Grok drafting adapter cannot run requested tools; nothing was run.")
-    if not shutil.which("grok"):
+    grok_bin = _cli_path("grok")
+    if not grok_bin:
         return LLMResult(127, "", f"{request.label}: grok is not installed; nothing was run.")
     from .video_pressure import model_call
     with model_call("grok", request.timeout), tempfile.TemporaryDirectory(prefix="bot-grok-", dir="/tmp") as cwd:
@@ -783,7 +806,7 @@ def _grok_adapter(request: _Request) -> LLMResult:
             return _deadline_failure(request.label)
         # A valid allowlist entry followed by an explicit denial leaves no
         # tools. An empty --tools value does not reliably remove defaults.
-        cmd = ["grok", "--cwd", cwd, "--model", request.model,
+        cmd = [grok_bin, "--cwd", cwd, "--model", request.model,
                "--reasoning-effort", effort, "--permission-mode", "dontAsk",
                "--sandbox", "read-only", "--tools", "read_file",
                "--disallowed-tools", ",".join(_GROK_DENIED_TOOLS),

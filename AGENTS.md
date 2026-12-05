@@ -1,3 +1,8 @@
+2026-12-04, Grok not found after the 20:13 restart — From 20:19 every Reply and every studio
+concept failed with "grok is not installed" (rc=127): that start had a PATH without `~/.grok/bin`.
+The model client now also looks in `~/.grok/bin`, `~/.local/bin`, `/opt/homebrew/bin` and
+`/usr/local/bin`, and `bin/run.sh` appends them to PATH. Restarted on the Operator's request.
+
 2026-12-04, grow hard: a Grok Imagine studio, AI news takes, the coach, 1,000+ varied
 Replies — The Operator: "update fully this repo so we get more followers more likes and more
 everything", "Do not bring videos you steal somewhere else, only legit creative new content",

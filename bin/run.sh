@@ -23,6 +23,8 @@ esac
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_DIR"
+# 2026-12-04: a start with a bare PATH found no grok CLI and every Reply failed (rc=127).
+export PATH="$PATH:$HOME/.grok/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin"
 
 # Resolve startup settings before touching a running process. A bad .env
 # must fail visibly, not be mistaken for disabled video support.
