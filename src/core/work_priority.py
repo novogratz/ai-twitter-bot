@@ -10,6 +10,7 @@ WATCH = 0
 REPLY = 1
 BACKGROUND = 2
 _priority = ContextVar("work_priority", default=BACKGROUND)
+_job = ContextVar("work_job", default="other")
 
 
 def current_priority():
@@ -26,13 +27,71 @@ def scope(priority):
         _priority.reset(token)
 
 
+def current_job():
+    """The scheduled job this work belongs to, for the browser's time report."""
+    return _job.get()
+
+
+@contextmanager
+def job(label):
+    token = _job.set(label)
+    try:
+        yield
+    finally:
+        _job.reset(token)
+
+
+class Usage:
+    """How long each job held a shared resource and waited for it, summed over a window and reported when
+    the window ends (2026-12-05: about ten Replies an hour while a dozen jobs shared Safari; the report
+    shows which job takes its time)."""
+    def __init__(self, name, every=600.0, report=None, clock=time.monotonic):
+        self._name, self._every, self._report, self._clock = name, every, report, clock
+        self._guard = threading.Lock()
+        self._since = clock()
+        self._rows = {}
+
+    def add(self, label, *, held=None, waited=None):
+        message = None
+        with self._guard:
+            row = self._rows.setdefault(label, {"held": 0.0, "holds": 0, "waited": 0.0, "waits": 0})
+            if held is not None:
+                row["held"] += held
+                row["holds"] += 1
+            if waited is not None:
+                row["waited"] += waited
+                row["waits"] += 1
+            now = self._clock()
+            if now - self._since >= self._every:
+                message, self._since, self._rows = self._summary(now - self._since), now, {}
+        if message and self._report:
+            self._report(message)
+
+    def snapshot(self):
+        with self._guard:
+            return {label: dict(row) for label, row in self._rows.items()}
+
+    def _summary(self, window):
+        window = max(window, 1e-9)
+        rows = sorted(self._rows.items(), key=lambda item: -item[1]["held"])
+        parts = []
+        for label, row in rows:
+            share = f"{label} {100 * row['held'] / window:.0f}% ({row['holds']}x"
+            parts.append(share + (f", waits {row['waited'] / row['waits']:.0f}s avg)" if row["waits"] else ")"))
+        busy = sum(row["held"] for _, row in rows)
+        return (f"[{self._name}] last {window / 60:.0f} min: " + ", ".join(parts)
+                + f"; free {max(0.0, 100 - 100 * busy / window):.0f}%")
+
+
 class PriorityLock:
     """Reentrant lock, ordered by priority then arrival, with cancellable waits.
 
     The owner finishes its transaction. Newly queued urgent work goes before
     routine waiters, without stealing the current page or exposing a composer.
     """
-    def __init__(self, check=lambda: None):
+    def __init__(self, check=lambda: None, usage=None):
+        self._usage = usage
+        self._label, self._start = "", None
         self._condition = threading.Condition()
         self._owner = None
         self._depth = 0
@@ -42,7 +101,8 @@ class PriorityLock:
 
     def acquire(self, timeout=-1):
         ident = threading.get_ident()
-        deadline = time.monotonic() + timeout if timeout >= 0 else None
+        asked = time.monotonic()
+        deadline = asked + timeout if timeout >= 0 else None
         with self._condition:
             self._check()
             if self._owner == ident:
@@ -59,19 +119,27 @@ class PriorityLock:
                     self._condition.wait(min(1.0, remaining) if remaining is not None else 1.0)
                 self._check()
                 self._owner, self._depth = ident, 1
-                return True
+                self._label, self._start = _job.get(), time.monotonic()
             finally:
                 self._waiters.remove(ticket)
                 self._condition.notify_all()
+        if self._usage:
+            self._usage.add(self._label, waited=self._start - asked)
+        return True
 
     def release(self):
         with self._condition:
             if self._owner != threading.get_ident():
                 raise RuntimeError("cannot release another worker's transaction")
             self._depth -= 1
+            held = None
             if not self._depth:
                 self._owner = None
+                if self._start is not None:
+                    held, label, self._start = time.monotonic() - self._start, self._label, None
                 self._condition.notify_all()
+        if held is not None and self._usage:
+            self._usage.add(label, held=held)
 
     def yield_to_urgent(self):
         """Only for an idle spacing wait, never for a browser transaction."""

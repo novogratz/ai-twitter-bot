@@ -11,7 +11,7 @@ import tempfile
 import time
 from ..core.config import RETRY_DELAY_SECONDS
 from ..core.logger import log
-from ..core.work_priority import PriorityLock
+from ..core.work_priority import PriorityLock, Usage
 from ..guards.active_hours import require_active
 
 # Global lock: only one bot can use Safari at a time.
@@ -20,7 +20,8 @@ from ..guards.active_hours import require_active
 # already owns the lock, and it must restart Safari before releasing control.
 class _AwakeSafariLock:
     def __init__(self):
-        self._lock = PriorityLock(check=lambda: require_active())
+        # Every ten minutes, each job's share of Safari's time (2026-12-05: Replies starved).
+        self._lock = PriorityLock(check=lambda: require_active(), usage=Usage("SAFARI", report=log.info))
 
     def __enter__(self):
         require_active()

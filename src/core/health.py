@@ -21,6 +21,7 @@ import time
 from datetime import datetime
 from functools import wraps
 from .config import _PROJECT_ROOT
+from . import work_priority
 from .logger import log
 from .state_errors import StateUnreadable
 from .state_store import DISPOSABLE, StateFile
@@ -56,7 +57,8 @@ def wrap_job(run, label: str, *, safari_health: bool = True):
     @wraps(run)
     def job():
         try:
-            run()
+            with work_priority.job(label):
+                run()
         except Exception as exc:
             if _not_a_failure(label, exc, safari_health):
                 return
