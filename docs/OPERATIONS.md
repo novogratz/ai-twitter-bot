@@ -601,7 +601,7 @@ Safari restart, and nothing writes over the file:
 | `meme_repost_reviews.json` | Selective AI meme review and native repost admission |
 | `video_shares.json` | Video shares (Post Video with a short take): permanent claims |
 | `creative_posts.json` | Studio posts (Grok Imagine clips, news takes, watched responses): claims, slots, ceilings and spacing |
-| `creative_renders.json` | Grok Imagine Agent clips still rendering or converting to 60 fps, their videos measured, the one ready to post; disposable |
+| `creative_renders.json` | Grok Imagine Agent clips still rendering or converting to 60 fps, the videos measured, the one ready to post; disposable |
 | `faceswap_jobs.json` | Face-swap remakes on redothat.ai: source, person, generation id, state, caption; declined sources |
 | `faceswap_clips/` | Downloaded face-swap remakes awaiting review or post |
 | `faceswap_lab_chat.json` | The Telegram lab group: its chat id, update offset, the group's messages and the links it sent |
@@ -788,7 +788,7 @@ root:
 | `meme_repost_reviews.json` | `meme_repost_store` | Source/media-bound video sample evidence and reviews; legacy text reviews stay readable; permanent sends remain in reposted_tweets.json | guarded; never invent an approval or clear an uncertain send |
 | `video_shares.json` | `video_share_store` | Other accounts' videos posted with our take: one permanent claim per status and per media; pending when a submit was uncertain | guarded |
 | `creative_posts.json` | `creative_store` | Studio posts: one claim per quoted source for ever, slot taken, Grok post URL, own receipt; pending when a submit was uncertain, released when nothing reached X | guarded; never clear a pending row without checking the profile |
-| `creative_renders.json` | `render_store` | Agent clips on Grok's side: post, conversation page, videos measured and their frame rate, state (rendering, upscaling, ready, posted, failed) | disposable; a lost row is a lost render, never a post |
+| `creative_renders.json` | `render_store` | Agent clips on Grok's side: post, the latest generations listed at its start, videos measured and their frame rate, state (rendering, ready, posted, failed) | disposable; a lost row is a lost render, never a post |
 | `faceswap_jobs.json` | `faceswap_store` | Every face-swap remake (rendering, ready, rejected, failed, posted) and every declined source: a source is tried once for ever | guarded |
 | `priority_quotes.json` | `quote_store` | Source-bound editorial reviews, permanent confirmed/uncertain native quote receipts and daily reservations | guarded, process lock; never clear an uncertain send without checking X |
 | `self_reposts.json` | `self_repost_store` | Activation, own status IDs, one-hour due times, observed views, next half-hour turn and ambiguous undo/repost phases | guarded, process lock; preserve on restart |

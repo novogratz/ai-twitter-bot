@@ -18,18 +18,21 @@ Asked only to upscale to 60 fps, without ffmpeg, it made new 10 s clips at 24 fp
 locally) every Grok Imagine clip is made in Agent mode with that ffmpeg request before its storyboard
 (`grok_imagine.sixty_fps_ask`); dances are 30 s and carry their song, attached in the Agent composer from
 Grok's library or uploaded. `src/guards/render_store.py` (`creative_renders.json`, disposable) keeps the
-clips rendering so Safari is never held while Grok works; every `CREATIVE_RENDER_CHECK_SECONDS` the studio
-reopens the clip with its Agent conversation, reads the exact frame rate of each sizable video there once
-(first 600 KB, `grok_imagine.clip_facts`, ffprobe), and takes one at 50 fps or more, never a video of
-another render; with none after a look where nothing new came in, it asks the Agent for the ffmpeg
-conversion again (twice at most). The 60 fps video is posted from its own page through
-`post_creative(grok_post=...)`, and X's composer must hold that very file. A clip not at 60 fps within
-`CREATIVE_RENDER_TIMEOUT_MINUTES` is never posted. Escape on a Grok clip page closes the clip: never press it.
-The first start-up clip after the restart was lost at "Agent mode not reached": the Agent button was clicked
-before the page answered clicks. The click is now tried up to three times, five seconds each. The next
-clip's conversion request then failed "the clip's page is not in front": an Agent conversation's address
-moves to its latest video's page, so the studio asks where the page stands, and a 60 fps clip is posted
-from whichever page shows it as its main video.
+clips rendering so Safari is never held while Grok works. Live at 15:05, the first Agent clip did it: its
+ffmpeg output (1920x1080, 60 fps, 10.05 s, with sound) got its own post page and showed on the clip's page
+only in the side list of the latest generations, beside the 10 s 24 fps cut; the morning's 30 s dance had
+two such 60 fps versions too (29.5 s and 29.2 s). Opening the clip moves to its latest video's page, and
+that page has no Agent chat box, only the prompt editor: the request lives in the first prompt, never in
+a follow-up. Every `CREATIVE_RENDER_CHECK_SECONDS` the studio reads that page; a video counts when it
+came after the clip started (the list is recorded at Submit), is not another render's, is shown large or
+is a 1080p file about as long as the cut, and measures 50 fps or more (first 600 KB,
+`grok_imagine.clip_facts`, ffprobe). Renders go one at a time (`CREATIVE_RENDERS_IN_FLIGHT` 1), so a new
+1080p file is the clip's own; a first-frame comparison was tried and does not tell them apart. The 60 fps
+video is posted from its own page through `post_creative(grok_post=...)`, from whichever page shows it as
+its main video, and X's composer must hold that very file. A clip not at 60 fps within
+`CREATIVE_RENDER_TIMEOUT_MINUTES` is never posted. Escape on a Grok clip page closes the clip: never press
+it. The first start-up clip was lost at "Agent mode not reached": the Agent button was clicked before the
+page answered clicks; the click is now tried up to three times, five seconds each.
 
 2026-12-05, face swaps on redothat.ai — The Operator: "we can now do faceswap i have developed a
 tool with a friend ... find a very viral clip on tiktok instagram etc... then you ... faceswap with

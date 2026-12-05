@@ -3,7 +3,7 @@
 "do at least 2 video dance a day with grok imagine - make sure its extremely smooth high 60 frames
 per second use the agent mode", "I gave you music use that for 30s grok imagine with agent", "make
 sure they all high quality 60 fps". An Agent clip takes minutes, and its ffmpeg conversion to 1080p 60 fps
-takes minutes more: the studio starts one, lets Safari go, and comes back to check it. This file is
+(asked in the same request) takes minutes more: the studio starts one, lets Safari go, and comes back to check it. This file is
 that waiting list. It is disposable: a lost row is a lost render, never a post. The post itself is
 claimed in creative_store, as every studio post, only when the clip is ready.
 """
@@ -14,8 +14,8 @@ from ..core.state_store import DISPOSABLE, StateFile
 from . import active_hours
 
 STATE = StateFile("creative_renders.json", {"renders": []}, DISPOSABLE)
-STATES = ("rendering", "upscaling", "ready", "posted", "failed")
-OPEN = ("rendering", "upscaling", "ready")
+STATES = ("rendering", "ready", "posted", "failed")
+OPEN = ("rendering", "upscaling", "ready")  # "upscaling": rows of the first hour of December 5
 _FIELDS = {"kind", "slot", "caption", "prompt", "credit", "quote", "idea", "seconds", "aspect", "track",
            "post", "video", "upscale_post", "state", "checked", "checks", "note", "fps", "width", "height",
            "duration", "asked", "url", "page", "seen"}

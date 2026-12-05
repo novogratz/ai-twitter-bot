@@ -300,7 +300,7 @@ def agent(clock, settings_override, monkeypatch, tmp_path):
     """A studio with one dance slot at 08:45, two songs on disk, and Grok's side faked."""
     from contextlib import nullcontext
     from src.guards import render_store
-    settings_override(CREATIVE_60FPS=True, CREATIVE_RENDERS_IN_FLIGHT=2, CREATIVE_RENDER_CHECK_SECONDS=60,
+    settings_override(CREATIVE_60FPS=True, CREATIVE_RENDERS_IN_FLIGHT=1, CREATIVE_RENDER_CHECK_SECONDS=60,
                       CREATIVE_RENDER_TIMEOUT_MINUTES=50)
     (tmp_path / "p.md").write_text("prompt")
     (tmp_path / "music").mkdir()
@@ -321,11 +321,10 @@ def agent(clock, settings_override, monkeypatch, tmp_path):
     monkeypatch.setattr(studio.active_hours, "require_active", lambda: None)
     fake = {"submitted": [], "asked": [], "pages": {}, "facts": {}, "posted": []}
     monkeypatch.setattr(studio.grok_imagine, "agent_submit",
-                        lambda prompt, audio=None: fake["submitted"].append((prompt, audio)) or {"post_id": P1, "url": "u/" + P1})
-    monkeypatch.setattr(studio.grok_imagine, "open_post", lambda post, href="": dict(fake["pages"][post], post=post))
-    monkeypatch.setattr(studio.grok_imagine, "page_href", lambda: "")
+                        lambda prompt, audio=None: fake["submitted"].append((prompt, audio))
+                        or {"post_id": P1, "url": "u/" + P1, "before": [T0, T1]})
+    monkeypatch.setattr(studio.grok_imagine, "open_post", lambda post: dict(fake["pages"][post], post=post))
     monkeypatch.setattr(studio.grok_imagine, "clip_facts", lambda video: fake["facts"].get(video, {}))
-    monkeypatch.setattr(studio.grok_imagine, "ask_agent", lambda post, text: fake["asked"].append((post, text)) or P2)
     monkeypatch.setattr(studio.twitter_client, "post_creative",
                         lambda kind, caption, **k: fake["posted"].append((kind, caption, k)) or studio.WriteOutcome.SHIPPED)
     _answer(monkeypatch, {"caption": "TECKTONIK AT THE WHITE HOUSE 🇺🇸🕺🔥", "prompt": "The SI team dances, Trump and Elon in the middle"})
@@ -336,49 +335,52 @@ def _later(clock, minutes):
     clock["at"] = clock["at"] + timedelta(minutes=minutes)
 
 
+T0, T1 = "0000aaaa-0000-4000-8000-000000000000", "0000aaaa-0000-4000-8000-000000000001"
+
+
 def _video(ident, width, height, seconds, area=200000):
     return {"id": ident, "ready": 4, "width": width, "height": height, "duration": seconds, "area": area}
 
 
-def _page(*videos, busy=False):
-    """A clip page as grok_imagine.open_post reads it; the side list's thumbnails are tiny."""
-    thumbs = [_video("0000aaaa-0000-4000-8000-00000000000%d" % i, 1920, 1080, 10.0, area=1116) for i in range(2)]
-    return {"busy": busy, "videos": [*videos, *thumbs], "main": max(videos, key=lambda v: v["area"], default={})}
+def _page(*videos, strip=(), busy=False):
+    """A clip page as grok_imagine.open_post reads it: the clip large, the latest generations tiny beside it
+    (two older ones, T0 and T1, already listed when the clip started)."""
+    side = [_video(i, w, h, s, area=1116) for i, w, h, s in strip]
+    old = [_video(T0, 1920, 1080, 30.0, area=1116), _video(T1, 1920, 1080, 10.0, area=1116)]
+    return {"busy": busy, "videos": [*videos, *side, *old], "main": max(videos, key=lambda v: v["area"], default={})}
 
 
-def test_a_dance_starts_in_agent_mode_with_its_song_and_posts_only_the_60fps_version(clock, agent):
+def test_a_dance_starts_in_agent_mode_with_its_song_and_posts_only_its_60fps_version(clock, agent):
     fake, renders, cfg = agent
+    fake["facts"][T0] = fake["facts"][T1] = {"fps": 60.0, "width": 1920, "height": 1080, "duration": 30.0}
     assert [t[1] for t in cfg.tracks()] == ["SI Tektonik", "Mayahi"]          # a missing song file is skipped
     assert studio.run_studio_cycle() == 1
     prompt, audio = fake["submitted"][0]
     assert audio.name == "si_tektonik.mp3" and "attached song" in prompt and "one 30 second" in prompt
-    assert "use ffmpeg to convert the final video to 1920x1080 at a true 60 frames per second" in prompt
+    assert "Then use ffmpeg to convert the final video to 1920x1080 at a true 60 frames per second" in prompt
     assert prompt.index("ffmpeg") < prompt.index("Storyboard:")              # a long storyboard never cuts it off
     row = renders.open_renders()[0]
-    assert (row["state"], row["track"], row["seconds"], row["slot"]) == ("rendering", "SI Tektonik", 30, "2026-12-04/08:45/dance")
+    assert (row["state"], row["track"], row["seconds"], row["slot"], row["seen"]) == (
+        "rendering", "SI Tektonik", 30, "2026-12-04/08:45/dance", [T0, T1])
     assert not fake["posted"] and studio.due_slot(clock["at"]) is None         # the slot is held while it renders
 
-    _later(clock, 2)                                                           # still preparing
+    _later(clock, 3)                                                           # still preparing
     fake["pages"][P1] = _page(busy=True)
     assert studio.run_studio_cycle() == 1 and renders.open_renders()[0]["state"] == "rendering"
 
-    _later(clock, 2)                                                           # the 24 fps cut: look once more first
-    fake["pages"][P1] = _page(_video(V1, 1280, 720, 30.0))
+    _later(clock, 3)                                                           # the 24 fps cut only
+    fake["pages"][P1] = _page(_video(V1, 1280, 720, 30.0), strip=[(V1, 1280, 720, 30.0)])
     fake["facts"][V1] = {"fps": 24.0, "width": 1280, "height": 720, "duration": 30.0, "audio": True}
     assert studio.run_studio_cycle() == 1
-    assert renders.open_renders()[0]["state"] == "rendering" and not fake["asked"]
+    row = renders.open_renders()[0]
+    assert row["state"] == "rendering" and row["seen"] == [T0, T1, V1]       # older 60 fps files are never its own
 
-    _later(clock, 3)                                                           # nothing new: ask for the conversion
-    fake["pages"][P1] = dict(_page(_video(V1, 1280, 720, 30.0)), post=P1)
+    _later(clock, 3)                                                           # its ffmpeg version joins the list
+    fake["pages"][P1] = _page(_video(V1, 1280, 720, 30.0), strip=[(V2, 1920, 1080, 29.5), (V1, 1280, 720, 30.0)])
+    fake["facts"][V2] = {"fps": 60.0, "width": 1920, "height": 1080, "duration": 29.5, "audio": True}
     assert studio.run_studio_cycle() == 1
     row = renders.open_renders()[0]
-    assert (row["state"], row["upscale_post"], row["asked"]) == ("upscaling", P2, 1) and fake["asked"][0][0] == P1
-    assert fake["asked"][0][1].startswith("Use ffmpeg to convert the final video to 1920x1080 at a true 60 frames")
-
-    _later(clock, 3)                                                           # the 60 fps file beside the old cut
-    fake["pages"][P2] = _page(_video(V1, 1280, 720, 30.0), _video(V2, 1920, 1080, 30.0, area=60000))
-    fake["facts"][V2] = {"fps": 60.0, "width": 1920, "height": 1080, "duration": 30.0, "audio": True}
-    assert studio.run_studio_cycle() == 1 and renders.open_renders()[0]["state"] == "ready" and not fake["posted"]
+    assert (row["state"], row["video"], row["upscale_post"], row["fps"]) == ("ready", V2, V2, 60.0) and not fake["posted"]
 
     assert studio.run_studio_cycle() == 1                                      # posted from that video's own page
     kind, caption, k = fake["posted"][0]
@@ -387,16 +389,16 @@ def test_a_dance_starts_in_agent_mode_with_its_song_and_posts_only_the_60fps_ver
     assert not renders.open_renders() and renders.renders()[-1]["state"] == "posted"
 
 
-def test_the_60fps_version_the_first_request_asked_for_is_posted_without_asking_again(clock, agent):
+def test_a_60fps_file_of_another_length_is_not_the_clips_own(clock, agent):
     fake, renders, _ = agent
     assert studio.run_studio_cycle() == 1
     _later(clock, 3)
-    fake["pages"][P1] = _page(_video(V1, 1280, 720, 30.0), _video(V2, 1920, 1080, 30.0, area=60000))
-    fake["facts"][V1] = {"fps": 24.0, "width": 1280, "height": 720, "duration": 30.0}
-    fake["facts"][V2] = {"fps": 60.0, "width": 1920, "height": 1080, "duration": 30.0}
+    fake["pages"][P1] = _page(_video(V1, 1280, 720, 10.0), strip=[(V2, 1920, 1080, 29.5)])
+    fake["facts"][V1] = {"fps": 24.0, "width": 1280, "height": 720, "duration": 10.0}
+    fake["facts"][V2] = {"fps": 60.0, "width": 1920, "height": 1080, "duration": 29.5}
     assert studio.run_studio_cycle() == 1
     row = renders.open_renders()[0]
-    assert (row["state"], row["video"], row["upscale_post"]) == ("ready", V2, V2) and not fake["asked"]
+    assert row["state"] == "rendering" and V2 not in row["seen"] and not fake["posted"]
 
 
 def test_another_renders_60fps_clip_on_the_page_is_never_taken(clock, agent):
@@ -414,14 +416,12 @@ def test_another_renders_60fps_clip_on_the_page_is_never_taken(clock, agent):
 def test_a_clip_that_never_reaches_60fps_is_never_posted(clock, agent):
     fake, renders, _ = agent
     assert studio.run_studio_cycle() == 1
-    cuts = [_video("%08d-0000-4000-8000-000000000000" % n, 1920, 1080, 30.0) for n in range(3)]
-    for cut in cuts:
-        fake["facts"][cut["id"]] = {"fps": 24.0 + cuts.index(cut), "width": 1920, "height": 1080, "duration": 30.0}
-    for look, page in enumerate([P1, P1, P2, P2, P2, P2]):                    # a new cut, then a quiet look, each time
+    fake["pages"][P1] = _page(_video(V1, 1280, 720, 30.0), strip=[(V1, 1280, 720, 30.0)])
+    fake["facts"][V1] = {"fps": 24.0, "width": 1280, "height": 720, "duration": 30.0}
+    for _ in range(20):                                                        # an hour of looks, past the deadline
         _later(clock, 3)
-        fake["pages"][page] = _page(*cuts[:1 + look // 2])
         studio.run_studio_cycle()
-    assert renders.renders()[-1]["state"] == "failed" and len(fake["asked"]) == 2 and not fake["posted"]
+    assert renders.renders()[0]["state"] == "failed" and not fake["posted"]
 
 
 def test_a_render_past_its_deadline_is_given_up_and_frees_the_slot(clock, agent):
@@ -474,17 +474,3 @@ def test_dance_tracks_need_a_file_title_and_moves_and_a_saga_slot_needs_its_brie
             config.parse(tmp_path, bad)
     cfg = config.parse(tmp_path, {**base, "slots": [{"clock": "09:50", "kind": "saga"}], "saga_brief": "Elon & Optimus"})
     assert cfg.slots[0].kind == "saga" and cfg.tracks() == ()
-
-
-def test_the_conversion_is_asked_where_the_conversation_stands(clock, agent, monkeypatch):
-    """2026-12-05, 14:56: the clip's page had moved to its latest video, and asking on the old id failed."""
-    fake, renders, _ = agent
-    moved = "152a188b-940e-4d20-b967-b976318e40d1"
-    monkeypatch.setattr(studio.grok_imagine, "open_post", lambda post, href="": dict(fake["pages"][post], post=moved))
-    assert studio.run_studio_cycle() == 1
-    fake["pages"][P1] = _page(_video(V1, 1280, 720, 10.0))
-    fake["facts"][V1] = {"fps": 24.0, "width": 1280, "height": 720, "duration": 10.0}
-    for _ in range(2):
-        _later(clock, 3)
-        studio.run_studio_cycle()
-    assert fake["asked"] and fake["asked"][0][0] == moved

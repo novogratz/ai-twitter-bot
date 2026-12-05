@@ -636,7 +636,7 @@ past a bound is brought back to it and logged as a `[SETTINGS]` warning.
 | `CREATIVE_IMAGINE_SECONDS` | int | `15` | floor `6`, ceiling `15` | Grok Imagine clip length for studio posts: 6, 10 or 15 seconds (Operator, 2026-12-04: "you can do 15 seconds video"). |
 | `CREATIVE_WATCH_SECONDS` | int | `10` | floor `6`, ceiling `15` | Grok Imagine clip length for a watched-author response: 6, 10 or 15 seconds; shorter clips answer faster. |
 | `CREATIVE_60FPS` | 0 or 1 | `0` |  | Every Grok Imagine clip is made in Agent mode, converted by the Agent with ffmpeg to 1080p at 60 frames per second, and posted only once one of its videos measures 50 fps or more; a clip that never does is not posted (Operator, 2026-12-05: "make sure they all high quality 60 fps", "fully 60 fps"). The dances carry their song. Off: clips come from Video mode at 24 fps. |
-| `CREATIVE_RENDERS_IN_FLIGHT` | int | `2` | floor `1`, ceiling `4` | Agent clips rendering or upscaling at once; a new one starts only below this. |
+| `CREATIVE_RENDERS_IN_FLIGHT` | int | `1` | floor `1`, ceiling `4` | Agent clips rendering at once; a new one starts only below this. One at a time: a clip's 60 fps version is told apart from another clip's only by coming after it started. |
 | `CREATIVE_RENDER_CHECK_SECONDS` | int | `150` | floor `60`, ceiling `900` | Seconds between two looks at a clip still rendering on Grok's side. |
 | `CREATIVE_RENDER_TIMEOUT_MINUTES` | int | `50` | floor `15`, ceiling `180` | An Agent clip not ready at 60 fps this long after its start is given up, never posted. |
 | `CREATIVE_WATCH_MAX_AGE_MINUTES` | int | `45` | floor `5`, ceiling `240` | A watched-author original older than this gets no Grok Imagine response. |
