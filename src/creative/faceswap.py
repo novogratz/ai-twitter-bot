@@ -23,7 +23,7 @@ import tempfile
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from ..core import account, settings, state_store
+from ..core import account, settings, state_store, work_priority
 from ..core.logger import log
 from ..guards import active_hours, creative_store, faceswap_store as store
 from ..x import safari, x_urls
@@ -42,20 +42,23 @@ def run_faceswap_cycle() -> None:
     if not cfg.faceswap_profiles:
         return
     now = active_hours.now_local()
-    for job in store.jobs("rendering"):
-        checked = job.get("checked") or job["at"]
-        if now - datetime.fromisoformat(checked) >= _CHECK_EVERY:
-            _advance(job, now)
-            return
+    # A reviewed remake goes out before any render check (2026-12-05: "go faster").
     ready = store.jobs("ready")
     if ready and not creative_store.refusal("faceswap", ready[0]["source"]):
         _post(ready[0])
         return
+    for job in store.jobs("rendering"):
+        checked = job.get("checked") or job["at"]
+        if now - datetime.fromisoformat(checked) >= _CHECK_EVERY:
+            with work_priority.scope(work_priority.REPLY):
+                _advance(job, now)
+            return
     # The Operator, 2026-12-05: "always have one running on redothat.ai", "when this happens
     # [a failed render] always find another one", "maybe find 20 a day or something minimum".
     if (len(store.jobs("rendering")) < settings.get("FACESWAP_IN_FLIGHT")
             and store.started_today() < settings.get("FACESWAP_STARTS_PER_DAY")):
-        _start(cfg)
+        with work_priority.scope(work_priority.REPLY):
+            _start(cfg)
 
 
 def _advance(job: dict, now) -> None:
@@ -366,7 +369,10 @@ def _post(job: dict) -> None:
         log.info("[FACESWAP] Finishing %s failed (%s); retried at the next check.", job["id"], exc)
         return
     job = {**job, "caption": with_credit(job["caption"])}
-    outcome = twitter_client.post_faceswap(path, job["caption"], job["source"])
+    # Reply priority, as the studio's posts: at routine priority the 8/10 Trump remake waited behind
+    # every feed and search read (2026-12-05).
+    with work_priority.scope(work_priority.REPLY):
+        outcome = twitter_client.post_faceswap(path, job["caption"], job["source"])
     if outcome:
         store.update(job["id"], state="posted")
         lab_chat.say(f"🚀 Posted on X: {job['caption']}\n(the receipt is on @thesimaximalist's profile)")
