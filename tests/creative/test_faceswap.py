@@ -260,3 +260,18 @@ def test_claude_reads_the_sheets_when_codex_is_locked_out(monkeypatch, tmp_path)
     assert verdict["rating"] == 8 and str(sheet.resolve()) in seen["args"][2] and "Read" in seen["args"]
     monkeypatch.setattr(subprocess, "run", lambda args, **k: subprocess.CompletedProcess(args, 1, "", "limit"))
     assert faceswap._claude_review("Rate it.", [sheet], tmp_path) == {}
+
+
+def test_an_empty_search_moves_on_to_the_next_query(monkeypatch):
+    """2026-12-05: two searches in a row came back with nothing usable and redothat sat idle."""
+    from src.creative import studio
+    seen = []
+    monkeypatch.setattr(faceswap, "_cursor", {"query": 0})
+
+    def search(query, max_tweets=20):
+        seen.append(query)
+        return [] if len(seen) < 2 else [{"url": "https://x.com/someone/status/2129000000000000001", "text": "iconic",
+                                         "likes": 50000}]
+    monkeypatch.setattr(studio, "_search", search)
+    found = faceswap.candidates(config.load())
+    assert len(seen) == 2 and seen[0] != seen[1] and found[0]["likes"] == 50000

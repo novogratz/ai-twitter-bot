@@ -227,17 +227,24 @@ def _next_person(cfg) -> tuple:
     return profiles[0]
 
 
-def candidates(cfg) -> list:
-    """Fresh viral clips from one X Top search: most-liked first, never tried before."""
-    from .studio import _search
+def candidates(cfg, *, reads: int = 3) -> list:
+    """Fresh viral clips from X Top searches, most-liked first, never tried before: the next query
+    in turn, then the next while none of the clips is usable (up to `reads` searches)."""
     queries = list(cfg.faceswap_queries)
-    if not queries:
-        return []
-    query = queries[_cursor["query"] % len(queries)]
-    _cursor["query"] += 1
-    since = (active_hours.now_local() - timedelta(days=7)).date().isoformat()
+    found = []
+    for _ in range(min(reads, len(queries))):
+        found = _one_search(cfg, queries[_cursor["query"] % len(queries)])
+        _cursor["query"] += 1
+        if found:
+            break
+    return found
+
+
+def _one_search(cfg, query: str) -> list:
+    from .studio import _search
+    since = (active_hours.now_local() - timedelta(days=14)).date().isoformat()
     found, dropped = [], {}
-    for tweet in _search(f"{query} since:{since}", max_tweets=20):
+    for tweet in _search(f"{query} since:{since}", max_tweets=30):
         url = x_urls.canonical_status_url(tweet.get("url", ""))
         text = " ".join((tweet.get("text") or "").split())
         likes = tweet.get("likes")
