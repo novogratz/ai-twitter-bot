@@ -1,3 +1,11 @@
+2026-12-05, 17:50, Elon watch every 90 s, six news takes — The `[SAFARI]` reports showed the Elon watch
+at 25-28% of Safari's time (17:11-17:41, with no new post of his in that half hour) while each Reply waited
+one to two minutes for its turn. The Operator: "ok for Elon watch at 90s and yes add 2 news slots". Locally
+`PRIORITY_WATCH_INTERVAL_SECONDS=90` (40 before): his posts are seen up to 90 s after they appear, so some
+Replies to him miss the two-minute window. creative.toml adds news slots at 05:00 and 22:30 (six a day,
+`CREATIVE_NEWS_PER_DAY=6` locally), at the edges of the day, where the 40 minutes between studio posts push
+no other slot.
+
 2026-12-05, song dances, Elon & Optimus in WoW Forever, Trump and Elon in the middle, 60 fps only — The
 Operator sent five songs ("save them in the repo and do at least 2 video dance a day with grok imagine -
 make sure its extremely smooth high 60 frames per second use the agent mode", "I gave you music use that
