@@ -9,7 +9,7 @@ from ..core import account
 KINDS = ("imagine", "news", "dance")
 _KEYS = {"prompt_file", "news_prompt_file", "slots", "slot_grace_minutes", "slot_jitter_minutes",
          "news_queries", "news_min_likes", "news_max_age_hours", "trend_queries", "excluded",
-         "dance_brief", "credit"}
+         "dance_brief", "credit", "unrecognizable"}
 
 
 class CreativeConfigError(ValueError):
@@ -41,6 +41,7 @@ class CreativeConfig:
     excluded: re.Pattern
     dance_brief: str = ""
     credit: str = ""
+    unrecognizable: re.Pattern = re.compile(r"(?!)")
 
 
 def _text(folder: Path, name, key) -> str:
@@ -92,7 +93,15 @@ def parse(folder: Path, raw: dict) -> CreativeConfig:
         trend_queries=_queries(raw, "trend_queries"),
         excluded=excluded,
         dance_brief=_string(raw, "dance_brief", 2000),
-        credit=_string(raw, "credit", 60))
+        credit=_string(raw, "credit", 60),
+        unrecognizable=_pattern(raw, "unrecognizable"))
+
+
+def _pattern(raw, key):
+    try:
+        return re.compile(raw.get(key, r"(?!)"), re.I)
+    except (re.error, TypeError) as exc:
+        raise CreativeConfigError(f"{key} must be a regular expression") from exc
 
 
 def _string(raw, key, limit) -> str:

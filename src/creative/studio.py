@@ -219,6 +219,9 @@ def concept(kind: str, *, source: dict | None = None, leads=(), cfg=None, coach:
     if not caption or not prompt or cfg.excluded.search(caption + " " + prompt):
         log.info("[STUDIO] Idea refused (empty or excluded topic): %r", str(answer)[:200])
         return {}
+    if cfg.unrecognizable.search(prompt):
+        log.info("[STUDIO] Idea refused (a face Grok Imagine does not render well): %r", prompt[:200])
+        return {}
     seconds = answer.get("seconds") if answer.get("seconds") in (6, 10, 15) else None
     if kind == "watch":
         seconds = settings.get("CREATIVE_WATCH_SECONDS")
@@ -235,8 +238,48 @@ def concept(kind: str, *, source: dict | None = None, leads=(), cfg=None, coach:
     elif (kind == "imagine" and answer.get("quote") is True and type(answer.get("source")) is int
           and 1 <= answer["source"] <= min(5, len(leads))):
         quote = leads[answer["source"] - 1]["url"]
-    return {"caption": caption, "prompt": prompt, "seconds": seconds, "aspect": aspect, "quote": quote,
+    idea = {"caption": caption, "prompt": prompt, "seconds": seconds, "aspect": aspect, "quote": quote,
             "idea": _clean(answer.get("idea"), 300)}
+    quoted_text = source["text"] if kind == "watch" and source else next(
+        (lead["text"] for lead in leads if lead["url"] == quote), "")
+    if why := viewer_refusal(idea, quoted_text):
+        log.info("[STUDIO] Idea refused by the viewer check (%s): %r", why, caption)
+        return {}
+    return idea
+
+
+# A standalone caption that leans on news the viewer cannot see (first live day, 2026-12-04:
+# "The Dec 10 waitlist just got a lot longer" with nothing quoted was "missing context").
+_NEWS_HOOK = re.compile(
+    r"\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|"
+    r"oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.? ?\d{1,2}\b|\b\d{1,2}(?:st|nd|rd|th)\b|\bwaitlist|\bwait ?list|"
+    r"\b(?:the|this|that|today'?s|tonight'?s|new) (?:launch|update|release|drop|news|announcement|benchmark|leak|rumou?r)s?\b|"
+    r"\b(?:just (?:dropped|launched|announced|shipped|released))\b", re.I)
+
+
+def viewer_refusal(idea: dict, quoted_text: str = "") -> str:
+    """Would someone scrolling X get this post at once? "" when yes."""
+    if not idea.get("quote") and _NEWS_HOOK.search(idea["caption"]):
+        return "standalone caption refers to news the viewer cannot see"
+    answer = _ask("\n".join([
+        "You are a strict first-time viewer test for an X post. Someone scrolling X sees ONLY the caption, the",
+        "video described below and, when there is one, the quoted post under it. They have seen no news today.",
+        "Answer ONLY JSON: {\"clear\": true or false, \"score\": 0-10, \"why\": \"...\"}. clear is false when the",
+        "caption or the clip depends on anything they cannot see (a date, a launch, a waitlist, an inside joke,",
+        "a post that is not quoted) or does not match the video. score is how much people would want to like,",
+        "share and follow for it: funny, impressive or delightful scores high; confusing or bland scores low.",
+        f"Caption: {json.dumps(idea['caption'], ensure_ascii=False)}",
+        f"Video: {json.dumps(idea.get('idea') or idea['prompt'][:600], ensure_ascii=False)}",
+        f"Quoted post under it: {json.dumps(quoted_text[:700], ensure_ascii=False) if idea.get('quote') else 'none'}"]),
+        "STUDIO_VIEWER")
+    if not answer:
+        return "viewer check unavailable"
+    score = answer.get("score")
+    if answer.get("clear") is not True:
+        return "unclear to a first-time viewer: " + str(answer.get("why", ""))[:160]
+    if type(score) not in (int, float) or score < 7:
+        return f"viewer score {score} below 7: " + str(answer.get("why", ""))[:160]
+    return ""
 
 
 def news_take(lead: dict, cfg=None) -> str:
