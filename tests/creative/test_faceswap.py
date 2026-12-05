@@ -319,3 +319,11 @@ def test_a_reviewed_face_swap_passes_the_restricted_replies_gate(settings_overri
 def test_the_caption_credits_grok_and_redothat_once():
     assert faceswap.with_credit("Iconic 🎬").endswith("Made with @grok and redothat.ai")
     assert faceswap.with_credit("x\n\nMade with @grok and redothat.ai").count("redothat.ai") == 1
+
+
+def test_a_receipt_matches_when_x_links_the_redothat_domain():
+    """2026-12-05: the Trump remake shipped but its receipt read "... and https://redothat.ai"."""
+    from src.x import grok_imagine, twitter_client
+    shown = grok_imagine.words("Donald Trump singing Made with @grok and https://redothat.ai 1")
+    wanted = grok_imagine.words("Donald Trump singing Made with @grok and redothat.ai")
+    assert twitter_client._unlinked(shown)[:len(wanted)] == wanted
