@@ -79,14 +79,21 @@ credit = "Made with @grok @imagine"
 # Face swaps on the Operator's redothat.ai (2026-12-05): "find a very viral clip on tiktok instagram
 # etc ... faceswap with either trump elon or jensen", "always do Elon Trump Jensen or Dario", "speech
 # or dance close face or stuff like that works well", "it cannot be from far away with lots of people".
-# X Top searches for viral videos with one or two big, clear faces; each read adds since:<a week ago>.
+# X Top searches for viral videos with one or two big, clear faces; each read adds since:<two weeks
+# ago>. 2026-12-05: five narrow searches at 20K likes over a week ran dry within the hour ("dont redo
+# it but find new one", "we need to have redothat.ai always doing something"); ten wider ones at 10K.
 faceswap_queries = [
-  '(speech OR monologue OR "this scene" OR interview) filter:native_video -filter:replies min_faves:20000',
-  '(dance OR dancing OR "dance challenge") filter:native_video -filter:replies min_faves:20000',
-  '(singing OR "sings" OR performance OR "live performance") filter:native_video -filter:replies min_faves:20000',
-  '(iconic OR "movie scene" OR "best scene" OR "this moment") filter:native_video -filter:replies min_faves:20000',
-  '(funny OR "i can.t" OR hilarious OR reaction) filter:native_video -filter:replies min_faves:30000',
+  '(speech OR monologue OR "this scene" OR interview) filter:native_video -filter:replies min_faves:10000',
+  '(dance OR dancing OR "dance challenge" OR choreography) filter:native_video -filter:replies min_faves:10000',
+  '(singing OR sings OR performance OR "live performance" OR cover) filter:native_video -filter:replies min_faves:10000',
+  '(iconic OR "movie scene" OR "best scene" OR "this moment" OR legendary) filter:native_video -filter:replies min_faves:10000',
+  '(funny OR "i can.t" OR hilarious OR reaction OR "bro said") filter:native_video -filter:replies min_faves:10000',
+  '(podcast OR "said this" OR "hot take" OR rant) filter:native_video -filter:replies min_faves:10000',
+  '(confidence OR aura OR "walked in" OR entrance OR "main character") filter:native_video -filter:replies min_faves:10000',
+  '(rap OR freestyle OR karaoke OR "hit the note") filter:native_video -filter:replies min_faves:10000',
+  '(motivation OR "never give up" OR "listen to this" OR "pay attention") filter:native_video -filter:replies min_faves:10000',
+  '(viral OR "went viral" OR "can.t stop watching" OR "on repeat") filter:native_video -filter:replies min_faves:10000',
 ]
-faceswap_min_likes = 20000
+faceswap_min_likes = 10000
 # The person named in the caption, and the profile label on redothat.ai.
 faceswap_profiles = { "Elon Musk" = "Elon true", "Donald Trump" = "Trump", "Jensen Huang" = "Jensen Huang", "Dario Amodei" = "Dario" }
