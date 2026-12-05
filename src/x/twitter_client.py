@@ -734,6 +734,12 @@ def _priority_source_ok(page: dict) -> bool:
         log.info("[PRIORITY] Source outside the Account's engagement niche: %s", page.get("url", ""))
         return False
     ok, why = content_guard.validate(text, kind="source", source_language=page.get("language") or "")
+    if (not ok and account.current().auto_engage_all_topics and account.watched_url(page.get("url", ""))
+            and "detected unknown" in why):
+        # Operator, 2026-12-04: "any Elon musk tweet directly like and retweet as fast as possible".
+        # A post with no detectable language (a link, an image, a few emoji) was refused on its first
+        # live day; French and every content refusal still stop the like and the repost.
+        ok, why = True, ""
     if ok:
         _, why = respect_list.scrub_text_or_skip(text)
     if not ok or why:
