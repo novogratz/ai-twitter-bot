@@ -55,7 +55,8 @@ trend_queries = [
 
 # Topics never turned into a clip or a take, whoever posts them. The watched author's like and
 # repost are separate and keep their own rules.
-excluded = '\b(elections?|vote|voting|ballots?|campaign|republicans?|democrats?|immigration|immigrants?|migrants?|deport\w*|abortion|gun\s+control|shooting|terror\w*|war|wars|gaza|israel|ukraine|russia|iran|killed|dead|death|died|funeral|tragedy|victims?|religion|religious|porn\w*|sexual|nude\w*|racis\w*|nazis?|fascis\w*)\b'
+# 2026-12-05: culture-war words added after a face-swap search picked a "Not all cultures are equal" speech.
+excluded = '\b(elections?|vote|voting|ballots?|campaign|republicans?|democrats?|immigration|immigrants?|migrants?|deport\w*|abortion|gun\s+control|shooting|terror\w*|war|wars|gaza|israel|ukraine|russia|iran|killed|dead|death|died|funeral|tragedy|victims?|religion|religious|islam\w*|muslims?|christians?|jews?|jewish|cultures|protests?|riots?|politic\w*|porn\w*|sexual|nude\w*|racis\w*|nazis?|fascis\w*)\b'
 
 # Operator, 2026-12-04: "one of the big grok imagine successes i have are those dances clips in 1080p
 # 60fps with the SI team at the white house ... I want at least 1 per day like this". The hit

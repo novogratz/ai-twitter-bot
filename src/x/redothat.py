@@ -66,6 +66,16 @@ _STEP = r"""(() => {
 })()"""
 
 
+_PROBLEM = r"""(() => JSON.stringify(document.body.innerText.split('\n').map(l => l.trim())
+  .filter(l => /too large|too long|too big|couldn.t|could not|cannot|unavailable|private|not supported|failed to|no video/i.test(l))
+  .slice(0, 5)))()"""
+
+
+def _problems() -> list:
+    value = _js(_PROBLEM)
+    return value if isinstance(value, list) else []
+
+
 def _step() -> dict:
     value = _js(_STEP)
     return value if isinstance(value, dict) else {}
@@ -107,9 +117,19 @@ def submit(link: str, profile: str) -> dict:
                  " Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,%s);"
                  " i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true}));"
                  " return 'ok'; })()" % json.dumps(link))
+    before = set(_problems())
     if filled != "ok" or not _click("Fetch"):
         raise RedothatError("video link field or Fetch button missing")
-    faces = _wait(lambda: (s := _step()).get("faces") is not None and s, 90, "face count")["faces"]
+
+    def fetched():
+        # 2026-12-05: "Video too large: 200 MB at most" showed under the link while the driver
+        # waited 90 s for a face count; any new problem line ends the wait with its own words.
+        new = [line for line in _problems() if line not in before]
+        if new:
+            raise RedothatError(new[0][:120])
+        state = _step()
+        return state.get("faces") is not None and state
+    faces = _wait(fetched, 90, "face count")["faces"]
     if not 1 <= faces <= 2:
         raise RedothatError(f"{faces} faces found; one or two clearly visible people needed")
     if not _click("Continue"):
