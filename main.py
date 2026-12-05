@@ -96,6 +96,12 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
             scheduler.add_job(awake_job(health.wrap_job(run_lab_chat_cycle, "lab_chat", safari_health=False)),
                               trigger=IntervalTrigger(seconds=60), id="lab_chat_job",
                               next_run_time=datetime.now(timezone.utc) + timedelta(seconds=20))
+        if settings.get("POST_CLEANUP_ENABLED") and not reply_only:
+            # Operator, 2026-12-05: a new post under 1,000 views at 8 hours is deleted.
+            from src.account.post_cleanup import run_post_cleanup_cycle
+            scheduler.add_job(awake_job(health.wrap_job(run_post_cleanup_cycle, "post_cleanup", safari_health=False)),
+                              trigger=IntervalTrigger(minutes=10), id="post_cleanup_job",
+                              next_run_time=datetime.now(timezone.utc) + timedelta(seconds=90))
         if settings.get("VIDEO_SHARE_ENABLED") and not reply_only:
             # 2026-11-25: reviewed viral AI videos posted with a short take; a post, so --post-only keeps it.
             from src.account.video_share_bot import run_video_share_cycle
@@ -261,6 +267,11 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
         from src.creative.faceswap import run_lab_chat_cycle
         add(health.wrap_job(run_lab_chat_cycle, "lab_chat", safari_health=False), 1,
             "lab_chat_job", first_seconds=20)
+
+    if not reply_only and settings.get("POST_CLEANUP_ENABLED"):
+        from src.account.post_cleanup import run_post_cleanup_cycle
+        add(health.wrap_job(run_post_cleanup_cycle, "post_cleanup", safari_health=False), 10,
+            "post_cleanup_job", first_seconds=90)
 
     if not reply_only and settings.get("VIDEO_SHARE_ENABLED"):
         from src.account.video_share_bot import run_video_share_cycle

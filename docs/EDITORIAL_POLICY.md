@@ -2641,3 +2641,9 @@ Development remains feature-off and video-dry-run. No test publication, live
 activation, environment edit, bot restart or existing production-state migration
 is included. Deployment and explicit activation are described in
 [`VIDEO_PIPELINE.md`](VIDEO_PIPELINE.md).
+
+2026-12-05, the 8-hour view rule — The Operator: "when we do a new post with this bot, if it does less
+than 1000 views in 8hours, delete it, otherwise leave it". `POST_CLEANUP_ENABLED`: every studio or
+face-swap post the bot confirms after the rule started is read once at 8 hours and deleted under 1,000
+views; it is the only deletion the bot makes. Replies, earlier posts and the pinned post are never
+deleted; a count that cannot be read is never taken for zero.

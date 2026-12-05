@@ -45,6 +45,14 @@ write gate now admits `FACESWAP` beside `CREATIVE`. Then: "made with @grok ... a
 caption, "always upscale to 1080p 60fps with ffmpeg", "the watermark @thesimaximalist with redothat.ai":
 `finish_video` renders 1080p (short side) at 60 fps with a two-line badge (Pillow, since this ffmpeg has
 no drawtext) bottom right, and `with_credit` ends the caption "Made with @grok and redothat.ai". grok.com moved "Post to X" out of the "Post actions" menu onto the post (three clips failed that morning); the driver clicks it directly, the menu as fallback. Face-swap turns take Safari at Reply priority, as studio posts do (the Trump remake had waited behind routine reads), and a reviewed remake is posted before any render check. First face-swap post, 10:20: https://x.com/thesimaximalist/status/2129234418913161512 (Trump, 8/10); its receipt was missed because X drew "redothat.ai" as "https://redothat.ai", so receipts ignore the scheme X adds. "Link to a list: paste the link of a single video" is read as a fetch error too.
+Then: "when we do a new post with this bot, if it does less than 1000 views in 8hours, delete it,
+otherwise leave it". `POST_CLEANUP_ENABLED` adds `post_cleanup_job` (every 10 minutes,
+`src/account/post_cleanup.py`, records in `src/guards/post_cleanup_store.py`): each post the studio or face-swap job confirmed in creative_store after
+the rule started (`since` in `post_cleanup.json`) is read once at `POST_CLEANUP_HOURS` (8); under
+`POST_CLEANUP_MIN_VIEWS` (1,000) `twitter_client.delete_own_post` removes it through the post's own menu
+(ledger action `delete`), otherwise it is kept for ever. Replies, posts from before the rule and the
+pinned post are never touched; an unreadable count is retried six times, then the post is kept; an
+unconfirmed delete is never pressed again. Each deletion is reported to the Telegram lab.
 
 2026-12-05, clips people get at once; fresher Replies to real accounts — The Operator, on the Sam
 Altman "chalkboard" clip: "i never understand anything lol ... we can do up to 4000 characters for the

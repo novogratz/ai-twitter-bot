@@ -54,6 +54,7 @@ MEME_REPOST = "meme_repost"
 VIDEO_SHARE = "video_share"  # another account's video posted with our short take
 CREATIVE = "creative"  # a studio post: a Grok Imagine clip or a take quoting AI news (2026-12-04)
 PIN = "pin"
+DELETE = "delete"  # one of our own new posts removed under the 8-hour view rule (2026-12-05)
 # Bookkeeping row beside REPLY: the answered author, for the per-author cap.
 DEBATE_TURN = "debate_turn"
 

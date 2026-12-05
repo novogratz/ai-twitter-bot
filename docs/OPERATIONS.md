@@ -604,6 +604,7 @@ Safari restart, and nothing writes over the file:
 | `faceswap_jobs.json` | Face-swap remakes on redothat.ai: source, person, generation id, state, caption; declined sources |
 | `faceswap_clips/` | Downloaded face-swap remakes awaiting review or post |
 | `faceswap_lab_chat.json` | The Telegram lab group: its chat id, update offset, the group's messages and the links it sent |
+| `post_cleanup.json` | The 8-hour view rule: when it started and, per new post, its views and whether it was kept or deleted |
 | `priority_quotes.json` | Watched quote delivery and video admission that reads quote spacing |
 | `self_reposts.json` | Own-post discovery and timed repost/undo dispatch |
 | `reposted_tweets.json` | Repost writes and Original publication admission, which need its pending reservations |
