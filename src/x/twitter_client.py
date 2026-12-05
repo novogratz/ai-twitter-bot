@@ -2721,3 +2721,74 @@ def like_own_tweet_replies() -> list[LikeOutcome]:
         finally:
             safari.close_front_tab()
 
+
+
+_DELETE_STEP = r"""(() => {
+  const id = %s, step = %s;
+  const art = [...document.querySelectorAll('article[data-testid="tweet"]')].find(a => {
+    const t = a.querySelector('time[datetime]'); const l = t && t.closest('a[href*="/status/"]');
+    return l && (l.getAttribute('href') || '').endsWith('/status/' + id); });
+  if (step === 'caret') {
+    if (!art) return 'no_post';
+    const c = art.querySelector('[data-testid="caret"]'); if (!c) return 'no_caret'; c.click(); return 'ok'; }
+  if (step === 'menu') {
+    const m = [...document.querySelectorAll('[role="menuitem"]')].find(e => e.innerText.trim() === 'Delete');
+    if (!m) return 'no_delete'; m.click(); return 'ok'; }
+  if (step === 'confirm') {
+    const b = document.querySelector('[data-testid="confirmationSheetConfirm"]');
+    if (!b) return 'no_confirm'; b.click(); return 'ok'; }
+  if (step === 'gone') {
+    const t = document.body.innerText;
+    return art ? 'present' : (/doesn.t exist|was deleted|post is unavailable/i.test(t) ? 'gone' : 'unknown'); }
+  return 'bad_step';
+})()"""
+
+
+def delete_own_post(url: str) -> WriteOutcome:
+    """Delete one of the bot's own new posts (Operator, 2026-12-05: "if it does less than 1000 views
+    in 8hours, delete it"). Only a post creative_store confirmed as ours, made after the rule
+    started; the post is found by its status ID and its own menu is used, never a shortcut."""
+    from ..core import account
+    from ..guards import action_guard, active_hours, post_cleanup_store
+    url = x_urls.canonical_status_url(url)
+    sid = x_urls.status_id(url) if url else ""
+    state = {"confirmed": False}
+
+    def admit():
+        why = ("not a status URL" if not sid
+               else "not our post" if x_urls.author(url) not in account.own_handles()
+               else "not a post the bot made after the view rule started" if not post_cleanup_store.eligible(url)
+               else "outside Waking hours" if not active_hours.is_active() else "")
+        if why:
+            log.info("[DELETE] Refused (%s): %s", why, url)
+            return WriteOutcome.REFUSED
+        return None
+
+    def run_step(step):
+        return safari._run_js(_DELETE_STEP % (json.dumps(sid), json.dumps(step)), 8, log_prefix="[DELETE]")
+
+    def steps():
+        if not safari.open_url(url):
+            return WriteOutcome.FAILED
+        time.sleep(5)
+        for step in ("caret", "menu"):
+            answer = run_step(step)
+            if answer != "ok":
+                log.info("[DELETE] %s step: %s", step, answer)
+                return WriteOutcome.FAILED
+            time.sleep(1.5)
+        require_active()
+        if run_step("confirm") != "ok":
+            return WriteOutcome.FAILED
+        state["confirmed"] = True
+        time.sleep(3)
+        safari.open_url(url)
+        time.sleep(5)
+        gone = run_step("gone")
+        log.info("[DELETE] After the delete the status page reads: %s", gone)
+        return WriteOutcome.SHIPPED if gone == "gone" else WriteOutcome.UNCONFIRMED
+
+    return confirmed_write.run(
+        "DELETE", WriteOutcome, would=lambda: f"delete our post {url}",
+        rows=lambda: [(action_guard.DELETE, url)],
+        before_lock=(admit, confirmed_write.DRY_RUN_EXIT), under_lock=(admit,), steps=steps)

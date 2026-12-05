@@ -294,6 +294,7 @@ The reply jobs live in `src/replies/`; `engage_job`,
 | `studio_job` | 1 min (own worker) | With `CREATIVE_ENABLED`: a Grok Imagine response to a new watched original first, else the earliest open slot of `creative.toml` (Grok Imagine banger, daily dance or AI news take), else one of the coach's ideas; one studio post at most per run. |
 | `faceswap_job` | 2 min (own worker) | With `FACESWAP_ENABLED`: read a rendering redothat.ai remake, or download, review and caption a Done one, or post a reviewed one when the studio spacing allows, or start one viral clip with the next cast member. |
 | `lab_chat_job` | 1 min | With `TELEGRAM_FACESWAP_TOKEN`: read the face-swap lab's Telegram group (links become the next remakes, "status" gets a summary, notes are kept). |
+| `post_cleanup_job` | 10 min | With `POST_CLEANUP_ENABLED`: a new studio or face-swap post under `POST_CLEANUP_MIN_VIEWS` views at `POST_CLEANUP_HOURS` is deleted, otherwise kept. |
 | `coach_job` | 1 min (reads every `COACH_READ_MINUTES`) | With `COACH_CHAT_URL`: reads the Grok coach's newest report, answers its fresh picks with its lines through the Reply pipeline, passes its ideas to the studio. |
 | `replyback_job` | Disabled for the live Account | Replies under our latest post to people who answered it (debate turns, cap shared with `debate_job`), then visits and likes up to 5 of their profiles. It never follows: `follow_engagers_job` owns engager follows. |
 | `babysit_job` | Disabled for the live Account | Runs an extra replyback cycle while our latest post is under an hour old. |
