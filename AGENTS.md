@@ -34,6 +34,9 @@ its main video, and X's composer must hold that very file. A clip not at 60 fps 
 it. The first start-up clip was lost at "Agent mode not reached": the Agent button was clicked before the
 page answered clicks; the click is now tried up to three times, five seconds each. The side list's
 thumbnails load only their metadata (readyState 1), so a video counts from readyState 1 with a known length.
+First 60 fps post, 15:39: https://x.com/thesimaximalist/status/2129314733182632291 (1920x1080, 60 fps, 10 s,
+with sound, posted from its own Grok page). A 60 fps clip now starts inside the gap between studio posts
+(`studio._start_refusal`; news takes and everyday stories still wait), and its post waits for the gap.
 
 2026-12-05, face swaps on redothat.ai — The Operator: "we can now do faceswap i have developed a
 tool with a friend ... find a very viral clip on tiktok instagram etc... then you ... faceswap with
