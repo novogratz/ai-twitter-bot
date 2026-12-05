@@ -618,7 +618,7 @@ past a bound is brought back to it and logged as a `[SETTINGS]` warning.
 | `FACESWAP_MIN_RATING` | int | `7` | floor `1`, ceiling `10` | A face-swap remake is posted only when the frame review rates it this high out of 10 (Operator, 2026-12-05: a semi-failed swap "we may or may not post it, you have to give it a rating on /10 and if you think we should post we post"). |
 | `TELEGRAM_FACESWAP_TOKEN` | str | blank |  | Bot token of the face-swap lab's Telegram bot (Operator, 2026-12-05): it reports every remake to the Operator and Pierre's group, with the video, its rating and the review, and takes their links and notes. Empty: no Telegram. |
 | `POST_CLEANUP_ENABLED` | 0 or 1 | `0` |  | Delete a new post of ours that has too few views after a while (Operator, 2026-12-05: "when we do a new post with this bot, if it does less than 1000 views in 8hours, delete it, otherwise leave it"). Only the bot's own studio and face-swap posts made after the rule started; never Replies or the pinned post. |
-| `POST_CLEANUP_HOURS` | int | `8` | floor `1`, ceiling `72` | Hours after a new post when its views are read once to keep or delete it. |
+| `POST_CLEANUP_HOURS` | int | `16` | floor `1`, ceiling `72` | Hours after a new post when its views are read once to keep or delete it. |
 | `POST_CLEANUP_MIN_VIEWS` | int | `1000` | floor `1`, ceiling `1000000` | A new post with fewer views than this at POST_CLEANUP_HOURS is deleted. |
 | `CREATIVE_MIN_GAP_MINUTES` | int | `40` | floor `15`, ceiling `240` | Minutes between two studio posts, uncertain sends included. |
 | `CREATIVE_WATCH_GAP_MINUTES` | int | `10` | floor `5`, ceiling `120` | Minutes a watched-author response keeps from the latest studio post, so it can answer fast. |

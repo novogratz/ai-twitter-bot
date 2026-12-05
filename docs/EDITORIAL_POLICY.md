@@ -2653,3 +2653,7 @@ pick videos up to 30seconds max" (`FACESWAP_MAX_SECONDS`, read on redothat befor
 the day's five best face-swap posts every 30 minutes in the group with the Operator, Pierre and
 @RedothatAiBot. Reports read public counters only; nothing in the group posts to X except the clip
 links sent there, which go through every face-swap rule.
+
+2026-12-05, sixteen hours instead of eight — The Operator, at 11:30: "update the 8h to 16h for the
+deletion 1k". `POST_CLEANUP_HOURS` is 16: a new studio or face-swap post is read once at 16 hours and
+deleted under 1,000 views. Nothing else in the rule changes.
