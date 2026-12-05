@@ -33,6 +33,7 @@ from ..guards import action_guard
 from ..guards.active_hours import OutsideActiveHours, require_active, reply_activity
 from ..guards.reply_admission import Refusal, Verdict, judge_parent
 from ..x import twitter_client, x_urls
+from . import reply_style
 from . import reply_generator
 from .reply_generator import Generation, Outcome, ReplyCall
 
@@ -485,8 +486,9 @@ def _send(job: Job, candidate: Candidate, author: str, generation: Generation) -
             start = time.monotonic()
             try:
                 source = {"expected_text": candidate.text} if settings.get("REPLY_INVITED_ONLY") else {}
-                if candidate.gif:
-                    source["gif_query"] = candidate.gif
+                gif = candidate.gif or reply_style.gif_for(url, reply)
+                if gif:
+                    source["gif_query"] = gif
                 shipped = twitter_client.reply_to_tweet(url, reply, debate_turn=job.debate_turn,
                                                         on_refused=refusals.append, **source)
             except (OutsideActiveHours, StateUnreadable):

@@ -77,7 +77,15 @@ def ideas_text(report: str) -> str:
             return f" (ready caption: {caption!r})"
         return ""
     lines = [line.strip() for line in _LINK.sub(link, report or "").splitlines()]
-    return "\n".join(line for line in lines if line)[:5000]
+    # Operator, 2026-12-05: "Follow more the grok bot except the one where he says post less or reply
+    # less": advice to slow down never reaches the studio.
+    return "\n".join(line for line in lines if line and not SLOW_DOWN.search(line))[:5000]
+
+
+SLOW_DOWN = re.compile(
+    r"\b(?:post|posting|reply|replying|replies|tweet|tweeting)\w*\s+(?:less|fewer|slower)\b|\b(?:fewer|less)\s+"
+    r"(?:posts?|replies|tweets?|content)\b|\bslow (?:it )?down\b|\bbreathe\b|\bcut back\b|\bhold off\b|\bundo\b"
+    r"|\btake a break\b|\bpause\b|\bspac(?:e|ing) (?:out|them)\b|\btoo (?:many|much|spammy|often)\b", re.I)
 
 
 def warnings(report: str) -> list:

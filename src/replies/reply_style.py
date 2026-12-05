@@ -181,3 +181,31 @@ def render(chosen: Card, *, avoid=(), heart_note: str = "") -> str:
                  "post needs kindness), use the closest length and tone that fits instead; never SKIP just "
                  "because of the style.")
     return "\n".join(lines)
+
+
+# Operator, 2026-12-05: "For replies sometimes reply with a GIF, like maybe 30% of the time". The GIF
+# follows the Reply's own mood; the draw is stable per status, so a retried Reply keeps its choice.
+_GIF_MOODS = (
+    (re.compile(r"😂|🤣|💀|\blol\b|\blmao\b|\bhaha", re.I), ("laughing", "dying laughing", "lol")),
+    (re.compile(r"🤯|\bwild\b|\binsane\b|\bcrazy\b|\bno way\b", re.I), ("mind blown", "shocked", "wow")),
+    (re.compile(r"🔥|🚀|\blet'?s go\b|\bhuge\b|\bbanger\b", re.I), ("lets go", "fire", "hype")),
+    (re.compile(r"❤️|💙|🩷|😍|\blove\b|\bcute\b|\bbeautiful\b", re.I), ("love it", "heart eyes", "so cute")),
+    (re.compile(r"👀|\bhmm\b|\bcurious\b|\?\s*$", re.I), ("eyes", "thinking", "interesting")),
+    (re.compile(r"👏|\bcongrats\b|\bwell done\b|\bnailed\b|\bimpressive\b", re.I), ("applause", "slow clap", "nailed it")),
+    (re.compile(r"\bfacts\b|\bexactly\b|\bagree\b|\btrue\b|💯", re.I), ("exactly", "facts", "nodding")),
+)
+
+
+def gif_for(url: str, reply: str) -> str:
+    """A GIF search for this Reply, or "" (most Replies, and every one the share does not draw)."""
+    import zlib
+    from ..core import settings
+    from ..x import x_urls
+    share = settings.get("REPLY_GIF_SHARE")
+    sid = x_urls.status_id(x_urls.canonical_status_url(url) or "") or url
+    if not share or (zlib.crc32(f"gif:{sid}".encode()) % 1000) / 1000 >= share:
+        return ""
+    for pattern, queries in _GIF_MOODS:
+        if pattern.search(reply or ""):
+            return queries[zlib.crc32(sid.encode()) % len(queries)]
+    return ("this is fine", "nice", "yes", "big mood")[zlib.crc32(sid.encode()) % 4]

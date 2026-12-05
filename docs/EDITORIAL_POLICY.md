@@ -2657,3 +2657,9 @@ links sent there, which go through every face-swap rule.
 2026-12-05, sixteen hours instead of eight — The Operator, at 11:30: "update the 8h to 16h for the
 deletion 1k". `POST_CLEANUP_HOURS` is 16: a new studio or face-swap post is read once at 16 hours and
 deleted under 1,000 views. Nothing else in the rule changes.
+
+2026-12-05, cinema clips, one per Elon post, GIFs, a louder coach — Grok Imagine prompts ask for 60 frames
+per second, photorealism and several shots (Grok renders 24 fps; clips still post through Grok). Up to
+20 Grok Imagine responses to the watched author a day, 30 studio posts in all. The coach's advice to post
+or reply less is ignored; up to eight of its ideas a day become posts. About three ordinary Replies in
+ten carry a GIF from X's own picker.

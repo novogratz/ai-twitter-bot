@@ -149,3 +149,17 @@ def test_a_refused_rewrite_declines_the_post(monkeypatch):
     shipped, calls, sent = run_with_drafts(monkeypatch, ["Love it. So good. Really fun. Great idea."] * 2)
     assert shipped == 0 and len(calls) == 2 and sent == []
     assert url() in pipeline._skipped["style_test"]
+
+
+def test_about_three_replies_in_ten_carry_a_gif_that_fits_the_mood(settings_override):
+    """Operator, 2026-12-05: "sometimes reply with a GIF, like maybe 30% of the time"."""
+    from src.replies import reply_style
+    settings_override(REPLY_GIF_SHARE=0.3)
+    urls = [f"https://x.com/someone/status/21290000000000{n:05d}" for n in range(1000)]
+    picks = [reply_style.gif_for(u, "haha this is wild 😂") for u in urls]
+    share = sum(1 for p in picks if p) / len(picks)
+    assert 0.25 < share < 0.35
+    assert {p for p in picks if p} <= {"laughing", "dying laughing", "lol"}
+    assert reply_style.gif_for(urls[0], "x") == reply_style.gif_for(urls[0], "x")
+    settings_override(REPLY_GIF_SHARE=0.0)
+    assert not any(reply_style.gif_for(u, "lol") for u in urls[:50])
