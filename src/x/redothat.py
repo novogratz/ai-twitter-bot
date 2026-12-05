@@ -139,7 +139,16 @@ def submit(link: str, profile: str) -> dict:
             raise RedothatError(new[0][:120])
         state = _step()
         return state.get("faces") is not None and state
-    faces = _wait(fetched, 90, "face count")["faces"]
+    try:
+        # A long clip can take minutes to fetch ("You can reload the page: fetching carries on").
+        faces = _wait(fetched, 180, "face count")["faces"]
+    except RedothatError as exc:
+        if str(exc) != "face count did not appear":
+            raise
+        form = _js("(() => { " + _FORM + " const i = text.indexOf('Step 1 of 3');"
+                   " return JSON.stringify(text.slice(i).replace(/\\n+/g, ' | ').slice(0, 400)); })()")
+        log.info("[FACESWAP] No face count after Fetch; the form shows: %s", str(form)[:400])
+        raise RedothatError("face count did not appear" + (" (still fetching)" if "Fetching" in str(form) else "")) from None
     if not 1 <= faces <= 2:
         raise RedothatError(f"{faces} faces found; one or two clearly visible people needed")
     if not _click("Continue"):
