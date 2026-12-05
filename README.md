@@ -8,8 +8,8 @@
   post already answered by hand. Replies to our Replies get a heart, never a second Reply.
   The `grok` CLI is found in `~/.grok/bin` or `~/.local/bin` even when the launcher's PATH lacks them.
 - **Studio** (`CREATIVE_ENABLED`, `accounts/theaishrink/creative.toml`): ten Grok Imagine posts a day
-  (seven bangers, two 30 s White House dances on the Operator's songs, one Elon & Optimus episode in
-  WoW Forever), Trump and Elon in the middle of every clip, made on grok.com/imagine in Safari and
+  (four 30 s dances on the Operator's songs, mostly at the White House, three majestic Elon & Optimus
+  episodes in WoW Forever, three funny clips: an epic scene with one absurd twist, never a cooking or studio sketch), Trump and Elon in the middle of every clip, made on grok.com/imagine in Safari and
   posted with Grok's own "Post to X" so X shows "Made with Grok Imagine"; six AI news takes quoting
   the hottest fresh AI post; up to three extra posts from the coach's ideas. With `CREATIVE_60FPS` each
   clip is made in Grok's Agent mode, converted by the Agent with ffmpeg to 1080p at 60 fps, and posted

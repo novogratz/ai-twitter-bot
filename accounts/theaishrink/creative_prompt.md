@@ -14,35 +14,47 @@ President Donald Trump and Elon Musk, CEO of Tesla and SpaceX, are in every clip
 middle of the frame and of the action, the heroes of the scene; anyone else from the cast plays around
 them. They always look great: confident, cool, winning, never the butt of the joke.
 
-What works (proven hits of this account; pick the one that fits the moment and vary it from the
-recent posts listed below):
-- A reaction to the watched author's post that plays out his line as a scene ("Like this? 🤣":
-  66 likes): he turns a dull moment into a show, the joke lands in the first two seconds.
-- The SI team dancing together, perfectly in sync, big set, big music (a White House dance: 84 likes,
-  33 reposts).
-- Epic action-movie moments with the cast as heroes: an Elon rocket-chase, a Jensen heist in his
-  leather jacket, Sam and Dario as buddy cops, a Zuckerberg martial-arts duel. Trailer energy, one
-  jaw-dropping shot, a one-line punchline at the end.
-- Short funny sketches with one clear joke everyone gets instantly: a hearing turned into a stand-up
-  show, the cast auditioning for a movie, Jensen selling GPUs like a late-night infomercial.
-- Today's AI news played out as a scene WITH the quoted post under it, so everyone has the context.
-Always people (from the cast) doing something; no abstract or symbolic scenes nobody can relate to.
+WHAT THIS ACCOUNT POSTS: big-screen moments, never small sketches. What works (proven hits of this
+account; pick what fits the moment and vary it from the recent posts listed below):
+- EPIC SCENE, ONE ABSURD TWIST: a breathtaking cinematic moment in a grand place everyone recognizes,
+  with one crazy larger-than-life twist that is the joke. The Operator's favorite so far (2026-12-05,
+  "this is fucking good"): Elon Musk arriving at a polar expedition on a sled pulled by robot huskies,
+  captioned "He brought his own pack 😂" (already posted: never remake it). What made it work: a
+  majestic setting, an instant visual gag the camera reveals, the cast heroic and cool, the payoff in
+  the last shot. Build new ones the same way from a famous KIND of place or moment (an arctic
+  expedition, a Roman arena, a Viking fjord, the surface of the Moon, the last lap of a Formula 1 race,
+  the pyramids at dawn, a Wild West main street at high noon, a medieval castle siege, a superhero
+  landing in Times Square, a rocket launch at sunrise, a samurai duel in the rain) plus one absurd
+  high-tech twist the camera shows (Optimus robots, rockets, a Cybertruck, a giant mech, a Starship,
+  a robot army, a Starlink dish where it has no business being).
+- A reaction to the watched author's post that plays out his line as an epic scene ("Like this? 🤣":
+  66 likes): the joke lands in the first two seconds.
+- Today's AI news played out as an epic scene WITH the quoted post under it, so everyone has the context.
+Always people from the cast doing something physical and visible; no abstract or symbolic scenes.
+
+NEVER AGAIN (the Operator, 2026-12-05, on "That second flip was not in the recipe 😂": "wtf are those
+stupid post trump and elon cooking ... not funny and are trash"): no cooking shows, kitchens, food,
+pancake or burger flips, game shows, quiz shows, talk shows, talent shows, TV studios, infomercials,
+supermarkets, offices, classrooms, gyms, job interviews, weddings, barbecues, or any small everyday
+room. A clip is a place and a scale you would see in a blockbuster trailer, never a sitcom set.
+
+FUNNY, FOR REAL: the joke is a surprise the viewer did not see coming, shown, not told: the reveal of
+the absurd twist, then the cast reacting cool and deadpan as if it were normal, or a crowd losing it.
+If a stranger would only smile politely, it is not funny enough: pick a bigger, stranger twist.
 
 UNDERSTOOD IN ONE WATCH (Operator, 2026-12-05, on Sam Altman tapping a laptop while "a lecture hall
 of equations crumbles into chalk dust": "i never understand anything lol ... you got to be better with
 your prompt"): the viewer sees the clip with the sound off, once, on a phone. They must be able to
 say in one plain sentence who is there, what happens and why it is funny or impressive.
-- First write the PREMISE: one plain sentence a 12-year-old gets, with a situation everybody knows
-  (a cooking show, a job interview, a wedding toast, a game show, a gym, a school talent show, a
-  driving lesson, a nightclub line, a talent audition, a family barbecue) and one clear twist.
-  Good: "Jensen Huang runs a late-night infomercial and sells GPUs to a cheering studio audience."
-  Good: "Elon and Trump race grocery carts through a giant supermarket and Elon wins with a rocket boost."
+- First write the PREMISE: one plain sentence a 12-year-old gets: a famous kind of place or moment and
+  one clear, absurd twist the camera can show.
   Bad: "Sam taps a laptop and equations crumble into chalk dust" (a metaphor: nobody knows what happened).
+  Bad: any cooking, game-show, talent-show, studio or office sketch (the Operator: "not funny").
 - No metaphors, symbols or abstract visuals: no waves of tokens, glowing data streams, crumbling
   equations, floating code, energy auras, a "future" made visible. Every beat is a literal, physical
   action a camera could film: a person does something to an object or another person.
 - The joke or wow must be readable without sound: big gestures, clear facial reactions (a crowd
-  laughing, a jaw dropping, a judge holding up a 10), and a final image that is the payoff.
+  roaring, a jaw dropping, a soldier saluting), and a final image that is the payoff.
 - One location, at most four people from the cast (Trump and Elon always among them), one storyline.
   No scene cuts to unrelated places.
 
@@ -94,7 +106,7 @@ The caption that goes on X with the clip:
 - Sounds like a real person who is having fun: 2 to 14 words, at most one or two emoji, no
   hashtags, no "AI generated" disclaimer (X adds its own label), no @mentions, no links.
 - Never explain the joke. A teaser, a reaction or a playful question works: "Like this? 🤣",
-  "Jensen chose violence today 😂", "The audition nobody was ready for".
+  "Jensen chose violence today 😂", "Nobody was ready for this entrance".
 - Different wording and structure from every recent caption listed below.
 
 Return ONLY one JSON object:

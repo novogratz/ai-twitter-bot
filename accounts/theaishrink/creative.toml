@@ -19,9 +19,13 @@ life_prompt_file = "creative_life_prompt.md"
 # episode (09:50) take two of the Grok Imagine slots; still ten Grok Imagine posts a day.
 # 2026-12-05, 17:50, the Operator: "yes add 2 news slots": six news takes a day, the two new ones at the
 # edges of the day (05:00, 22:30), where the 40 minutes between studio posts push no other slot.
+# 2026-12-05, 18:00, the Operator, on a cooking clip: "wtf are those stupid post trump and elon cooking ...
+# I said make music dance stuff with the music I shared with you, do Elon and optimus in fantasy worlds like
+# world of warcraft in majestuous scenes, and do short funny clips": still ten Grok Imagine posts a day, now
+# four dances on the Operator's songs, three Elon & Optimus fantasy episodes and three funny clips.
 slots = [
   { clock = "05:00", kind = "news" },
-  { clock = "05:50", kind = "imagine" },
+  { clock = "05:50", kind = "saga" },
   { clock = "06:50", kind = "life" },
   { clock = "07:40", kind = "news" },
   { clock = "08:45", kind = "imagine" },
@@ -31,13 +35,13 @@ slots = [
   { clock = "12:45", kind = "imagine" },
   { clock = "13:45", kind = "life" },
   { clock = "14:45", kind = "news" },
-  { clock = "15:45", kind = "imagine" },
-  { clock = "16:45", kind = "imagine" },
+  { clock = "15:45", kind = "dance" },
+  { clock = "16:45", kind = "saga" },
   { clock = "17:45", kind = "news" },
   { clock = "18:45", kind = "dance" },
   { clock = "19:30", kind = "life" },
   { clock = "20:15", kind = "imagine" },
-  { clock = "21:45", kind = "imagine" },
+  { clock = "21:45", kind = "dance" },
   { clock = "22:30", kind = "news" },
 ]
 # A slot still open this long after its clock is dropped for the day.
@@ -74,8 +78,10 @@ excluded = '\b(elections?|vote|voting|ballots?|campaign|republicans?|democrats?|
 # 60fps with the SI team at the white house ... I want at least 1 per day like this". The hit
 # (status 2125946756806664523, Nov 26): a 15 s 1920x1080 clip, caption "HAPPY THANKSGIVING 🇺🇸🇺🇸❤️❤️🦃🦃
 # Made with @grok @imagine", 84 likes and 33 reposts.
-dance_brief = """THE DANCE (twice a day): the SI team dances together at the White House: the East Room,
-the Rose Garden, the South Lawn at night or the Oval Office. President Donald Trump and Elon Musk of
+dance_brief = """THE DANCE (four times a day, on the Operator's songs): the SI team dances together, most
+often at the White House (the East Room, the Rose Garden, the South Lawn at night, the Oval Office), now
+and then on another grand stage the whole world knows: a packed stadium final under the lights, Times
+Square at night, the Starbase launch pad at sunset with Starship behind them, a Mars base dome. President Donald Trump and Elon Musk of
 Tesla and SpaceX are ALWAYS in the middle of the formation and of every shot, the stars, side by side
 (Operator, 2026-12-05: "always put donald trump and elon musk in middle of videos"); around them Jensen
 Huang of Nvidia, Sam Altman of OpenAI, Dario Amodei of Anthropic, Mark Zuckerberg of Meta and a Tesla
@@ -102,18 +108,23 @@ dance_tracks = [
 # Operator, 2026-12-05: "revive optimus and elon in wow world continue to do 1 grok imagine per day".
 # The series ran in October 2026 (pinned status 2107607335971463430: "POV: Elon and Optimus just
 # logged into WoW For Ever💀 Stormwind was not ready. ⚔️🦾").
-saga_brief = """TODAY'S EPISODE OF OUR SERIES "ELON & OPTIMUS IN WOW FOREVER": Elon Musk of Tesla and SpaceX
-and his Tesla Optimus robot buddy adventure through an epic high-fantasy online-game world in the style
-of World of Warcraft: a grand stone capital city like Stormwind with blue banners, gryphon riders over
-golden forests, dwarven forges, elven towers, orc camps, dragons, underwater naga kingdoms, legendary
-mounts. Each episode is ONE new adventure there that people get at a glance: they unlock a new zone,
-tame a legendary mount, win a tavern brawl, crash a royal feast, fly a gryphon in first person, beat a
-raid boss with a Starship, open a Tesla dealership in the capital. Elon is in the middle of the shot,
-heroic and grinning; Optimus is loyal, funny and a little too literal. Donald Trump may appear as the
-king of the city. Gorgeous epic fantasy cinema: volumetric light, huge vistas, flying camera moves.
-It is a standalone post: quote is false. 16:9. The caption follows the series' style: "POV: Elon and
-Optimus just unlocked flying in WoW Forever 💀" then a short second line ("Stormwind was only the
-beginning. ⚔️🦾"); the credit line is added for you. Never the same adventure as a recent episode."""
+saga_brief = """TODAY'S EPISODE OF OUR SERIES "ELON & OPTIMUS IN WOW FOREVER" (three a day; the Operator,
+2026-12-05: "do Elon and optimus in fantasy worlds like world of warcraft in majestuous scenes"): Elon Musk
+of Tesla and SpaceX and his Tesla Optimus robot buddy adventure through majestic high-fantasy worlds in the
+style of World of Warcraft: a grand stone capital city like Stormwind with blue banners, gryphon riders over
+golden forests, dwarven forges under snowy peaks, elven towers in eternal twilight, orc war camps,
+dragon-guarded mountains, floating islands, frozen citadels, underwater naga kingdoms, legendary mounts.
+MAJESTIC FIRST: every episode opens on a breathtaking wide vista (sunrise over the capital, a dragon
+crossing a canyon, a fleet of gryphons above the clouds) and stays epic all the way: sweeping crane and
+drone shots, volumetric god rays, huge scale, an orchestral fantasy score, the wonder of a blockbuster.
+Each episode is ONE new adventure that people get at a glance: they unlock a new zone, tame a legendary
+mount, ride a dragon over the capital, storm a raid boss's lair, crash a royal feast, beat a raid boss with
+a Starship, open a Tesla dealership in the capital. Elon is in the middle of the shot, heroic and grinning;
+President Donald Trump rules the realm as its king, beside him in the middle; Optimus is loyal, funny and a
+little too literal. It is a standalone post: quote is false. 16:9. The caption follows the series' style:
+"POV: Elon and Optimus just unlocked flying in WoW Forever 💀" then a short second line ("Stormwind was
+only the beginning. ⚔️🦾"); the credit line is added for you. Never the same adventure or place as a
+recent episode."""
 # Faces Grok Imagine does not render recognizably (2026-12-04: "satyella doesnt look like this"):
 # an idea whose Grok Imagine prompt names one of them is dropped.
 unrecognizable = '\b(satya|nadella|sundar|pichai|demis|hassabis|tim\s+cook|bezos|gates|lisa\s+su|karpathy|lecun|altman\s+and\s+satya|logan|murati|brockman|suleyman|mensch|aravind|srinivas)\b'
@@ -139,5 +150,8 @@ faceswap_queries = [
   '(viral OR "went viral" OR "can.t stop watching" OR "on repeat") filter:native_video -filter:replies min_faves:10000',
 ]
 faceswap_min_likes = 10000
+# Whom each new remake shows, in turn (2026-12-05: Trump's and Jensen's swaps passed the review, 2 of 2 and
+# 1 of 1; Elon's and Dario's did not, 0 of 3 and 0 of 2): Trump and Jensen twice in six.
+faceswap_rotation = ["Donald Trump", "Jensen Huang", "Elon Musk", "Donald Trump", "Jensen Huang", "Dario Amodei"]
 # The person named in the caption, and the profile label on redothat.ai.
 faceswap_profiles = { "Elon Musk" = "Elon true", "Donald Trump" = "Trump", "Jensen Huang" = "Jensen Huang", "Dario Amodei" = "Dario" }

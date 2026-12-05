@@ -2690,3 +2690,12 @@ that never does is never posted. Tonight (December 5) the bot does not sleep.
 took a quarter of Safari's time while Replies waited minutes for their turn. His posts are liked, reposted
 and answered later, and some Replies to him miss the two-minute window. Two news slots (05:00, 22:30) bring
 the news takes to six a day, inside the existing ceilings and the 40 minutes between studio posts.
+
+2026-12-05, dances, majestic fantasy and epic gags; more face swaps — On the Operator's requests ("make
+music dance stuff with the music I shared with you, do Elon and optimus in fantasy worlds like world of
+warcraft in majestuous scenes, and do short funny clips", "I dont see enough face swaps on my profile"),
+the ten daily Grok Imagine posts are four dances on the Operator's songs, three Elon & Optimus fantasy
+episodes and three funny clips, each an epic scene with one absurd twist; cooking, game-show, talent-show,
+studio and office sketches are no longer made. Face swaps start up to 40 remakes a day, four rendering at
+once, Trump and Jensen twice in six; the daily post ceiling (10), the review rating floor (7/10), the
+40 minutes between studio posts and every other gate are unchanged.

@@ -9,7 +9,7 @@ from ..core import account
 KINDS = ("imagine", "news", "dance", "life", "saga")
 _KEYS = {"prompt_file", "news_prompt_file", "slots", "slot_grace_minutes", "slot_jitter_minutes",
          "news_queries", "news_min_likes", "news_max_age_hours", "trend_queries", "excluded",
-         "dance_brief", "credit", "unrecognizable", "faceswap_queries", "faceswap_profiles",
+         "dance_brief", "credit", "unrecognizable", "faceswap_queries", "faceswap_profiles", "faceswap_rotation",
          "faceswap_min_likes", "life_prompt_file", "saga_brief", "music_folder", "dance_tracks"}
 _AUDIO = (".mp3", ".m4a", ".wav", ".aac")
 
@@ -47,6 +47,7 @@ class CreativeConfig:
     # 2026-12-05: face swaps on redothat.ai (src/creative/faceswap.py).
     faceswap_queries: tuple = ()
     faceswap_profiles: tuple = ()  # (person's name for the caption, redothat profile label)
+    faceswap_rotation: tuple = ()  # names of faceswap_profiles, whom each new remake shows in turn
     faceswap_min_likes: int = 20000
     life_prompt: str = ""  # 2026-12-05: short funny everyday-life posts of the persona
     # 2026-12-05: the daily Elon & Optimus episode, and the songs of the Agent dances.
@@ -114,6 +115,10 @@ def parse(folder: Path, raw: dict) -> CreativeConfig:
     if (not isinstance(profiles, dict) or not all(isinstance(k, str) and k.strip() and isinstance(v, str) and v.strip()
                                                    for k, v in profiles.items())):
         raise CreativeConfigError("faceswap_profiles must map a person's name to a redothat profile label")
+    rotation = raw.get("faceswap_rotation", [])
+    if not isinstance(rotation, list) or not all(
+            isinstance(name, str) and name.strip() in {k.strip() for k in profiles} for name in rotation):
+        raise CreativeConfigError("faceswap_rotation must list names of faceswap_profiles")
     return CreativeConfig(
         prompt=_text(folder, raw.get("prompt_file"), "prompt_file"),
         news_prompt=_text(folder, raw.get("news_prompt_file"), "news_prompt_file"),
@@ -130,6 +135,7 @@ def parse(folder: Path, raw: dict) -> CreativeConfig:
         unrecognizable=_pattern(raw, "unrecognizable"),
         faceswap_queries=_queries(raw, "faceswap_queries"),
         faceswap_profiles=tuple((k.strip(), v.strip()) for k, v in profiles.items()),
+        faceswap_rotation=tuple(name.strip() for name in rotation),
         faceswap_min_likes=_int(raw, "faceswap_min_likes", 0, 10_000_000) if "faceswap_min_likes" in raw else 20000,
         life_prompt=_text(folder, raw["life_prompt_file"], "life_prompt_file") if "life_prompt_file" in raw else "",
         saga_brief=_string(raw, "saga_brief", 3000),

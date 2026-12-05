@@ -219,9 +219,14 @@ def write_caption(person: str, source_text: str) -> str:
 
 
 def _next_person(cfg) -> tuple:
-    """The cast in turn, starting after whoever played last."""
+    """Whom the next remake shows. With `faceswap_rotation`, its names in turn, counted over the remakes
+    started so far (2026-12-05: Trump and Jensen twice in six, their swaps pass the review); else the
+    cast in turn, starting after whoever played last."""
     profiles = list(cfg.faceswap_profiles)
     rows = store.jobs()
+    if cfg.faceswap_rotation:
+        name = cfg.faceswap_rotation[len(rows) % len(cfg.faceswap_rotation)]
+        return name, dict(profiles)[name]
     if rows:
         names = [name for name, _ in profiles]
         last = rows[-1].get("person")
