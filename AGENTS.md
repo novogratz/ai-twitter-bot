@@ -40,7 +40,11 @@ every comment on the night's best post had been refused `comment_position` on th
 error redothat shows after Fetch ("Video too large: 200 MB at most") declines the clip at once; culture-war
 words (cultures, religions, protests, politics) join the excluded topics after a search picked a "Not all
 cultures are equal" speech, which redothat had declined before Start. The form is read without the "Previously sent videos" list below it (a title there with "couldn't"
-was taken for an error), and a form that reopens on the last clip is cleared with Change before the new link. The face count waits 180 s (long clips fetch slowly) and a timeout logs what the form shows.
+was taken for an error), and a form that reopens on the last clip is cleared with Change before the new link. The face count waits 180 s (long clips fetch slowly) and a timeout logs what the form shows. At 10:00 the Trump remake (8/10) was refused "Restricted Replies: this X action is disabled": the
+write gate now admits `FACESWAP` beside `CREATIVE`. Then: "made with @grok ... and redothat.ai" in the
+caption, "always upscale to 1080p 60fps with ffmpeg", "the watermark @thesimaximalist with redothat.ai":
+`finish_video` renders 1080p (short side) at 60 fps with a two-line badge (Pillow, since this ffmpeg has
+no drawtext) bottom right, and `with_credit` ends the caption "Made with @grok and redothat.ai".
 
 2026-12-05, clips people get at once; fresher Replies to real accounts — The Operator, on the Sam
 Altman "chalkboard" clip: "i never understand anything lol ... we can do up to 4000 characters for the
