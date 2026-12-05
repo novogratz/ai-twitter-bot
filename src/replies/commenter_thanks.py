@@ -19,7 +19,7 @@ from ..guards import reply_admission
 from ..guards.reply_admission import Refusal
 from ..guards.active_hours import OutsideActiveHours, require_active
 from ..x import scraper, twitter_client, x_urls
-from . import reply_generator
+from . import reply_generator, reply_pipeline
 from .reply_generator import LanguageRule, Outcome, ReplyCall
 
 SOURCE = "THANKS"
@@ -97,7 +97,7 @@ def run_thanks_cycle():
     _last_cycle = time.monotonic()
     per_cycle = 10 if fresh else settings.get("THANKS_PER_CYCLE")
     _forget()
-    mentions = scraper.scrape_mentions(max_tweets=30)
+    mentions = scraper.scrape_mentions(max_tweets=60)  # a viral post's first-level comments sit among many nested ones
     maximum_age = timedelta(hours=settings.get("THANKS_MAX_AGE_HOURS"))
     shipped = reads = hearts = 0
     for tweet in mentions:
@@ -149,7 +149,8 @@ def run_thanks_cycle():
                 _done[url] = time.monotonic()  # the model declined this comment: never ask again
             continue
         try:
-            outcome = twitter_client.thank_commenter(url, generation.text, expected_text=page["text"], recent=previous)
+            with reply_pipeline.reply_slot("THANKS", url):
+                outcome = twitter_client.thank_commenter(url, generation.text, expected_text=page["text"], recent=previous)
         except (OutsideActiveHours, StateUnreadable):
             raise
         except Exception:

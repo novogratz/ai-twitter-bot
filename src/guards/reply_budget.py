@@ -114,7 +114,11 @@ def refusal(url: str = "") -> str:
             return f"watched-author Replies require {spacing} spacing"
         return ""
     if settings.get("REPLY_INVITED_ONLY") and url and used_today(x_urls.author(url)):
-        return "author already received a Reply or has an unresolved submission today"
+        from ..core import coach_picks, courtesy
+        # 2026-12-05: "Bring what he suggest as new ... reply": a coach pick, and the pinned post of an
+        # account the growth routine follows, are answered even when the author got a Reply today.
+        if not (coach_picks.picked(url) or courtesy.allowed(url, "reply")):
+            return "author already received a Reply or has an unresolved submission today"
     return ""
 
 

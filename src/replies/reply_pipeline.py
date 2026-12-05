@@ -112,6 +112,17 @@ def _send_turn():
             _SEND_LOCK.release()
 
 
+@contextmanager
+def reply_slot(label: str, url: str, priority=work_priority.WATCH):
+    """Hold the Reply send turn at `priority` and wait out the Reply spacing, for a sender outside the
+    pipeline. Operator, 2026-12-05, on our top post's comments: "there are so many replies on my posts
+    that are not answered by bot": a comment answer gave up "too soon after the last Reply" whenever an
+    ordinary Reply had taken the slot; it now waits for the next slot, ahead of ordinary Replies."""
+    with work_priority.scope(priority), _send_turn():
+        _wait_out_reply_spacing(label, url)
+        yield
+
+
 @reply_activity()
 def run(job: Job, candidates, cycle: Cycle, *, max_generations: int | None = None,
         max_shipped: int | None = None, ordinary_priority: bool = False) -> int:
@@ -261,6 +272,8 @@ def _admit(job: Job, candidate: Candidate, cycle: Cycle) -> str | None:
     if not verdict:
         reply_diagnostics.record("admission", verdict.refusal.name.lower())
         cycle.refusals[verdict.refusal.value] += 1
+        if candidate.coach or job.name == "growth":
+            log.info("[%s] Refused (%s): %s", job.label, verdict.reason, url)
         if verdict.refusal.definitive:
             _set_aside(job).add(url)
             cycle.completed.add(url)
@@ -347,8 +360,10 @@ def _prepare_source(job, candidate, cycle):
 def _audience_refusal(candidate) -> str:
     """Broad mode's follower floor (Operator, 2026-12-05: "account >2000 followers")."""
     from ..guards import reply_selection
+    from ..core import courtesy
     floor = settings.get("REPLY_BROAD_MIN_FOLLOWERS")
-    if not floor or not reply_selection.broad() or candidate.coach or account.watched_url(candidate.url):
+    if (not floor or not reply_selection.broad() or candidate.coach or account.watched_url(candidate.url)
+            or courtesy.allowed(candidate.url, "reply")):
         return ""
     author = x_urls.author(candidate.url)
     with work_priority.scope(work_priority.REPLY):

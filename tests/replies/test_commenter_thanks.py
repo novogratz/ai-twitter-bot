@@ -167,3 +167,36 @@ def test_a_comment_page_read_before_our_post_is_drawn_is_read_again(monkeypatch)
     monkeypatch.setattr(twitter_client, "_comment_page", lambda url, **k: next(reads))
     monkeypatch.setattr(twitter_client.time, "sleep", lambda s: None)
     assert twitter_client._comment_target("https://x.com/a/status/2") == {"url": "https://x.com/a/status/2"}
+
+
+def test_a_comment_answer_waits_for_the_next_reply_slot_ahead_of_ordinary_replies(thanking, monkeypatch):
+    """Operator, 2026-12-05: "there are so many replies on my posts that are not answered by bot like
+    literally the top post": a thank-you gave up "too soon after the last Reply" whenever an ordinary
+    Reply had taken the slot. It now waits in the send queue at the watched-author priority."""
+    from contextlib import contextmanager
+    from src.core import work_priority
+    from src.replies import reply_pipeline
+    slots = []
+
+    @contextmanager
+    def slot(label, url, priority=work_priority.WATCH):
+        slots.append((label, url, priority))
+        yield
+    monkeypatch.setattr(reply_pipeline, "reply_slot", slot)
+    pages = {COMMENT: {"url": COMMENT, "text": "OMG cool!", "parent_text": "Jensen duet era"}}
+    sent = _cycle(monkeypatch, pages)
+    assert commenter_thanks.run_thanks_cycle() == 1 and sent
+    assert slots == [("THANKS", COMMENT, work_priority.WATCH)]
+    assert work_priority.WATCH < work_priority.REPLY
+
+
+def test_the_reply_slot_waits_out_the_spacing_inside_the_send_turn(monkeypatch):
+    from src.core import work_priority
+    from src.replies import reply_pipeline
+    order = []
+    monkeypatch.setattr(reply_pipeline, "require_active", lambda: None)
+    monkeypatch.setattr(reply_pipeline, "_wait_out_reply_spacing", lambda label, url="": order.append(("wait", label, url)))
+    with reply_pipeline.reply_slot("THANKS", COMMENT):
+        order.append(("send", work_priority.current_priority(), reply_pipeline._SEND_LOCK.owned()))
+    assert order == [("wait", "THANKS", COMMENT), ("send", work_priority.WATCH, True)]
+    assert not reply_pipeline._SEND_LOCK.owned()

@@ -17,6 +17,13 @@
   Two renders run at once and a failed one is replaced by a new clip (`FACESWAP_STARTS_PER_DAY`, 24).
   Clips of 30 s at most. Each remake is rated /10 (posted from 7) and reported with its video to the Telegram group "redothat.ai" (@RedothatAiBot), with a report every 30 minutes of every post of the day, redothat.ai's share of the views and the best three
   (`TELEGRAM_FACESWAP_TOKEN`), where links from the Operator and Pierre jump the queue.
+- **Growth** (`GROWTH_FOLLOW_ENABLED`, 2026-12-05): up to 15 relevant big AI accounts a day, spread from
+  07:00 to 21:30, and up to 15 verified accounts that liked or reposted our posts: each is followed, its
+  pinned post liked and answered once, and one other recent post liked.
+- **Comments on our posts**: each first-level comment gets one answer (a reply to our answer gets a
+  heart); answers wait for the next Reply slot ahead of ordinary Replies, up to 10 a pass.
+- **Everyday stories**: three short funny posts a day in the persona's voice (`CREATIVE_LIFE_PER_DAY`),
+  typed in X's composer; six news takes a day locally.
 - New studio and face-swap posts with fewer than 1,000 views after 16 hours are deleted
   (`POST_CLEANUP_ENABLED`); Replies and older posts are never touched.
 - **Elon**: every new original liked and reposted at once, and answered with a Grok Imagine clip

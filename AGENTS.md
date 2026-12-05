@@ -83,6 +83,34 @@ says post less or reply less": lines advising to slow down are dropped from the 
 the Reply's mood (`reply_style.gif_for`), best effort. The group report now reads every post of the
 day on our profile (`reply_metrics.own_posts_today`): totals, redothat.ai's share of views and likes,
 the best three with their source (redothat.ai, Grok Imagine, news take, or manual) and every post.
+Then the Operator's list: "Bring posts funny like 'Bought gta6 for my sons today they are living their
+best life, I can finally do my videos in peace haha'", "Try to find relevant accounts to follow everyday
+like 10 to 20 the best ones and follow them + like and comment their pin post + like another post of
+them ... at different time of the day", "when big accounts or verified accounts like or retweet our
+posts, we make sure we follow them + we like and reply on top of their pin post and we like a random
+post relevant in their home page", "Bring what he suggest as new content new reply". `growth_job` (every
+`GROWTH_MINUTES`, `src/replies/growth.py`, records in `src/guards/growth_store.py`): one account per
+turn, an unfinished one first, then a verified account (`FOLLOWBACK_BIG_MIN_FOLLOWERS`, 1,000) that liked
+or reposted one of our last 36 hours of posts (likes and reposts lists, every `FOLLOWBACK_SCAN_MINUTES`),
+then a relevant pick (AI bio, `FOLLOW_MIN_FOLLOWERS`, mid-size before giants) from the authors our Replies
+read, spread evenly from 07:00 to 21:30; each gets the follow, a like and one Reply on its pinned post and
+a like on one other recent post (relevant first). Picks are the follow policy's `PICK` relation; an
+engaged account needs no AI bio, the excluded topics still refuse it. `courtesy.allow` lifts, for that
+exact status only, the 24-hour age, the AI-topic evidence, the follower floor and the one Reply per author
+a day; coach picks also skip the author-a-day rule (three picks a report were refused on it). Locally
+`GROWTH_FOLLOWS_PER_DAY=15`, `FOLLOWBACK_BIG_PER_DAY=15`, `MAX_FOLLOWS_PER_DAY=30` (ceiling raised from 20
+to 40). Everyday stories: a `life` studio kind, three slots (06:50, 13:45, 19:30), text typed in X's
+composer, written from `creative_life_prompt.md`, the one place the persona tells a made-up moment of her
+life; the Reply Voice is unchanged (`CREATIVE_LIFE_PER_DAY=3` locally). A kind at its daily ceiling no
+longer holds the slots after it. News takes: `CREATIVE_NEWS_PER_DAY=6` locally. Memes stay our own Grok
+Imagine creations: other people's memes are never reposted with their watermark removed.
+Then, on our top post of the day: "there are so many replies on my posts that are not answered by bot".
+Only 8 comments had been answered: a thank-you gave up "too soon after the last Reply" whenever an
+ordinary Reply had taken the shared slot, and from 12:45 to 13:16 a lapsed Grok CLI login failed every
+draft while the log showed only a harmless warning ("--disallowed-tools ... names no tool"). A comment
+answer now waits for the next Reply slot at the watched-author priority (`reply_pipeline.reply_slot`),
+each pass reads 60 mentions and answers up to `THANKS_PER_CYCLE` (10 locally), and CLI failures are logged
+by their error line (`llm_client.error_line`). `following_count.json` was resynced to the profile's 571.
 
 2026-12-05, clips people get at once; fresher Replies to real accounts — The Operator, on the Sam
 Altman "chalkboard" clip: "i never understand anything lol ... we can do up to 4000 characters for the
@@ -2481,6 +2509,7 @@ Account.
 | Priority watch: first-enable boundaries, Latest discovery and independent like/repost/Reply attempts | `src/replies/priority_watch.py` |
 | Studio (2026-12-04): slots, news leads, Grok Imagine concepts, the daily dance, coach ideas, watched-author responses | `src/creative/studio.py`, `src/creative/config.py`; the Account's `creative.toml` and prompt files |
 | Face swaps (2026-12-05): viral clips remade on redothat.ai with the cast, reviewed and posted | `src/creative/faceswap.py`, `src/x/redothat.py`, `twitter_client.post_faceswap`; jobs in `src/guards/faceswap_store.py` |
+| Growth (2026-12-05): follow relevant big accounts and big accounts that engage, like and answer their pinned post, like one other post | `src/replies/growth.py`, `src/x/growth_pages.py`, `twitter_client.like_courtesy_post`; picks in `src/guards/growth_store.py`; exact-status lifts in `src/core/courtesy.py` |
 | Grok Imagine in Safari: generate a clip, hand it to X with Grok's own Post to X; the studio write chokepoint | `src/x/grok_imagine.py`, `twitter_client.post_creative`; claims in `src/guards/creative_store.py` |
 | Coach: read the Grok coach's half-hourly report, answer its picks, pass its ideas to the studio | `src/replies/coach.py`, `src/x/coach_page.py`, `src/core/coach_picks.py`, `src/creative/ideas.py` |
 | Reply style cards and follow-up hearts | `src/replies/reply_style.py`; `twitter_client.heart_follow_up` from `src/replies/commenter_thanks.py` |

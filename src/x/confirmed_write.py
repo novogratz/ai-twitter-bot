@@ -121,11 +121,19 @@ def _admit(tag: str, outcomes: type[O], would: Callable[[], str], rows: Rows,
     # 2026-12-04: a heart on a reply to one of our own posts; heart_follow_up proves the parent is ours.
     video = video or (tag == "HEART" and settings.get("THANKS_HEART_FOLLOW_UPS"))
     if settings.get("REPLY_INVITED_ONLY") and tag != "REPLY" and not video:
-        from ..guards import reply_selection, reply_parent_like
-        permitted_mode = reply_selection.enabled() or (tag == "LIKE" and reply_parent_like.active())
-        actions = rows() if permitted_mode and tag in {"LIKE", "REPOST"} else []
+        from ..core import courtesy
+        from ..guards import growth_store, reply_selection, reply_parent_like
+        # Rows are read only when an allowance could apply: a refused write never reaches the ledger.
+        permitted = (reply_selection.enabled()
+                     or (tag == "LIKE" and (reply_parent_like.active() or courtesy.active()))
+                     or (tag == "FOLLOW" and growth_store.enabled()))
+        actions = rows() if permitted and tag in {"LIKE", "REPOST", "FOLLOW"} else []
+        # 2026-12-05: the growth routine's follows of the accounts it picked, and its likes on their
+        # pinned and recent posts (courtesy allowances for one exact status each).
         if (not actions
-                or not all((action == action_guard.LIKE and reply_parent_like.allowed(target or ""))
+                or not all((action == action_guard.LIKE and (reply_parent_like.allowed(target or "")
+                                                             or courtesy.allowed(target or "", "like")))
+                           or (action == action_guard.FOLLOW and growth_store.follow_allowed(target or ""))
                            or (reply_selection.enabled() and reply_selection.write_allowed(action, target or ""))
                            for action, target in actions)):
             log.info("[%s] Restricted Replies: this X action is disabled.", tag)

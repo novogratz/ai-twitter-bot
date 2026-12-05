@@ -6,11 +6,11 @@ import tomllib
 
 from ..core import account
 
-KINDS = ("imagine", "news", "dance")
+KINDS = ("imagine", "news", "dance", "life")
 _KEYS = {"prompt_file", "news_prompt_file", "slots", "slot_grace_minutes", "slot_jitter_minutes",
          "news_queries", "news_min_likes", "news_max_age_hours", "trend_queries", "excluded",
          "dance_brief", "credit", "unrecognizable", "faceswap_queries", "faceswap_profiles",
-         "faceswap_min_likes"}
+         "faceswap_min_likes", "life_prompt_file"}
 
 
 class CreativeConfigError(ValueError):
@@ -47,6 +47,7 @@ class CreativeConfig:
     faceswap_queries: tuple = ()
     faceswap_profiles: tuple = ()  # (person's name for the caption, redothat profile label)
     faceswap_min_likes: int = 20000
+    life_prompt: str = ""  # 2026-12-05: short funny everyday-life posts of the persona
 
 
 def _text(folder: Path, name, key) -> str:
@@ -80,8 +81,10 @@ def parse(folder: Path, raw: dict) -> CreativeConfig:
     for row in raw.get("slots", []):
         if (not isinstance(row, dict) or set(row) != {"clock", "kind"} or row["kind"] not in KINDS
                 or not isinstance(row["clock"], str) or not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", row["clock"])):
-            raise CreativeConfigError("each slot needs clock = \"HH:MM\" and kind = imagine, news or dance")
+            raise CreativeConfigError("each slot needs clock = \"HH:MM\" and kind = imagine, news, dance or life")
         slots.append(Slot(row["clock"], row["kind"]))
+    if any(slot.kind == "life" for slot in slots) and "life_prompt_file" not in raw:
+        raise CreativeConfigError("a life slot needs life_prompt_file")
     try:
         excluded = re.compile(raw.get("excluded", r"(?!)"), re.I)
     except (re.error, TypeError) as exc:
@@ -106,7 +109,8 @@ def parse(folder: Path, raw: dict) -> CreativeConfig:
         unrecognizable=_pattern(raw, "unrecognizable"),
         faceswap_queries=_queries(raw, "faceswap_queries"),
         faceswap_profiles=tuple((k.strip(), v.strip()) for k, v in profiles.items()),
-        faceswap_min_likes=_int(raw, "faceswap_min_likes", 0, 10_000_000) if "faceswap_min_likes" in raw else 20000)
+        faceswap_min_likes=_int(raw, "faceswap_min_likes", 0, 10_000_000) if "faceswap_min_likes" in raw else 20000,
+        life_prompt=_text(folder, raw["life_prompt_file"], "life_prompt_file") if "life_prompt_file" in raw else "")
 
 
 def _pattern(raw, key):

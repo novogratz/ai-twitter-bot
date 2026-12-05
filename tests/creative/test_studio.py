@@ -235,3 +235,44 @@ def test_a_start_makes_one_grok_imagine_post_outside_the_slots(clock, settings_o
     settings_override(CREATIVE_STARTUP_IMAGINE=False)
     monkeypatch.setattr(studio, "_coach_extra", lambda now, cfg: 0)
     assert studio.run_studio_cycle() == 0 and len(posted) == 1
+
+
+def test_three_everyday_story_slots_fill_gaps_between_studio_posts():
+    """Operator, 2026-12-05: "Bring posts funny like 'Bought gta6 for my sons today ...'"."""
+    cfg = config.load()
+    life = [slot for slot in cfg.slots if slot.kind == "life"]
+    assert [slot.clock for slot in life] == ["06:50", "13:45", "19:30"]
+    assert "Bought gta6 for my sons" in cfg.life_prompt
+    for slot in life:
+        others = [s.minute for s in cfg.slots if s.kind != "life"]
+        assert min(abs(slot.minute - m) for m in others) >= 40
+
+
+def test_a_life_slot_needs_its_prompt_file(tmp_path):
+    for name in ("p.md", "n.md"):
+        (tmp_path / name).write_text("text")
+    raw = {"prompt_file": "p.md", "news_prompt_file": "n.md", "slots": [{"clock": "13:45", "kind": "life"}],
+           "slot_grace_minutes": 60, "slot_jitter_minutes": 0, "news_min_likes": 0, "news_max_age_hours": 12}
+    with pytest.raises(config.CreativeConfigError, match="life_prompt_file"):
+        config.parse(tmp_path, raw)
+
+
+@pytest.mark.parametrize("answer,ok", [
+    ({"post": "promised one more render for the fifth time tonight, the coffee is cold again lol"}, True),
+    ({"post": "new clip out https://x.com/a/status/1"}, False),
+    ({"post": "render night #ai"}, False),
+    ({"post": "", "skip": True}, False)])
+def test_a_life_post_is_short_plain_and_unlinked(clock, monkeypatch, answer, ok):
+    monkeypatch.setattr(studio, "_ask", lambda prompt, label: answer)
+    assert bool(studio.life_post()) is ok
+
+
+def test_a_life_slot_posts_an_everyday_story(clock, settings_override, monkeypatch):
+    settings_override(CREATIVE_LIFE_PER_DAY=3)
+    clock["at"] = datetime.fromisoformat("2026-12-04T13:50:00-05:00")
+    monkeypatch.setattr(studio, "due_slot", lambda now, cfg: (config.Slot("13:45", "life"), "2026-12-04/13:45/life"))
+    monkeypatch.setattr(studio, "life_post", lambda cfg=None: "the dog walked across the keyboard mid-prompt and honestly the clip got better")
+    posted = []
+    monkeypatch.setattr(studio, "_post", lambda kind, idea, key="", credit="": posted.append((kind, idea["caption"], key)) or True)
+    assert studio.run_studio_cycle() == 1
+    assert posted and posted[0][0] == "life" and posted[0][2].endswith("/life")

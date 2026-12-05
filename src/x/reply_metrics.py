@@ -89,6 +89,14 @@ _SCROLL = r"""(() => { const p = document.scrollingElement || document.documentE
   return p.scrollTop > before ? 'SCROLLED' : 'STALLED'; })()"""
 
 
+_last = {"rows": [], "at": 0.0}
+
+
+def last_own_posts(max_age_seconds: int = 3600) -> list:
+    """The posts `own_posts_today` read last, while under an hour old; [] otherwise."""
+    return list(_last["rows"]) if time.time() - _last["at"] <= max_age_seconds else []
+
+
 def own_posts_today(*, max_views: int = 10) -> list:
     """Today's own posts (Replies excluded) read on our profile, with their counters, oldest first.
 
@@ -121,4 +129,6 @@ def own_posts_today(*, max_views: int = 10) -> list:
                 time.sleep(2.5)
         finally:
             safari.close_front_tab()
-    return sorted(seen.values(), key=lambda row: row["at"])
+    rows = sorted(seen.values(), key=lambda row: row["at"])
+    _last.update(rows=rows, at=time.time())
+    return rows

@@ -139,9 +139,12 @@ def engagement_allowed(text: str, *, profile: bool = False, url: str = "") -> bo
     """The all-topic exception applies only to explicit watched status URLs."""
     if not profile and current().auto_engage_all_topics and watched_url(url):
         return True
-    from . import coach_picks
+    from . import coach_picks, courtesy
     if not profile and url and coach_picks.picked(url):
         return True  # 2026-12-04: the Operator's coach picked this exact post
+    if not profile and url and courtesy.allowed(url):
+        # 2026-12-05: a pinned or recent post of an account the growth routine follows.
+        return not current().relevance.off_topic.search(text or "")
     if not profile and (current().watched_topics is not None or current().watched_extra_topics is not None) and watched_url(url):
         return watched_topic_allowed(text, url=url)
     return not current().engagement_niche_only or matches_niche(text, profile=profile)

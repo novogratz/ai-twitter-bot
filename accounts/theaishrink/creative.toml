@@ -8,23 +8,28 @@
 
 prompt_file = "creative_prompt.md"
 news_prompt_file = "creative_news_prompt.md"
+# 2026-12-05, the Operator: "Bring posts funny like 'Bought gta6 for my sons today ...'".
+life_prompt_file = "creative_life_prompt.md"
 
 # Toronto clock and kind. A slot is an opportunity, never a quota: no fitting idea, no post.
 # 2026-12-04, the Operator: "i dont see enough grok imagine stuff though ... increase it", then
 # "10 per day is cool": nine Grok Imagine slots and the daily dance, plus four news takes.
 slots = [
   { clock = "05:50", kind = "imagine" },
+  { clock = "06:50", kind = "life" },
   { clock = "07:40", kind = "news" },
   { clock = "08:45", kind = "imagine" },
   { clock = "09:50", kind = "imagine" },
   { clock = "10:45", kind = "news" },
   { clock = "11:45", kind = "dance" },
   { clock = "12:45", kind = "imagine" },
+  { clock = "13:45", kind = "life" },
   { clock = "14:45", kind = "news" },
   { clock = "15:45", kind = "imagine" },
   { clock = "16:45", kind = "imagine" },
   { clock = "17:45", kind = "news" },
   { clock = "18:45", kind = "imagine" },
+  { clock = "19:30", kind = "life" },
   { clock = "20:15", kind = "imagine" },
   { clock = "21:45", kind = "imagine" },
 ]

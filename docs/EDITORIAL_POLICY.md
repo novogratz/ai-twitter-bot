@@ -2522,7 +2522,7 @@ warnings under `settings_warnings`.
 | `LIKE_BOT_PER_CYCLE`, likes per `like_job` cycle | 0 to 10 | 10 |
 | `LIKE_BOT_DAILY_CAP`, `like_job` likes per day | 0 to 500 | 500 |
 | `FOLLOW_TOTAL_CAP`, accounts followed in total | 0 to 3500 | 300 |
-| `MAX_FOLLOWS_PER_DAY`, follows per day | 0 to 20 | 20 |
+| `MAX_FOLLOWS_PER_DAY`, follows per day | 0 to 40 (20 before 2026-12-05) | 20 |
 | `FOLLOWBACK_CAP`, Follow-backs per cycle | 0 to 8 | 8 |
 | `FOLLOW_ENGAGERS_PER_DAY`, Engagers followed per day | 0 to 10 | 10 |
 | `FOLLOW_ENGAGERS_PER_CYCLE`, Engagers followed per cycle | 0 to 2 | 2 |
@@ -2663,3 +2663,12 @@ per second, photorealism and several shots (Grok renders 24 fps; clips still pos
 20 Grok Imagine responses to the watched author a day, 30 studio posts in all. The coach's advice to post
 or reply less is ignored; up to eight of its ideas a day become posts. About three ordinary Replies in
 ten carry a GIF from X's own picker.
+
+2026-12-05, growth follows, follow-backs of big accounts, everyday stories — On the Operator's request the
+account follows up to 15 relevant big AI accounts a day and up to 15 big or verified accounts that liked or
+reposted its posts (follows per day: 30 locally, ceiling raised from 20 to 40). Each followed account's
+pinned post is liked and answered once, and one other recent post liked; an exact-status allowance lifts
+the 24-hour age and topic checks for those posts only. Three short everyday-story posts a day, in the
+persona's voice, are the one place a made-up moment of her life appears; Replies still never invent one.
+Six news takes a day. Memes are our own Grok Imagine creations; other people's memes are never reposted
+with their watermark removed.

@@ -145,3 +145,28 @@ def test_a_watched_post_with_no_detectable_language_is_still_liked_and_reposted(
     assert not twitter_client._priority_source_ok({"url": watched.replace("elonmusk", "someone"), "text": "unknown"})
     assert not twitter_client._priority_source_ok({"url": watched, "text": "french"})
     assert not twitter_client._priority_source_ok({"url": watched, "text": "violent"})
+
+
+def test_an_everyday_story_is_typed_in_x_composer_and_needs_no_source(live, settings_override, monkeypatch):
+    """Operator, 2026-12-05: "Bring posts funny like 'Bought gta6 for my sons today ...'"."""
+    settings_override(CREATIVE_LIFE_PER_DAY=3)
+    story = "bought gta6 for my son today, he's living his best life and i can finally render in peace haha"
+    opened = []
+    monkeypatch.setattr(twitter_client, "_open_or_abort", lambda url, tag: opened.append(url) or True)
+    monkeypatch.setattr(grok_imagine, "generate", lambda *a, **k: pytest.fail("a story makes no clip"))
+    monkeypatch.setattr(grok_imagine, "focus_editor", lambda: True)
+    monkeypatch.setattr(grok_imagine, "composer", lambda: {"words": grok_imagine.words(story), "post_enabled": True,
+                                                            "video": False, "files": []})
+    monkeypatch.setattr(grok_imagine, "click_post", lambda: True)
+    monkeypatch.setattr(twitter_client, "_studio_receipt", lambda caption, since, quote="", video=False:
+                        "https://x.com/thesimaximalist/status/2129300000000000001")
+    assert twitter_client.post_creative("life", story, slot="2026-12-04/13:45/life") is WriteOutcome.SHIPPED
+    assert opened == ["https://x.com/compose/post"] and store.posts()[-1]["kind"] == "life"
+
+
+def test_an_everyday_story_with_a_link_is_refused(live, settings_override, monkeypatch):
+    settings_override(CREATIVE_LIFE_PER_DAY=3)
+    monkeypatch.setattr(twitter_client, "_open_or_abort", lambda url, tag: pytest.fail("no browser step"))
+    assert twitter_client.post_creative("life", "my new render https://example.com lol") is WriteOutcome.REFUSED
+    settings_override(CREATIVE_LIFE_PER_DAY=0)
+    assert twitter_client.post_creative("life", "the dog walked on the keyboard mid-prompt again") is WriteOutcome.REFUSED

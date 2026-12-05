@@ -671,6 +671,8 @@ def like_tweet(tweet_url: str) -> LikeOutcome:
         independent = (not required and settings.get("REPLY_CURATED_MODE")
                        and settings.get("REPLY_BROAD_DISCOVERY")
                        and watch_curation.independent_actions(tweet_url))
+        from ..core import courtesy
+        polite = not required and courtesy.allowed(tweet_url, "like")
         if required:
             if not _reply_target(tweet_url, expected_text=expected_source):
                 return LikeOutcome.REFUSED
@@ -679,7 +681,8 @@ def like_tweet(tweet_url: str) -> LikeOutcome:
             page = repost_page.read(tweet_url, "meme_read")
             if not page or not _priority_source_ok(page):
                 return LikeOutcome.REFUSED
-            if settings.get("REPLY_BROAD_DISCOVERY") and not independent:
+            # 2026-12-05: a growth courtesy like is no watched-author action: no selective review.
+            if settings.get("REPLY_BROAD_DISCOVERY") and not independent and not polite:
                 if not watch_curation.reviewed(page):
                     return LikeOutcome.REFUSED
         if account.current().engagement_niche_only:
@@ -692,7 +695,7 @@ def like_tweet(tweet_url: str) -> LikeOutcome:
                     or not account.engagement_allowed(source_text, url=tweet_url)):
                 log.info("[LIKE] Source outside the Account's engagement niche; nothing clicked.")
                 return LikeOutcome.REFUSED
-        if not required and settings.get("REPLY_CURATED_MODE") and settings.get("REPLY_BROAD_DISCOVERY"):
+        if not required and not polite and settings.get("REPLY_CURATED_MODE") and settings.get("REPLY_BROAD_DISCOVERY"):
             if not (watch_curation.actions_fresh(tweet_url) if independent else watch_curation.fresh(tweet_url)):
                 return LikeOutcome.REFUSED
         pressed = _page_posts("press", target)
@@ -792,6 +795,36 @@ def like_priority_post(tweet_url: str) -> LikeOutcome:
             finally:
                 if token is not None:
                     _REPLY_LIKE_PARENT.reset(token)
+            return outcome
+        finally:
+            try:
+                safari.close_front_tab()
+            except OutsideActiveHours:
+                if not outcome:
+                    raise
+
+
+def like_courtesy_post(tweet_url: str) -> LikeOutcome:
+    """Open a post of an account the growth routine follows and like it (Operator, 2026-12-05: "like
+    and comment their pin post + like another post of them"). The routine grants a courtesy allowance
+    for this exact status first; like_tweet keeps the blocklist, opt-outs, excluded topics, source
+    content and liked-cache checks."""
+    from ..core import config, courtesy
+    from ..guards.active_hours import OutsideActiveHours
+    url = x_urls.canonical_status_url(tweet_url)
+    if not url or not courtesy.allowed(url, "like"):
+        return LikeOutcome.REFUSED
+    if _already_liked(url):
+        return LikeOutcome.ALREADY_LIKED
+    if config.dry_run():
+        return like_tweet(url)
+    with safari._safari_lock:
+        outcome = None
+        try:
+            if not _open_or_abort(url, "LIKE"):
+                return LikeOutcome.FAILED
+            time.sleep(5)
+            outcome = like_tweet(url)
             return outcome
         finally:
             try:
@@ -1896,6 +1929,9 @@ def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 1
                   quote_url: str = "", slot: str = "", credit: str = "") -> WriteOutcome:
     """A studio post (Operator, 2026-12-04): a Grok Imagine clip, or a short take quoting AI news.
 
+    `life` (2026-12-05) is a short everyday-life post of the persona, text only, typed in X's own
+    composer.
+
     `imagine` and `watch` make the clip on grok.com/imagine and hand it to X with Grok's own
     "Post to X" button, so the post carries the Grok Imagine credit; a `quote_url` at the end of
     the caption makes it a quote of that post. `news` quotes `quote_url` through its own Quote
@@ -1922,8 +1958,10 @@ def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 1
             why = "quoted source is not an exact status URL"
         if not why and imagine and not str(prompt).strip():
             why = "Grok Imagine prompt missing"
-        if not why and not imagine and not quote:
+        if not why and kind == "news" and not quote:
             why = "a news take quotes its source"
+        if not why and kind == "life" and (quote or "http" in caption):
+            why = "an everyday story carries no link"
         if not why and not caption:
             why = "empty caption"
         if not why:
@@ -2013,9 +2051,31 @@ def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 1
         state["url"] = _studio_receipt(caption, since, quote=quote)
         return WriteOutcome.SHIPPED if state["url"] else WriteOutcome.UNCONFIRMED
 
+    def life_steps():
+        if not _open_or_abort("https://x.com/compose/post", "STUDIO"):
+            return WriteOutcome.FAILED
+        time.sleep(4)
+        if not grok_imagine.focus_editor() or not _paste_or_abort(caption, "STUDIO"):
+            return WriteOutcome.FAILED
+        time.sleep(1.5)
+        view = grok_imagine.composer()
+        require_active()
+        if (view.get("words") != grok_imagine.words(caption) or not view.get("post_enabled")
+                or view.get("video") or view.get("files")):
+            log.info("[STUDIO] Story draft does not hold exactly our text; nothing posted (words=%s).", view.get("words"))
+            return WriteOutcome.REFUSED
+        since = active_hours.now_local()
+        state["sent"] = True
+        if not grok_imagine.click_post():
+            state["sent"] = False
+            return WriteOutcome.FAILED
+        time.sleep(4)
+        state["url"] = _studio_receipt(caption, since)
+        return WriteOutcome.SHIPPED if state["url"] else WriteOutcome.UNCONFIRMED
+
     def steps():
         try:
-            outcome = imagine_steps() if imagine else news_steps()
+            outcome = imagine_steps() if imagine else life_steps() if kind == "life" else news_steps()
         except (OutsideActiveHours, StateUnreadable):
             raise
         except Exception:

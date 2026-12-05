@@ -203,7 +203,8 @@ def can_post(action: str, *, target: str = "", reply_parent: bool = False, news:
     """Hard day budget and bedtime."""
     if settings.get("REPLY_INVITED_ONLY") and action != REPLY:
         from . import reply_selection, reply_parent_like
-        required = action == LIKE and reply_parent_like.allowed(target)
+        from ..core import courtesy
+        required = action == LIKE and (reply_parent_like.allowed(target) or courtesy.allowed(target, "like"))
         if not required and (not reply_selection.enabled() or not reply_selection.write_allowed(action, target)):
             return False, "restricted Replies and scoped Elon actions only"
         if action == LIKE:

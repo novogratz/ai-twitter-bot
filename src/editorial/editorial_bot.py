@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 from ..guards import action_guard, content_guard, respect_list
 from ..core import account, config, settings
 from ..guards.active_hours import bedtime, is_active, now_local, require_active
-from ..core.llm_client import CallProfile, LLMStatus, Surface, resolve, run_llm
+from ..core.llm_client import CallProfile, LLMStatus, Surface, error_line, resolve, run_llm
 from ..core.logger import log
 from ..core.history import load_history
 from ..core.state_store import StatePath
@@ -276,7 +276,7 @@ def _json_call(prompt: str, label: str, profile: CallProfile) -> dict:
     if result.status is not LLMStatus.ANSWERED:
         # Failed or exhausted alike: no Draft, or no approval.
         log.info("[EDITORIAL] %s generation unavailable (%s; provider=%s, model=%s): %s",
-                 label, result.status.value, result.provider, result.model, (result.stderr or "")[:200])
+                 label, result.status.value, result.provider, result.model, error_line(result.stderr)[:200])
         return {}
     try:
         value = json.loads(result.stdout)
