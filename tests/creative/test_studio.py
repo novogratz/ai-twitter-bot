@@ -502,3 +502,16 @@ def test_a_news_take_still_waits_for_the_gap(clock, monkeypatch, settings_overri
     assert studio._start_refusal("imagine") == "" and studio._start_refusal("watch") == ""
     settings_override(CREATIVE_60FPS=False)
     assert "apart" in studio._start_refusal("imagine")
+
+
+def test_a_clip_slot_renders_while_an_earlier_news_slot_waits_for_the_gap(clock, agent, monkeypatch, tmp_path):
+    """2026-12-05: the 14:45 news take waited out the gap and held the 15:45 clip slot behind it."""
+    fake, renders, cfg = agent
+    from dataclasses import replace
+    news = config.Slot(clock="08:30", kind="news")
+    monkeypatch.setattr(studio.config, "load", lambda: replace(cfg, slots=(news, *cfg.slots)))
+    store.claim("imagine", "", "An earlier clip, just posted", "p", slot="2026-12-04/06:00/imagine")
+    assert studio.due_slot(clock["at"])[0].kind == "news"
+    assert studio.run_studio_cycle() == 1 and fake["submitted"]                # the dance starts rendering
+    assert renders.open_renders()[0]["slot"] == "2026-12-04/08:45/dance"
+    assert studio.due_slot(clock["at"])[0].kind == "news"                      # the news slot is still open
