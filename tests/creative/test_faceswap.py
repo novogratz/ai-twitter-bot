@@ -275,3 +275,27 @@ def test_an_empty_search_moves_on_to_the_next_query(monkeypatch):
     monkeypatch.setattr(studio, "_search", search)
     found = faceswap.candidates(config.load())
     assert len(seen) == 2 and seen[0] != seen[1] and found[0]["likes"] == 50000
+
+
+def test_a_fetch_error_on_redothat_ends_the_wait_with_its_words(monkeypatch):
+    """2026-12-05: "Video too large: 200 MB at most" sat on the page while the driver waited 90 s."""
+    from src.x import redothat
+    monkeypatch.setattr(redothat, "require_active", lambda: None)
+    monkeypatch.setattr(redothat.safari, "open_url", lambda url: True)
+    monkeypatch.setattr(redothat.time, "sleep", lambda s: None)
+    reads = {"n": 0}
+
+    def js(script, timeout=12):
+        if script == redothat._PROBLEM:
+            reads["n"] += 1
+            return [] if reads["n"] == 1 else ["Video too large: 200 MB at most. Pick a shorter or lower-resolution one."]
+        if script == redothat._STEP:
+            return {"step": "1", "faces": None}
+        return "ok"
+    monkeypatch.setattr(redothat, "_js", js)
+    with pytest.raises(redothat.RedothatError, match="Video too large"):
+        redothat.submit("https://x.com/a/status/2124736099423498611", "Trump")
+
+
+def test_culture_war_clips_are_never_picked():
+    assert config.load().excluded.search("Not all cultures are equal.")
