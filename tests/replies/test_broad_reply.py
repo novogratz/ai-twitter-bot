@@ -48,9 +48,10 @@ def mode(monkeypatch, settings_override, memory_ledger):
     monkeypatch.setattr(pipeline, "_skipped", {})
 
 
-@pytest.mark.parametrize("likes,allowed", [(None, False), (True, False), (0, False), (4, False), (5, True), (100, True)])
+@pytest.mark.parametrize("likes,allowed", [(None, False), (True, False), (0, False), (2, False), (3, True), (100, True)])
 def test_observed_parent_likes_are_required_without_profile_gate(likes, allowed, settings_override):
-    settings_override(REPLY_MIN_LIKES=0)  # environment cannot remove the five-like floor
+    # 2026-12-05, the Operator: "at least 3 4 likes"; the environment cannot remove the three-like floor.
+    settings_override(REPLY_MIN_LIKES=0)
     candidate = pipeline.Candidate(url(), TEXT, "SEARCH-CREATOR", likes=likes)
     verdict = pipeline._parent_verdict(pipeline.Job("test", "TEST", None), candidate)
     assert bool(verdict) is allowed
@@ -330,3 +331,22 @@ def test_resource_thanks_cannot_reuse_stale_source_evidence():
     reply_selection.remember(url(), ROADMAP, "share", {})
     reply_selection._sources[url()]["at"] -= 1801
     assert not reply_admission.judge_text("artist", "Thanks for sharing", manual_review=True, source_url=url())
+
+
+@pytest.mark.parametrize("followers,allowed", [(None, False), (1999, False), (2000, True), (50_000, True)])
+def test_broad_mode_requires_the_author_follower_floor(followers, allowed, settings_override, monkeypatch):
+    """2026-12-05: "something that is recent with account >2000 followers"."""
+    settings_override(REPLY_BROAD_MIN_FOLLOWERS=2000)
+    read = []
+    def profile(author, refresh=False):
+        read.append((author, refresh))
+        return {} if followers is None else {"handle": author, "followers": followers}
+    monkeypatch.setattr(reply_selection, "profile", profile)
+    candidate = pipeline.Candidate(url(), TEXT, "SEARCH-HOT", likes=10)
+    assert (pipeline._audience_refusal(candidate) == "") is allowed
+    assert read == [(pipeline.x_urls.author(candidate.url), True)]
+    read.clear()
+    from dataclasses import replace
+    assert pipeline._audience_refusal(replace(candidate, coach="angle")) == "" and not read
+    settings_override(REPLY_BROAD_MIN_FOLLOWERS=0)
+    assert pipeline._audience_refusal(candidate) == "" and not read

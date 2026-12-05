@@ -2,7 +2,7 @@
 
 **Current setup (December 4, 2026):** "I make AI videos & cover AI news daily."
 
-- **Replies** on Grok `grok-4.7`: up to 1,400 a day (target 1,000+), 25–60 seconds apart, short
+- **Replies** on Grok `grok-4.7` (posts under 30 minutes first, 3+ likes, authors with 2,000+ followers): up to 1,400 a day (target 1,000+), 25–60 seconds apart, short
   and casual (160 characters at most, analyst tone refused), a different style card for each
   (tiny with emoji, short, warm, funny, now and then sharp), anti-repetition checks, one Reply per post for ever, one per author a day, never a
   post already answered by hand. Replies to our Replies get a heart, never a second Reply.

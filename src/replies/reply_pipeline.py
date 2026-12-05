@@ -335,7 +335,26 @@ def _prepare_source(job, candidate, cycle):
         cycle.refusals[verdict.refusal.value] += 1
         cycle.completed.add(candidate.url)
         return None
+    if why := _audience_refusal(candidate):
+        log.info("[%s] Author refused (%s): %s", job.label, why, candidate.url)
+        cycle.refusals["author below follower floor"] += 1
+        cycle.completed.add(candidate.url)
+        return None
     return refreshed
+
+
+def _audience_refusal(candidate) -> str:
+    """Broad mode's follower floor (Operator, 2026-12-05: "account >2000 followers")."""
+    from ..guards import reply_selection
+    floor = settings.get("REPLY_BROAD_MIN_FOLLOWERS")
+    if not floor or not reply_selection.broad() or candidate.coach or account.watched_url(candidate.url):
+        return ""
+    author = x_urls.author(candidate.url)
+    with work_priority.scope(work_priority.REPLY):
+        followers = reply_selection.profile(author, refresh=True).get("followers")
+    if type(followers) is not int:
+        return "author follower count unavailable"
+    return "" if followers >= floor else f"{followers} followers, below {floor}"
 
 
 def _generate(job: Job, candidate: Candidate, author: str) -> Generation:

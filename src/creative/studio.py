@@ -171,7 +171,8 @@ def _clean(text: str, limit: int) -> str:
 
 
 def _finish_prompt(prompt: str) -> str:
-    prompt = _clean(prompt, 1800)
+    # Grok Imagine takes 4,000 characters; the storyboard leaves room for the closing line.
+    prompt = _clean(prompt, 3800)
     if prompt and "60fps" not in prompt.replace(" ", "").lower():
         prompt += " 1080p, 60fps, super smooth framerate, cinematic lighting, ultra detailed, crisp motion."
     return prompt
@@ -263,13 +264,18 @@ def viewer_refusal(idea: dict, quoted_text: str = "") -> str:
         return "standalone caption refers to news the viewer cannot see"
     answer = _ask("\n".join([
         "You are a strict first-time viewer test for an X post. Someone scrolling X sees ONLY the caption, the",
-        "video described below and, when there is one, the quoted post under it. They have seen no news today.",
+        "video (watched once, sound off, on a phone) and, when there is one, the quoted post under it. They have",
+        "seen no news today and never read the storyboard below: judge what the screen literally shows.",
         "Answer ONLY JSON: {\"clear\": true or false, \"score\": 0-10, \"why\": \"...\"}. clear is false when the",
         "caption or the clip depends on anything they cannot see (a date, a launch, a waitlist, an inside joke,",
-        "a post that is not quoted) or does not match the video. score is how much people would want to like,",
-        "share and follow for it: funny, impressive or delightful scores high; confusing or bland scores low.",
+        "a post that is not quoted), does not match the video, or rests on a metaphor or abstract visual (glowing",
+        "data, crumbling equations, waves of tokens) instead of people doing a plain, physical, familiar thing.",
+        "Ask: could the viewer say in one sentence who is there, what happens and why it is funny? If not, clear",
+        "is false. score is how much people would want to like, share and follow for it: funny, impressive or",
+        "delightful scores high; confusing or bland scores low.",
         f"Caption: {json.dumps(idea['caption'], ensure_ascii=False)}",
-        f"Video: {json.dumps(idea.get('idea') or idea['prompt'][:600], ensure_ascii=False)}",
+        f"Premise: {json.dumps(idea.get('idea') or '', ensure_ascii=False)}",
+        f"Storyboard: {json.dumps(idea['prompt'][:2400], ensure_ascii=False)}",
         f"Quoted post under it: {json.dumps(quoted_text[:700], ensure_ascii=False) if idea.get('quote') else 'none'}"]),
         "STUDIO_VIEWER")
     if not answer:

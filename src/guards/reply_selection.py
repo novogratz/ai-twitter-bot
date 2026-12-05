@@ -28,7 +28,8 @@ def broad():
 
 
 def minimum_likes():
-    return max(5 if broad() else 20 if enabled() else 0, settings.get("REPLY_MIN_LIKES"))
+    # 2026-12-05, the Operator: "you need at least 3 4 likes on the post".
+    return max(3 if broad() else 20 if enabled() else 0, settings.get("REPLY_MIN_LIKES"))
 
 
 def freshness_refusal(url):
