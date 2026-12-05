@@ -1760,6 +1760,12 @@ _STUDIO_POSTS = r"""(() => JSON.stringify([...document.querySelectorAll('article
 })))()"""
 
 
+def _unlinked(words: list) -> list:
+    """X draws a bare domain in a caption as a link ("redothat.ai" reads "https://redothat.ai"):
+    the scheme it adds is not one of the caption's words (2026-12-05, the first face-swap post)."""
+    return [w for w in words if w.casefold() not in ("https", "http")]
+
+
 def _studio_receipt(caption: str, since, *, quote: str = "", video: bool = False) -> str:
     """Our newest own post carrying exactly the caption's words, posted since `since`.
 
@@ -1787,7 +1793,7 @@ def _studio_receipt(caption: str, since, *, quote: str = "", video: bool = False
             quoted = {x_urls.canonical_status_url(u) for u in row.get("sources", [])}
             quoted_by = set(row.get("quoted", []))
             if (url and x_urls.author(url) in account.own_handles() and posted >= since - timedelta(seconds=60)
-                    and row.get("words", [])[:len(wanted)] == wanted and (not video or row.get("video"))
+                    and _unlinked(row.get("words", []))[:len(wanted)] == wanted and (not video or row.get("video"))
                     and (not quote or quote in quoted or x_urls.author(quote) in quoted_by
                          or "status" in row.get("words", []))):
                 return url
