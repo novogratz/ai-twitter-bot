@@ -17,7 +17,10 @@ life_prompt_file = "creative_life_prompt.md"
 # 2026-12-05: "do at least 2 video dance a day with grok imagine", "revive optimus and elon in wow
 # world continue to do 1 grok imagine per day": a second dance (18:45) and the daily Elon & Optimus
 # episode (09:50) take two of the Grok Imagine slots; still ten Grok Imagine posts a day.
+# 2026-12-05, 17:50, the Operator: "yes add 2 news slots": six news takes a day, the two new ones at the
+# edges of the day (05:00, 22:30), where the 40 minutes between studio posts push no other slot.
 slots = [
+  { clock = "05:00", kind = "news" },
   { clock = "05:50", kind = "imagine" },
   { clock = "06:50", kind = "life" },
   { clock = "07:40", kind = "news" },
@@ -35,6 +38,7 @@ slots = [
   { clock = "19:30", kind = "life" },
   { clock = "20:15", kind = "imagine" },
   { clock = "21:45", kind = "imagine" },
+  { clock = "22:30", kind = "news" },
 ]
 # A slot still open this long after its clock is dropped for the day.
 slot_grace_minutes = 100

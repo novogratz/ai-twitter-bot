@@ -2684,3 +2684,9 @@ episode in a WoW-style world replace three of the ten Grok Imagine slots; the da
 Trump and Elon stand side by side in the middle of every clip. With `CREATIVE_60FPS`, a Grok Imagine clip
 is posted only once a video of it measures 50 fps or more (Grok's Agent converts it with ffmpeg); a clip
 that never does is never posted. Tonight (December 5) the bot does not sleep.
+
+2026-12-05, Elon watch every 90 seconds, six news takes — On the Operator's request ("ok for Elon watch at
+90s and yes add 2 news slots"), the watched author's search runs every 90 seconds locally instead of 40: it
+took a quarter of Safari's time while Replies waited minutes for their turn. His posts are liked, reposted
+and answered later, and some Replies to him miss the two-minute window. Two news slots (05:00, 22:30) bring
+the news takes to six a day, inside the existing ceilings and the 40 minutes between studio posts.

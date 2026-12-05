@@ -10,7 +10,7 @@
 - **Studio** (`CREATIVE_ENABLED`, `accounts/theaishrink/creative.toml`): ten Grok Imagine posts a day
   (seven bangers, two 30 s White House dances on the Operator's songs, one Elon & Optimus episode in
   WoW Forever), Trump and Elon in the middle of every clip, made on grok.com/imagine in Safari and
-  posted with Grok's own "Post to X" so X shows "Made with Grok Imagine"; four AI news takes quoting
+  posted with Grok's own "Post to X" so X shows "Made with Grok Imagine"; six AI news takes quoting
   the hottest fresh AI post; up to three extra posts from the coach's ideas. With `CREATIVE_60FPS` each
   clip is made in Grok's Agent mode, converted by the Agent with ffmpeg to 1080p at 60 fps, and posted
   only once its frame rate measures 50 fps or more. The songs stay in `accounts/<account>/dance_music/`,
@@ -29,7 +29,7 @@
 - **Quotes of our posts** (`QUOTE_THANKS_ENABLED`): each quote of one of our posts of the last 36 hours is
   liked and answered once.
 - **Everyday stories**: three short funny posts a day in the persona's voice (`CREATIVE_LIFE_PER_DAY`),
-  typed in X's composer; six news takes a day locally.
+  typed in X's composer; six news takes a day (six news slots).
 - New studio and face-swap posts with fewer than 1,000 views after 16 hours are deleted
   (`POST_CLEANUP_ENABLED`); Replies and older posts are never touched.
 - **Elon**: every new original liked and reposted at once, and answered with a Grok Imagine clip
