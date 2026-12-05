@@ -8,15 +8,13 @@ Verified live the same day: Create opens /remake. Step 1 takes a public video li
 Instagram; 60 s kept) in `input[name=lien]`, "Fetch" reports "N person found"; step 2 lists the
 profiles as radio labels; step 3 checks the video, may warn "1 portion filmed from far away:
 12.5 s" with "Leave them as they are" / "Replace them anyway", and "Start" moves the tab to
-/generation?id=<uuid>. That page shows Queued, In progress, Done or Failed; a Done page holds a
-"Save" link (/api/generations/telecharger?id=<uuid>) that Safari downloads to ~/Downloads as
-redothat-<uuid>.mp4 (downloads allowed for the site on the first run).
+/generation?id=<uuid>. That page shows Queued, In progress, Done or Failed; the file of a Done remake is
+/api/generations/telecharger?id=<uuid>, which answers only inside the signed-in session.
 
 Nothing here posts anything. Every function runs under the Safari lock its caller holds.
 """
 import json
 import re
-import shutil
 import time
 from pathlib import Path
 
@@ -26,7 +24,6 @@ from . import safari
 
 HOST = "https://redothat.ai"
 _ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
-DOWNLOADS = Path.home() / "Downloads"
 
 
 class RedothatError(Exception):
@@ -158,43 +155,58 @@ def status(ident: str) -> str:
     return value if value in ("queued", "in progress", "done", "failed") else "unknown"
 
 
-def _allow_downloads() -> None:
-    """Safari's one-time "Do you want to allow downloads on redothat.ai?" prompt."""
-    safari._run_applescript('''tell application "System Events" to tell process "Safari"
-      repeat with g in (every group of tab group 1 of splitter group 1 of window 1)
-        try
-          if exists button "Allow" of g then click button "Allow" of g
-        end try
-      end repeat
-    end tell''', timeout_s=8)
+_FETCH = """(() => { window.__rdb=null; window.__rde=null;
+ fetch('/api/generations/telecharger?id=' + %s, {credentials: 'include'})
+  .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })
+  .then(b => { const u = new Uint8Array(b); let s = '';
+    for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
+    window.__rdb = btoa(s); })
+  .catch(e => { window.__rde = String(e); }); return 'ok'; })()"""
+_CHUNK = 1_000_000
 
 
-def download(ident: str, folder: Path, timeout: int = 240) -> Path:
-    """Save a Done remake through its own Save link; the MP4 lands in `folder`."""
+def download(ident: str, folder: Path, timeout: int = 180) -> Path:
+    """Fetch a Done remake inside its own signed-in page and write it to `folder`.
+
+    2026-12-05: the page's Save link now opens the macOS share sheet instead of downloading, and
+    the file endpoint answers 401 without the session, so the page fetches it and hands it back
+    in base64 slices."""
+    import base64
     if not _ID.match(ident):
         raise RedothatError("generation id unreadable")
-    name = f"redothat-{ident}.mp4"
-    landed = DOWNLOADS / name
-    target = Path(folder) / name
-    if target.exists():
+    target = Path(folder) / f"redothat-{ident}.mp4"
+    if target.exists() and target.stat().st_size > 0:
         return target
     require_active()
     if not safari.open_url(f"{HOST}/generation?id={ident}"):
         raise RedothatError("generation page did not open")
-    time.sleep(5)
-    if _js("(() => { const a=[...document.querySelectorAll('a[download]')].find(e=>e.innerText.trim()==='Save');"
-           " if(!a) return 'none'; a.click(); return 'ok'; })()") != "ok":
-        raise RedothatError("Save link missing: the remake is not done")
-    deadline = time.monotonic() + timeout
-    last = -1
+    time.sleep(4)
+    if _js(_FETCH % json.dumps(ident)) != "ok":
+        raise RedothatError("page fetch did not start")
+    deadline, size = time.monotonic() + timeout, 0
     while time.monotonic() < deadline:
-        time.sleep(3)
-        _allow_downloads()
-        if landed.exists() and not (DOWNLOADS / (name + ".download")).exists():
-            size = landed.stat().st_size
-            if size > 0 and size == last:
-                Path(folder).mkdir(parents=True, exist_ok=True)
-                shutil.move(str(landed), str(target))
-                return target
-            last = size
-    raise RedothatError("download did not finish")
+        state = _js("JSON.stringify([window.__rdb ? window.__rdb.length : 0, window.__rde || ''])")
+        if isinstance(state, list) and len(state) == 2:
+            size, error = state
+            if error:
+                raise RedothatError(f"remake fetch failed ({str(error)[:80]})")
+            if size:
+                break
+        time.sleep(1.5)
+    else:
+        raise RedothatError("remake fetch did not finish")
+    parts = []
+    for offset in range(0, size, _CHUNK):
+        part = _js(f"JSON.stringify(window.__rdb.slice({offset}, {offset + _CHUNK}))", 30)
+        if not isinstance(part, str):
+            raise RedothatError("remake slice unreadable")
+        parts.append(part)
+    _js("(() => { window.__rdb = null; return 'ok'; })()")
+    data = base64.b64decode("".join(parts))
+    if len(data) < 10_000 or data[4:8] != b"ftyp":
+        raise RedothatError("downloaded remake is not an MP4")
+    Path(folder).mkdir(parents=True, exist_ok=True)
+    partial = target.with_suffix(".part")
+    partial.write_bytes(data)
+    partial.replace(target)
+    return target

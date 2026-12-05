@@ -32,7 +32,7 @@ def test_the_live_account_has_nine_imagine_slots_a_daily_dance_and_four_news_tak
     kinds = [slot.kind for slot in cfg.slots]
     assert kinds.count("imagine") == 9 and kinds.count("dance") == 1 and kinds.count("news") == 4
     assert "White House" in cfg.dance_brief and cfg.credit == "Made with @grok @imagine"
-    assert "1080p, 60fps, super smooth framerate" in cfg.prompt
+    assert "at least 60 fps (frames per second)" in cfg.prompt
 
 
 def test_unknown_or_malformed_config_stops(tmp_path):
@@ -71,7 +71,7 @@ def test_an_imagine_concept_always_asks_for_1080p_60fps_and_can_quote_a_lead(clo
                                   "quote": True, "source": 1, "aspect": "9:16", "seconds": 10})
     idea = studio.concept("imagine", leads=[LEAD])
     assert idea["quote"] == LEAD["url"] and idea["aspect"] == "9:16" and idea["seconds"] == 10
-    assert idea["prompt"].endswith("crisp motion.") and "60fps" in idea["prompt"]
+    assert idea["prompt"].endswith("crisp motion.") and "at least 60 fps" in idea["prompt"]
     assert asked[0][0] == "STUDIO_IMAGINE" and LEAD["text"] in asked[0][1]
 
 
@@ -209,4 +209,11 @@ def test_film_words_in_the_storyboard_never_refuse_an_idea_and_a_long_one_is_cut
     monkeypatch.setattr(studio.coach_ideas, "latest", lambda: "")
     monkeypatch.setattr(studio, "viewer_refusal", lambda *a, **k: "")
     idea = studio.concept("imagine")
-    assert idea and len(idea["prompt"]) <= 4000 and "60fps" in idea["prompt"]
+    assert idea and len(idea["prompt"]) <= 4000 and "at least 60 fps" in idea["prompt"]
+
+
+def test_the_framerate_line_is_added_even_when_the_model_wrote_the_old_one():
+    """Operator, 2026-12-05: "I want the highest framerate possible minimum 60 fps"."""
+    from src.creative import studio
+    out = studio._finish_prompt("Elon on a dogsled. 1080p, 60fps, super smooth framerate.")
+    assert "Highest frame rate possible, at least 60 fps" in out

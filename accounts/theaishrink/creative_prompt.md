@@ -68,7 +68,7 @@ Rules for every prompt:
 - No elections, voting, parties, wars, religion, tragedies, violence against real people, gore,
   sexual content, children in danger, or slurs. A hearing or a debate is fine as pure comedy.
 - Little or no written text on screen (letters come out garbled): the story is told by action.
-- Always end with: "1080p, 60fps, super smooth framerate, cinematic lighting, ultra detailed, crisp motion."
+- Always end with: "1080p. Highest frame rate possible, at least 60 fps (frames per second): a really smooth video, fluid motion, no stutter. Cinematic lighting, ultra detailed, crisp motion."
 
 CONTEXT RULE (Operator, 2026-12-04: a standalone clip captioned "The Dec 10 waitlist just got a lot
 longer" was "missing context"): someone scrolling X has seen NO news today. A standalone post must make

@@ -104,7 +104,7 @@ def test_first_half_hour_after_a_post_reads_every_minute_and_answers_everyone(th
 
 def test_comment_script_requires_our_post_directly_above_and_one_own_turn():
     import inspect
-    source = inspect.getsource(twitter_client._comment_target)
+    source = inspect.getsource(twitter_client._comment_page)
     # Operator, 2026-11-25: only the first reply under a thread we started; never a reply to our reply.
     for rule in ("parent_not_ours", "not_first_level", "parent_is_a_reply", "already_replied", "comment_text", "copy_author"):
         assert rule in source
@@ -158,3 +158,12 @@ def test_a_follow_up_is_left_alone_when_hearts_are_off(thanking, monkeypatch, se
     sent = _cycle(monkeypatch, {follow_up: {"follow_up": True}})
     monkeypatch.setattr(commenter_thanks.twitter_client, "heart_follow_up", lambda url: pytest.fail("no heart"))
     assert commenter_thanks.run_thanks_cycle() == 0 and not sent
+
+
+def test_a_comment_page_read_before_our_post_is_drawn_is_read_again(monkeypatch):
+    """2026-12-05: every comment on our best post of the night was refused 'comment_position'
+    because X had not drawn our post above the comment yet."""
+    reads = iter([{"parent_not_drawn": True}, {"parent_not_drawn": True}, {"url": "https://x.com/a/status/2"}])
+    monkeypatch.setattr(twitter_client, "_comment_page", lambda url, **k: next(reads))
+    monkeypatch.setattr(twitter_client.time, "sleep", lambda s: None)
+    assert twitter_client._comment_target("https://x.com/a/status/2") == {"url": "https://x.com/a/status/2"}

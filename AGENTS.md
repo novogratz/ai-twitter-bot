@@ -25,6 +25,18 @@ how many clips were usable and why the rest were dropped. The profile is picked 
 topics now judge the caption and the premise only, since film words in the storyboard ("lands
 dead-center", "shooting angle") had refused every idea; a storyboard past 3,800 characters is cut at
 a sentence instead of refused.
+Later that morning: "give it a rating on /10 and if you think we should post we post" for semi-failed
+swaps; the frame review now rates each remake 0–10 and posts from `FACESWAP_MIN_RATING` (7) when the
+person comes across well and the clip is safe. redothat's Save link now opens the share sheet, so a
+remake is fetched inside its signed-in page and read back in base64 slices. A Telegram lab
+(`TELEGRAM_FACESWAP_TOKEN`, bot @SIMaxFaceSwapLabBot, `src/creative/lab_chat.py`, `lab_chat_job` every
+minute): the first group the bot is added to (the Operator, Pierre and the bot) gets every remake
+started and why, failed renders, the result video with its rating, review and tip, and every post;
+links sent there (X, TikTok, Instagram; "elon", "trump", "jensen" or "dario" picks the person) are
+remade before any search, "status" gets a summary, other notes are kept in `faceswap_lab_chat.json`
+for the agent session. Grok Imagine prompts now end "Highest frame rate possible, at least 60 fps".
+Comment pages read before X draws our post above the comment are read again (up to four times):
+every comment on the night's best post had been refused `comment_position` on the first read.
 
 2026-12-05, clips people get at once; fresher Replies to real accounts — The Operator, on the Sam
 Altman "chalkboard" clip: "i never understand anything lol ... we can do up to 4000 characters for the
