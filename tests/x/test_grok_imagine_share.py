@@ -70,7 +70,6 @@ def test_agent_mode_is_clicked_again_when_the_first_click_is_lost(monkeypatch):
     monkeypatch.setattr(grok_imagine.time, "monotonic", lambda: now[0])
     monkeypatch.setattr(grok_imagine.time, "sleep", lambda s: now.__setitem__(0, now[0] + s))
     monkeypatch.setattr(grok_imagine.safari, "open_url", lambda url: True)
-    monkeypatch.setattr(grok_imagine, "page_href", lambda: "")
     page = {"host": "grok.com", "editor": True, "signed_in": True, "agent": False, "submit": True, "post": ""}
     clicks = []
 

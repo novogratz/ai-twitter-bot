@@ -216,26 +216,21 @@ def generate(prompt: str, *, seconds: int = 10, aspect: str = "16:9", timeout: i
 # motion interpolation (minterpolate fps=60, mi_mode=mci), keep the audio": a new 1920x1080 video at
 # 60 fps beside the 24 fps cut (Operator: "use the agent mode and tell him to use ffmpeg to upscale to
 # 1080p 60 fps"). Asked only to "upscale to 1080p at 60 fps", without ffmpeg, it made new 24 fps clips.
+# The 60 fps version gets its own post page; on the clip's page it shows only in the side list of the
+# latest generations (a 1920x1080 10.05 s 60 fps file beside a 10 s 24 fps cut, 15:05). The clip page
+# has no Agent chat box, only the prompt editor: the request has to be in the first prompt.
 # A clip's MP4 keeps its header first, so its first 600 KB give the exact frame rate.
 
 AUDIO_TYPES = {".mp3": "audio/mpeg", ".m4a": "audio/x-m4a", ".wav": "audio/wav", ".aac": "audio/aac"}
 
 
-def sixty_fps_ask(aspect: str = "16:9", *, then: bool = False) -> str:
+def sixty_fps_ask(aspect: str = "16:9") -> str:
     """The request that got a true 60 fps video out of the Agent: its own ffmpeg conversion."""
     size = {"9:16": "1080x1920", "1:1": "1080x1080", "2:3": "1080x1620", "3:2": "1620x1080"}.get(aspect, "1920x1080")
-    return (("Then use" if then else "Use") + f" ffmpeg to convert the final video to {size} at a true 60 frames "
+    return (f"Then use ffmpeg to convert the final video to {size} at a true 60 frames "
             "per second with motion interpolation (minterpolate fps=60, mi_mode=mci), keep the audio and every shot, "
             "and give me the final 60 fps MP4.")
 
-
-UPSCALE_ASK = sixty_fps_ask()
-
-
-def page_href() -> str:
-    """The clip page's address with its Agent conversation, to come back to the conversation later."""
-    href = safari._run_js("location.href", 5, log_prefix="[IMAGINE]") or ""
-    return href if re.fullmatch(r"https://grok\.com/imagine/post/[0-9a-f-]{36}(\?[\w=&%.-]*)?", href) else ""
 
 
 def _click_text(label: str) -> bool:
@@ -339,22 +334,23 @@ def agent_submit(prompt: str, audio=None) -> dict:
         _attach_audio(audio)
     _type_prompt(prompt)
     _wait(lambda: state().get("submit"), 10, "Submit button")
+    # The latest generations already listed: the clip's own videos are the ones that come after.
+    before = sorted({v["id"] for v in state().get("videos", []) if v.get("id")})
     if not _click("Submit"):
         raise ImagineError("Submit could not be clicked")
     post_id = _wait(lambda: state().get("post"), 60, "Imagine post page")
     log.info("[IMAGINE] Agent clip %s started%s: %s", post_id, f" with {getattr(audio, 'name', audio)}" if audio else "",
              prompt[:140])
-    return {"post_id": post_id, "url": f"{PAGE}/post/{post_id}", "page": page_href()}
+    return {"post_id": post_id, "url": f"{PAGE}/post/{post_id}", "before": before}
 
 
-def open_post(post_id: str, *, settle: int = 25, href: str = "") -> dict:
-    """Open one of our clips and read it: the page state, with `main` the clip shown largest. `href`, the
-    same page with its Agent conversation, shows what the Agent made there since."""
+def open_post(post_id: str, *, settle: int = 25) -> dict:
+    """Open one of our clips and read it: the page state, with `main` the clip shown largest, and in
+    `videos` the side list's latest generations too (tiny), where the Agent's 60 fps version shows."""
     if not re.fullmatch(r"[0-9a-f-]{36}", post_id or ""):
         raise ImagineError("post id unreadable")
     require_active()
-    url = href if (href or "").startswith(f"{PAGE}/post/{post_id}") else f"{PAGE}/post/{post_id}"
-    if not safari.open_url(url):
+    if not safari.open_url(f"{PAGE}/post/{post_id}"):
         raise ImagineError("clip page did not open")
     current = {}
     deadline = time.monotonic() + settle
@@ -368,26 +364,6 @@ def open_post(post_id: str, *, settle: int = 25, href: str = "") -> dict:
     videos = [v for v in current.get("videos", []) if not v.get("error")]
     current["main"] = max(videos, key=lambda v: (v.get("area", 0), v.get("ready", 0)), default={})
     return current
-
-
-def ask_agent(post_id: str, text: str) -> str:
-    """Send `text` in the open clip's Agent chat; returns the post id of the version it starts."""
-    require_active()
-    if state().get("post") != post_id:
-        raise ImagineError("the clip's page is not in front")
-    _type_prompt(_norm(text))
-    _wait(lambda: state().get("submit"), 10, "Submit button")
-    if not _click("Submit"):
-        raise ImagineError("Submit could not be clicked")
-    # The Agent may answer on a new post page, or on this one (its 60 fps conversion of 2026-12-05 did).
-    new, deadline = post_id, time.monotonic() + 45
-    while time.monotonic() < deadline:
-        time.sleep(3)
-        if (p := state().get("post")) and p != post_id:
-            new = p
-            break
-    log.info("[IMAGINE] Asked the Agent on %s: %s -> %s", post_id, text[:80], new)
-    return new
 
 
 _HEAD = r"""(() => { window.__head = null; window.__heade = null;
@@ -457,6 +433,7 @@ def clip_facts(video_id: str) -> dict:
             "width": int(video.get("width") or 0), "height": int(video.get("height") or 0),
             "duration": float((info.get("format") or {}).get("duration") or 0),
             "audio": any(s.get("codec_type") == "audio" for s in info.get("streams", []))}
+
 
 
 _COMPOSER = r"""(() => {

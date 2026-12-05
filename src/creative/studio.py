@@ -395,7 +395,7 @@ def _agent_prompt(idea: dict, track) -> str:
              "on its beat. " if track else "Add fitting music and sound effects. ")
     # The request that got a true 60 fps video out of the Agent (2026-12-05), before the storyboard so a long
     # storyboard can never cut it off.
-    head += grok_imagine.sixty_fps_ask(idea["aspect"], then=True) + " "
+    head += grok_imagine.sixty_fps_ask(idea["aspect"]) + " "
     head += "Do it all now, without asking questions. Storyboard: "
     return smart_trim(head + idea["prompt"], 3950)
 
@@ -436,7 +436,7 @@ def _make(kind: str, idea: dict, slot_key: str = "", credit: str = "", track=Non
     render_store.add(kind=kind, slot=slot_key, caption=idea["caption"], prompt=idea["prompt"], credit=credit,
                      quote=idea.get("quote", ""), idea=label or idea.get("idea", ""), seconds=idea["seconds"],
                      aspect=idea["aspect"], track=track[1] if track else "", post=started["post_id"], url=started["url"],
-                     page=started.get("page", ""))
+                     seen=started.get("before", []))
     log.info("[STUDIO] %s clip rendering in Grok's Agent%s: %s | caption %r", (label or kind).capitalize(),
              f" on {track[1]}" if track else "", started["url"], idea["caption"])
     return True
@@ -471,35 +471,38 @@ def _advance_renders(now) -> int:
 
 
 def _check_render(row: dict, now) -> int:
-    """One look at a clip on Grok's side: find its 60 fps version among the page's videos, or ask the Agent for it.
+    """One look at a clip on Grok's side: find the 60 fps version its first request asked the Agent for.
 
-    The 60 fps file can be the page's main player or a video in the Agent's conversation (2026-12-05: the
-    test's 1920x1080 60 fps version sat beside its 24 fps cut), so every sizable video is measured once;
-    the side list's thumbnails are too small to count. The Agent is asked again only after a look with
-    nothing new, so a conversion it is still making is never asked twice."""
-    upscaling = row.get("state") == "upscaling"
-    post = (row.get("upscale_post") if upscaling else "") or row.get("post")
+    Measured live (2026-12-05, 15:05): the Agent's ffmpeg output gets its own post page, and on the
+    clip's page shows only in the side list of the latest generations, beside the 24 fps cut. A video
+    counts when it came after the clip started (`seen` holds the list as it stood), is not another
+    render's, is shown large or is a 1080p file about as long as the cut, and measures 50 fps or more.
+    Renders go one at a time (CREATIVE_RENDERS_IN_FLIGHT), so a new 1080p file is this clip's."""
+    post = row.get("post")
     fields = {"checked": now.isoformat(), "checks": int(row.get("checks") or 0) + 1}
     seen = list(row.get("seen") or [])
     try:
         with work_priority.scope(work_priority.REPLY), safari._safari_lock:
             active_hours.require_active()
             try:
-                page = grok_imagine.open_post(post, href=row.get("page", ""))
-                # Another render's clips are never this one's, whatever the page shows.
+                page = grok_imagine.open_post(post)
                 others = {ident for other in render_store.renders() if other.get("id") != row["id"]
-                          for ident in (other.get("post"), other.get("upscale_post"), other.get("video"),
-                                        *(other.get("seen") or [])) if ident}
+                          for ident in (other.get("post"), other.get("upscale_post"), other.get("video")) if ident}
                 videos = {}
                 for video in page.get("videos", []):
                     if video.get("id") and video["id"] not in others and not video.get("error") \
-                            and video.get("ready", 0) >= 2 and video.get("area", 0) >= 10000:
+                            and video.get("ready", 0) >= 2:
                         videos.setdefault(video["id"], video)
-                if page.get("busy") or not videos:
+                main = page.get("main") or {}
+                if page.get("busy") or not main:
                     render_store.update(row["id"], **fields)
                     return 1
-                new = sorted((v for v in videos.values() if v["id"] not in seen),
-                             key=lambda v: (min(v.get("width") or 0, v.get("height") or 0) < 1000, -(v.get("area") or 0)))
+                cut = float(main.get("duration") or row.get("seconds") or 0)
+                near = max(1.5, 0.08 * cut)
+                new = [v for v in videos.values() if v["id"] not in seen and (
+                    (v.get("area") or 0) >= 10000
+                    or (min(v.get("width") or 0, v.get("height") or 0) >= 1000 and abs((v.get("duration") or 0) - cut) <= near))]
+                new.sort(key=lambda v: (min(v.get("width") or 0, v.get("height") or 0) < 1000, -(v.get("area") or 0)))
                 for video in new[:4]:
                     facts = grok_imagine.clip_facts(video["id"])
                     if not facts:
@@ -520,23 +523,7 @@ def _check_render(row: dict, now) -> int:
                         return 1
                     log.info("[STUDIO] Clip %s: %s is %sx%s at %s fps.", post, video["id"], fields["width"],
                              fields["height"], facts["fps"])
-                if new:  # something new came in: the Agent may still be converting it, look again first
-                    render_store.update(row["id"], seen=seen, **fields)
-                    return 1
-                asked = int(row.get("asked") or 0)
-                if asked >= 2:
-                    render_store.update(row["id"], state="failed", note="no 60 fps version after two asks", seen=seen,
-                                        **fields)
-                    log.info("[STUDIO] Clip %s: no 60 fps version after two asks; not posted.", post)
-                    return 1
-                main = page.get("main") or {}
-                # The conversation's address moves to its latest video (2026-12-05, 14:56): ask where it stands.
-                here = page.get("post") or post
-                answer = grok_imagine.ask_agent(here, grok_imagine.sixty_fps_ask(row.get("aspect") or "16:9"))
-                render_store.update(row["id"], state="upscaling", upscale_post=answer, page=grok_imagine.page_href(),
-                                    video=main.get("id", ""), asked=asked + 1, seen=seen, **fields)
-                log.info("[STUDIO] Clip %s has no 60 fps version yet: the Agent converts it with ffmpeg (%s).", post,
-                         answer)
+                render_store.update(row["id"], seen=seen, **fields)
                 return 1
             finally:
                 grok_imagine.close_tab_on("grok.com")
