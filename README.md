@@ -14,6 +14,7 @@
 - **Face swaps** (`FACESWAP_ENABLED`, 2026-12-05): viral clips with one or two big, clear faces
   remade on redothat.ai in Safari with Elon, Trump, Jensen or Dario in turn, reviewed on sampled
   frames, then posted with the original's caption plus the name; up to `FACESWAP_PER_DAY` (6) a day.
+  Two renders run at once and a failed one is replaced by a new clip (`FACESWAP_STARTS_PER_DAY`, 24).
 - **Elon**: every new original liked and reposted at once, and answered with a Grok Imagine clip
   that quotes it.
 - **Coach** (`COACH_CHAT_URL`): the Grok coach's half-hourly report is read every 15 minutes; its

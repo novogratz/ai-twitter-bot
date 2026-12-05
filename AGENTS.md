@@ -17,6 +17,14 @@ local upload (`twitter_client.post_faceswap`, `safari_video.Composer(studio=True
 at most), one post per source for ever, an uncertain send never resent. `faceswap_jobs.json` keeps
 every remake and declined source; clips live in `state/<account>/faceswap_clips/`. Off until the
 Operator enables it in `.env`.
+Then: "dont redo it but find new one", "we need to have redothat.ai always doing something", "maybe
+find 20 a day or something minimum": a failed render is never redone; up to `FACESWAP_IN_FLIGHT` (2)
+render at once and a new clip starts as soon as one ends, up to `FACESWAP_STARTS_PER_DAY` (24)
+starts a day; only reviewed remakes are posted (`FACESWAP_PER_DAY`, 10 locally). Each search logs
+how many clips were usable and why the rest were dropped. Studio fix the same morning: the excluded
+topics now judge the caption and the premise only, since film words in the storyboard ("lands
+dead-center", "shooting angle") had refused every idea; a storyboard past 3,800 characters is cut at
+a sentence instead of refused.
 
 2026-12-05, clips people get at once; fresher Replies to real accounts — The Operator, on the Sam
 Altman "chalkboard" clip: "i never understand anything lol ... we can do up to 4000 characters for the

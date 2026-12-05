@@ -105,3 +105,33 @@ def test_post_faceswap_refuses_a_used_source_before_any_browser_step(clock, monk
     clock["t"] += timedelta(hours=2)
     monkeypatch.setattr(twitter_client.safari, "open_url", lambda *a, **k: pytest.fail("browser opened"))
     assert not twitter_client.post_faceswap(clip, "Iconic 🎬 (Elon Musk version)", CLIP)
+
+
+def test_a_failed_render_is_replaced_by_a_new_clip_never_redone(clock, monkeypatch):
+    """Operator, 2026-12-05: "dont redo it but find new one", "we need to have redothat.ai always
+    doing something"."""
+    from src.x import redothat
+    faceswap_store.add("014e5e78-18b8-4454-9655-9857740b1ff3", CLIP, "Elon Musk", "Elon true", "iconic")
+    clock["t"] += timedelta(minutes=5)
+    monkeypatch.setattr(redothat, "status", lambda ident: "failed")
+    started = []
+    monkeypatch.setattr(faceswap, "_start", started.append)
+    faceswap.run_faceswap_cycle()                     # reads the failure
+    assert faceswap_store.jobs()[0]["state"] == "failed" and not started
+    faceswap.run_faceswap_cycle()                     # nothing rendering: a new clip starts
+    assert started
+
+
+def test_renders_keep_running_until_the_daily_start_ceiling(clock, settings_override, monkeypatch):
+    settings_override(FACESWAP_IN_FLIGHT=2, FACESWAP_STARTS_PER_DAY=2)
+    started = []
+    monkeypatch.setattr(faceswap, "_start", started.append)
+    faceswap_store.add("014e5e78-18b8-4454-9655-9857740b1ff3", CLIP, "Elon Musk", "Elon true", "")
+    faceswap_store.update("014e5e78-18b8-4454-9655-9857740b1ff3", checked=clock["t"].isoformat())
+    faceswap.run_faceswap_cycle()
+    assert len(started) == 1                          # one rendering, room for a second
+    faceswap_store.add("15cbae96-a197-4d3f-8451-5aa3cc00f2d9", OTHER, "Donald Trump", "Trump", "")
+    faceswap_store.update("014e5e78-18b8-4454-9655-9857740b1ff3", state="failed")
+    faceswap_store.update("15cbae96-a197-4d3f-8451-5aa3cc00f2d9", state="failed")
+    faceswap.run_faceswap_cycle()
+    assert len(started) == 1                          # two started today: the ceiling holds

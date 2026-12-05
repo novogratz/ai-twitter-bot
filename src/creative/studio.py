@@ -172,7 +172,10 @@ def _clean(text: str, limit: int) -> str:
 
 def _finish_prompt(prompt: str) -> str:
     # Grok Imagine takes 4,000 characters; the storyboard leaves room for the closing line.
-    prompt = _clean(prompt, 3800)
+    # 2026-12-05: a storyboard past the limit is cut at a sentence, never refused whole.
+    from ..core.humanizer import smart_trim
+    prompt = " ".join(str(prompt or "").split())
+    prompt = _clean(smart_trim(prompt, 3800) if len(prompt) > 3800 else prompt, 3800)
     if prompt and "60fps" not in prompt.replace(" ", "").lower():
         prompt += " 1080p, 60fps, super smooth framerate, cinematic lighting, ultra detailed, crisp motion."
     return prompt
@@ -217,7 +220,10 @@ def concept(kind: str, *, source: dict | None = None, leads=(), cfg=None, coach:
         return {}
     caption = _clean(answer.get("caption"), 140)
     prompt = _finish_prompt(answer.get("prompt"))
-    if not caption or not prompt or cfg.excluded.search(caption + " " + prompt):
+    # The excluded topics judge what the post is about: the caption and the premise. The long
+    # storyboard is full of film language ("lands dead-center", "shooting angle") that tripped
+    # them on every idea of the morning of 2026-12-05; the viewer check still reads it whole.
+    if not caption or not prompt or cfg.excluded.search(caption + " " + str(answer.get("idea") or "")):
         log.info("[STUDIO] Idea refused (empty or excluded topic): %r", str(answer)[:200])
         return {}
     if cfg.unrecognizable.search(prompt):
