@@ -126,7 +126,7 @@ def test_a_link_from_the_lab_is_started_before_any_search(clock, settings_overri
     lab_chat.STATE.write({"chat": -100, "offset": 0, "inbox": [], "requests": [
         {"url": "https://www.tiktok.com/@a/video/123", "person": "Dario Amodei", "from": "Pierre", "message": 3, "state": "queued"}]})
     monkeypatch.setattr(faceswap, "candidates", lambda cfg: pytest.fail("searched X"))
-    monkeypatch.setattr(redothat, "submit", lambda url, profile: {"id": "15cbae96-a197-4d3f-8451-5aa3cc00f2d9",
+    monkeypatch.setattr(redothat, "submit", lambda url, profile, **k: {"id": "15cbae96-a197-4d3f-8451-5aa3cc00f2d9",
                                                                   "faces": 1, "far": 0, "seconds": 12})
     said = []
     monkeypatch.setattr(lab_chat, "say", lambda text: said.append(text) or True)
@@ -353,3 +353,42 @@ def test_a_wiped_link_is_filled_again_until_fetch_starts(monkeypatch):
     with pytest.raises(redothat.RedothatError, match="0 faces"):
         redothat.submit(CLIP, "Trump")
     assert len(fills) == 2
+
+
+def test_a_clip_longer_than_30_seconds_is_refused_before_start(monkeypatch):
+    """The Operator, 2026-12-05: "only pick videos up to 30seconds max"."""
+    from src.x import redothat
+    clicks = []
+    monkeypatch.setattr(redothat.safari, "open_url", lambda url: True)
+    monkeypatch.setattr(redothat, "require_active", lambda: None)
+    monkeypatch.setattr(redothat.time, "sleep", lambda s: None)
+    monkeypatch.setattr(redothat, "_click", lambda label, tags="button": clicks.append(label) or True)
+    monkeypatch.setattr(redothat, "_pick_profile", lambda p: True)
+    def step():
+        s = "3" if clicks.count("Continue") >= 2 else "2" if clicks.count("Continue") else "1"
+        return {"step": s, "faces": 1 if s == "1" and "Fetch" in clicks else None, "start": s == "3",
+                "checking": False, "far": 0, "seconds": 45.0, "path": "/remake"}
+    monkeypatch.setattr(redothat, "_step", step)
+    monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: "ok")
+    monkeypatch.setattr(redothat, "_started", lambda seconds=12: True)
+    with pytest.raises(redothat.RedothatError, match="45 s, longer than 30 s"):
+        redothat.submit(CLIP, "Trump", max_seconds=30)
+    assert "Start" not in clicks
+
+
+def test_the_lab_report_ranks_todays_posts_by_views(clock, monkeypatch):
+    """The Operator, 2026-12-05: "whats the status of the best 5 posts we did today ... a report every 30 mins"."""
+    from src.x import reply_metrics
+    counts = {}
+    for n in range(6):
+        ident = f"10ff6226-d1cd-4607-b6a7-54c6e04a26e{n}"
+        source = f"https://x.com/someone/status/212900000000000000{n}"
+        faceswap_store.add(ident, source, "Donald Trump", "Trump", "")
+        url = f"https://x.com/thesimaximalist/status/212930000000000000{n}"
+        faceswap_store.update(ident, state="posted", url=url, rating=7 + n % 3)
+        counts[url] = {"views": 1000 * n, "likes": 10 * n, "replies": n, "reposts": None}
+    monkeypatch.setattr(reply_metrics, "observe", lambda url: counts[url])
+    text = faceswap.report_text()
+    lines = [l for l in text.splitlines() if l[:2] in {f"{i}." for i in range(1, 7)}]
+    assert len(lines) == 5 and "👁 5,000" in lines[0] and "👁 1,000" in lines[4] and "🔁 ?" in lines[0]
+    assert "6 posted today" in text

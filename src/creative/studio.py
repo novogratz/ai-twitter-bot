@@ -35,6 +35,7 @@ _trends = []      # (likes, text) of viral Grok Imagine posts; disposable
 _trends_at = 0.0
 _cursor = {"news": 0, "trend": 0}
 _attempts = {}    # slot key or source url -> (count, monotonic time of the last attempt)
+_startup = {"key": ""}  # this process's start-up Grok Imagine post, when CREATIVE_STARTUP_IMAGINE
 
 
 def _stable_shift(key: str, span: int) -> int:
@@ -354,6 +355,12 @@ def run_studio_cycle():
                     return int(_post("watch", idea))
     # 2. The earliest open slot of the day.
     due = due_slot(now, cfg)
+    if not due and settings.get("CREATIVE_STARTUP_IMAGINE"):
+        # The Operator, 2026-12-05: "1 grok imagine ... directly when we start". One per process,
+        # three tries ten minutes apart; daily ceilings and spacing still decide.
+        _startup["key"] = _startup["key"] or f"startup/{now.date().isoformat()}/{now:%H%M}"
+        if _startup["key"] not in store.slots_done(now) and _may_try(_startup["key"], 3, 600):
+            due = (config.Slot(clock=f"{now:%H:%M}", kind="imagine"), _startup["key"])
     if not due:
         return _coach_extra(now, cfg)
     slot, key = due

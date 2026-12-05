@@ -120,7 +120,7 @@ def _pick_profile(profile: str) -> bool:
     return value == "ok"
 
 
-def submit(link: str, profile: str) -> dict:
+def submit(link: str, profile: str, max_seconds: float = 0) -> dict:
     """Start one remake of `link` with `profile`; returns {"id", "faces", "far", "seconds"}.
 
     Refuses before Start when the clip shows no face or more than two, or when more than
@@ -186,6 +186,9 @@ def submit(link: str, profile: str) -> dict:
         raise RedothatError("step 2 Continue missing")
     _wait(lambda: _step().get("step") == "3", 15, "start step")
     state = _wait(lambda: (s := _step()).get("start") and not s.get("checking") and s, 120, "video check")
+    if max_seconds and state.get("seconds") and state["seconds"] > max_seconds:
+        # The Operator, 2026-12-05: "only pick videos up to 30seconds max".
+        raise RedothatError(f"clip is {state['seconds']:.0f} s, longer than {max_seconds:.0f} s")
     if state.get("far"):
         # The Operator, 2026-12-05: "click on replace them anyway".
         _click("Replace them anyway", tags="label")
