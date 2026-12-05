@@ -444,6 +444,11 @@ def _make(kind: str, idea: dict, slot_key: str = "", credit: str = "", track=Non
     return True
 
 
+# The Agent's 60 fps version arrives 20 to 28 minutes after the clip starts (2026-12-05: three clips);
+# a look before this many minutes finds nothing and holds Safari from the Replies.
+_FIRST_LOOK_MINUTES = 12
+
+
 def _advance_renders(now) -> int:
     """Post a ready clip when the studio may post, else look at one clip that is due a check."""
     rows = render_store.open_renders()
@@ -464,6 +469,8 @@ def _advance_renders(now) -> int:
         if not started or now - started > timeout:
             render_store.update(row["id"], state="failed", note="not ready at 60 fps in time")
             log.info("[STUDIO] Agent clip %s given up: not ready at 60 fps within %s.", row.get("url"), timeout)
+            continue
+        if now - started < timedelta(minutes=_FIRST_LOOK_MINUTES):
             continue
         last = render_store.checked_at(row)
         if last and (now - last).total_seconds() < settings.get("CREATIVE_RENDER_CHECK_SECONDS"):

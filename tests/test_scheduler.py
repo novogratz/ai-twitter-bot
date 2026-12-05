@@ -306,7 +306,7 @@ def test_for_you_runs_first_and_secondary_search_waits_its_interval(
     expected = {
         "feed_sweep_job": (feed_minutes * 60, 2 if for_you_first else 10),
         "direct_reply_job": (direct_minutes * 60, direct_minutes * 60) if for_you_first else (120, 2),
-        "opt_out_mentions_job": (600, 1), "manual_replies_job": (600, 1),
+        "opt_out_mentions_job": (600, 1), "manual_replies_job": (1200, 1),
         "priority_watch_job": (5, 1), "priority_actions_job": (2, 2),
         "curated_repost_job": (2, 2), "priority_reply_job": (2, 2),
     }
