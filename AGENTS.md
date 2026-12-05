@@ -21,7 +21,7 @@ Then: "dont redo it but find new one", "we need to have redothat.ai always doing
 find 20 a day or something minimum": a failed render is never redone; up to `FACESWAP_IN_FLIGHT` (2)
 render at once and a new clip starts as soon as one ends, up to `FACESWAP_STARTS_PER_DAY` (24)
 starts a day; only reviewed remakes are posted (`FACESWAP_PER_DAY`, 10 locally). Each search logs
-how many clips were usable and why the rest were dropped. Studio fix the same morning: the excluded
+how many clips were usable and why the rest were dropped. The profile is picked by its `fiche` radio label line. Studio fix the same morning: the excluded
 topics now judge the caption and the premise only, since film words in the storyboard ("lands
 dead-center", "shooting angle") had refused every idea; a storyboard past 3,800 characters is cut at
 a sentence instead of refused.

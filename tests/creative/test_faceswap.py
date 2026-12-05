@@ -135,3 +135,14 @@ def test_renders_keep_running_until_the_daily_start_ceiling(clock, settings_over
     faceswap_store.update("15cbae96-a197-4d3f-8451-5aa3cc00f2d9", state="failed")
     faceswap.run_faceswap_cycle()
     assert len(started) == 1                          # two started today: the ceiling holds
+
+
+def test_the_profile_is_picked_by_its_label_line_and_a_miss_is_logged(monkeypatch):
+    """First live run, 2026-12-05: an exact label match never found "Elon true" on step 2."""
+    from src.x import redothat
+    sent = []
+    monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: sent.append(script) or "ok")
+    assert redothat._pick_profile("Elon true")
+    assert 'name=\\"fiche\\"' not in sent[0] and 'name="fiche"' in sent[0] and '"Elon true"' in sent[0]
+    monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: ["Trump", "Dario"])
+    assert not redothat._pick_profile("Elon true")
