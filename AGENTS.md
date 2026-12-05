@@ -31,7 +31,8 @@ your flow", "i give you full control", then "create pr merge it push it and rest
   between studio posts; an uncertain send stays pending and is never resent. X draws a quoted post
   without a link, so the receipt matches the quoted author's handle.
 - Watched author: every new original is liked and reposted at once (`watched_action_share = 1.0`,
-  `CURATED_WATCH_REPOSTS_PER_DAY = 60`) and gets a Grok Imagine response quoting it within 45 minutes
+  `CURATED_WATCH_REPOSTS_PER_DAY = 60`), a post with no detectable language included (the first
+  live hour refused one; French and content refusals still stop it) and gets a Grok Imagine response quoting it within 45 minutes
   (10 s clip, ten minutes from the last studio post). Grok's share button opens a new post, never a
   Reply, so the response is a quote, as in the Operator's "Like this? 🤣" hit. Elections, wars,
   tragedies and the other `excluded` topics of creative.toml get no clip.

@@ -125,3 +125,23 @@ def test_the_receipt_finds_our_quote_by_words_video_and_the_quoted_author(monkey
     quote = "https://x.com/satyanadella/status/2128913324612219128"
     assert twitter_client._studio_receipt("The arena was not ready for Satya", since, quote=quote, video=True) == rows[0]["url"]
     assert twitter_client._studio_receipt("The arena was not ready for Satya", since, quote=quote.replace("satyanadella", "other"), video=True) == ""
+
+
+def test_a_watched_post_with_no_detectable_language_is_still_liked_and_reposted(monkeypatch):
+    """First live day (2026-12-04): an Elon post with no detectable language was refused a like."""
+    from dataclasses import replace
+    from src.core import account
+    from src.guards import content_guard
+    profile = replace(account.current(), auto_engage_all_topics=True)
+    monkeypatch.setattr(account, "current", lambda: profile)
+    monkeypatch.setattr(account, "engagement_allowed", lambda text, url="", profile=False: True)
+    watched = "https://x.com/elonmusk/status/2128749101663854695"
+    monkeypatch.setattr(account, "watched_url", lambda url: url == watched)
+    verdicts = {"unknown": (False, "English-only account: detected unknown @ 0%"),
+                "french": (False, "English-only account: detected fr @ 99%"),
+                "violent": (False, "violence/cruelty content")}
+    monkeypatch.setattr(content_guard, "validate", lambda text, **k: verdicts[text])
+    assert twitter_client._priority_source_ok({"url": watched, "text": "unknown"})
+    assert not twitter_client._priority_source_ok({"url": watched.replace("elonmusk", "someone"), "text": "unknown"})
+    assert not twitter_client._priority_source_ok({"url": watched, "text": "french"})
+    assert not twitter_client._priority_source_ok({"url": watched, "text": "violent"})
