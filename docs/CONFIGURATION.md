@@ -610,7 +610,8 @@ past a bound is brought back to it and logged as a `[SETTINGS]` warning.
 | `CREATIVE_MAX_POSTS_PER_DAY` | int | `18` | floor `0`, ceiling `30` | Most studio posts of every kind per Toronto day, uncertain sends included. |
 | `FACESWAP_ENABLED` | 0 or 1 | `0` |  | Face swaps (Operator, 2026-12-05): viral clips with one or two big, clear faces remade on redothat.ai with Elon, Trump, Jensen or Dario, reviewed and posted with the original's caption plus the name. Queries and profiles live in the Account's creative.toml. |
 | `FACESWAP_PER_DAY` | int | `6` | floor `0`, ceiling `10` | Most face-swap posts per Toronto day, uncertain sends included (Operator, 2026-12-05: "lets do 5 to 10 face swap a day"); they share the studio spacing and ceiling. |
-| `FACESWAP_IN_FLIGHT` | int | `2` | floor `1`, ceiling `4` | Remakes started on redothat.ai and not yet posted or dropped; a render takes 20 to 60 minutes. |
+| `FACESWAP_IN_FLIGHT` | int | `2` | floor `1`, ceiling `4` | Remakes rendering on redothat.ai at once; a new one starts as soon as fewer run (Operator, 2026-12-05: "always have one running"). A render takes 20 to 60 minutes. |
+| `FACESWAP_STARTS_PER_DAY` | int | `24` | floor `0`, ceiling `48` | Remakes started on redothat.ai per Toronto day, failed renders included (Operator, 2026-12-05: "maybe find 20 a day or something minimum"; the tool is still in testing, so only reviewed ones are posted). |
 | `CREATIVE_MIN_GAP_MINUTES` | int | `40` | floor `15`, ceiling `240` | Minutes between two studio posts, uncertain sends included. |
 | `CREATIVE_WATCH_GAP_MINUTES` | int | `10` | floor `5`, ceiling `120` | Minutes a watched-author response keeps from the latest studio post, so it can answer fast. |
 | `CREATIVE_IMAGINE_SECONDS` | int | `15` | floor `6`, ceiling `15` | Grok Imagine clip length for studio posts: 6, 10 or 15 seconds (Operator, 2026-12-04: "you can do 15 seconds video"). |

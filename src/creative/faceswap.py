@@ -12,8 +12,9 @@ One step per run of `faceswap_job`, each a short Safari turn:
    frames by a fresh Codex session and captioned, or dropped;
 2. a reviewed remake is posted when the studio's ceilings and spacing allow (creative_store, kind
    `faceswap`; the write belongs to twitter_client.post_faceswap);
-3. otherwise, while fewer than FACESWAP_IN_FLIGHT remakes are open, one fresh viral clip from
-   X Top searches is started with the next person of the cast in turn.
+3. otherwise, while fewer than FACESWAP_IN_FLIGHT remakes are rendering, one fresh viral clip
+   from X Top searches is started with the next person of the cast in turn, up to
+   FACESWAP_STARTS_PER_DAY a day: a failed render is simply replaced by the next clip.
 A source is tried once for ever (faceswap_store) and posted once for ever (creative_store).
 """
 import json
@@ -50,11 +51,10 @@ def run_faceswap_cycle() -> None:
     if ready and not creative_store.refusal("faceswap", ready[0]["source"]):
         _post(ready[0])
         return
-    open_jobs = len(store.jobs("rendering")) + len(ready)
-    posted_today = creative_store.count_today("faceswap")
-    if (open_jobs < settings.get("FACESWAP_IN_FLIGHT")
-            and posted_today + open_jobs < settings.get("FACESWAP_PER_DAY")
-            and store.started_today() < 2 * settings.get("FACESWAP_PER_DAY")):
+    # The Operator, 2026-12-05: "always have one running on redothat.ai", "when this happens
+    # [a failed render] always find another one", "maybe find 20 a day or something minimum".
+    if (len(store.jobs("rendering")) < settings.get("FACESWAP_IN_FLIGHT")
+            and store.started_today() < settings.get("FACESWAP_STARTS_PER_DAY")):
         _start(cfg)
 
 

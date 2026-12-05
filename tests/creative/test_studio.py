@@ -195,3 +195,18 @@ def test_the_creative_brief_asks_for_a_plain_premise_and_a_storyboard():
     prompt = config.load().prompt
     assert "PREMISE" in prompt and "BEATS WITH TIMECODES" in prompt and "4,000 characters" in prompt
     assert "No metaphors" in prompt and "60 to 140 words" not in prompt
+
+
+def test_film_words_in_the_storyboard_never_refuse_an_idea_and_a_long_one_is_cut(monkeypatch):
+    """2026-12-05: "lands dead-center" in a storyboard refused every idea of the morning."""
+    from src.creative import studio
+    board = ("PREMISE: Elon Musk flips a giant pancake on a TV cooking show. BEATS: 0-3 s the pancake "
+             "flies; 3-6 s it lands dead-center on the plate, low shooting angle. ") * 40
+    monkeypatch.setattr(studio, "_ask", lambda prompt, label: {
+        "idea": "On a TV cooking show Elon Musk flips a giant pancake and it lands perfectly.",
+        "caption": "Pancake diplomacy 🥞", "prompt": board, "quote": False})
+    monkeypatch.setattr(studio, "trends", lambda cfg=None: [])
+    monkeypatch.setattr(studio.coach_ideas, "latest", lambda: "")
+    monkeypatch.setattr(studio, "viewer_refusal", lambda *a, **k: "")
+    idea = studio.concept("imagine")
+    assert idea and len(idea["prompt"]) <= 4000 and "60fps" in idea["prompt"]
