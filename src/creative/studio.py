@@ -530,7 +530,9 @@ def _check_render(row: dict, now) -> int:
                     log.info("[STUDIO] Clip %s: no 60 fps version after two asks; not posted.", post)
                     return 1
                 main = page.get("main") or {}
-                answer = grok_imagine.ask_agent(post, grok_imagine.sixty_fps_ask(row.get("aspect") or "16:9"))
+                # The conversation's address moves to its latest video (2026-12-05, 14:56): ask where it stands.
+                here = page.get("post") or post
+                answer = grok_imagine.ask_agent(here, grok_imagine.sixty_fps_ask(row.get("aspect") or "16:9"))
                 render_store.update(row["id"], state="upscaling", upscale_post=answer, page=grok_imagine.page_href(),
                                     video=main.get("id", ""), asked=asked + 1, seen=seen, **fields)
                 log.info("[STUDIO] Clip %s has no 60 fps version yet: the Agent converts it with ffmpeg (%s).", post,
