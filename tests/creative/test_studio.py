@@ -27,10 +27,10 @@ def clock(settings_override, monkeypatch):
     return now
 
 
-def test_the_live_account_has_five_imagine_slots_a_daily_dance_and_four_news_takes():
+def test_the_live_account_has_nine_imagine_slots_a_daily_dance_and_four_news_takes():
     cfg = config.load()
     kinds = [slot.kind for slot in cfg.slots]
-    assert kinds.count("imagine") == 5 and kinds.count("dance") == 1 and kinds.count("news") == 4
+    assert kinds.count("imagine") == 9 and kinds.count("dance") == 1 and kinds.count("news") == 4
     assert "White House" in cfg.dance_brief and cfg.credit == "Made with @grok @imagine"
     assert "1080p, 60fps, super smooth framerate" in cfg.prompt
 

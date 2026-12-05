@@ -2,6 +2,10 @@
 concept failed with "grok is not installed" (rc=127): that start had a PATH without `~/.grok/bin`.
 The model client now also looks in `~/.grok/bin`, `~/.local/bin`, `/opt/homebrew/bin` and
 `/usr/local/bin`, and `bin/run.sh` appends them to PATH. Restarted on the Operator's request.
+At 23:55, "i dont see enough grok imagine stuff though ... increase it", then "10 per day is cool":
+creative.toml has nine Grok Imagine slots plus the daily dance (10 a day, `CREATIVE_IMAGINE_PER_DAY=10`
+locally) and four news takes. Spacing (40 min) and the first-viewer check are unchanged. Sleep stays
+23:30–04:30 ("5h a night") from December 5; the night of December 4 is skipped.
 
 2026-12-04, grow hard: a Grok Imagine studio, AI news takes, the coach, 1,000+ varied
 Replies — The Operator: "update fully this repo so we get more followers more likes and more
@@ -39,7 +43,7 @@ your flow", "i give you full control", then "create pr merge it push it and rest
   prompt. Replies that mostly restate the author's post are refused (`recap_refusal`). First live post, 18:54 Toronto: https://x.com/thesimaximalist/status/2129001325287342418
   (15 s 1920x1056, X's "Made with Grok Imagine · Make your own" label, Satya Nadella's post quoted).
   `twitter_client.post_creative` is the chokepoint; `creative_posts.json` (guarded) keeps one post per
-  source for ever, daily ceilings by kind (imagine 9, news 4, watch 8, all 22 locally) and 40 minutes
+  source for ever, daily ceilings by kind (imagine 10, news 4, watch 8, all 22 locally) and 40 minutes
   between studio posts; an uncertain send stays pending and is never resent. X draws a quoted post
   without a link, so the receipt matches the quoted author's handle.
 - Watched author: every new original is liked and reposted at once (`watched_action_share = 1.0`,

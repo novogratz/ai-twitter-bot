@@ -10,19 +10,23 @@ prompt_file = "creative_prompt.md"
 news_prompt_file = "creative_news_prompt.md"
 
 # Toronto clock and kind. A slot is an opportunity, never a quota: no fitting idea, no post.
-# Five Grok Imagine slots and the daily dance (the Operator asked for at least five, plus "at least 1
-# per day like this" for the White House dance), and four news takes.
+# 2026-12-04, the Operator: "i dont see enough grok imagine stuff though ... increase it", then
+# "10 per day is cool": nine Grok Imagine slots and the daily dance, plus four news takes.
 slots = [
+  { clock = "05:50", kind = "imagine" },
   { clock = "07:40", kind = "news" },
   { clock = "08:45", kind = "imagine" },
-  { clock = "10:30", kind = "news" },
+  { clock = "09:50", kind = "imagine" },
+  { clock = "10:45", kind = "news" },
   { clock = "11:45", kind = "dance" },
-  { clock = "13:15", kind = "imagine" },
+  { clock = "12:45", kind = "imagine" },
   { clock = "14:45", kind = "news" },
-  { clock = "16:15", kind = "imagine" },
+  { clock = "15:45", kind = "imagine" },
+  { clock = "16:45", kind = "imagine" },
   { clock = "17:45", kind = "news" },
-  { clock = "19:15", kind = "imagine" },
-  { clock = "21:00", kind = "imagine" },
+  { clock = "18:45", kind = "imagine" },
+  { clock = "20:15", kind = "imagine" },
+  { clock = "21:45", kind = "imagine" },
 ]
 # A slot still open this long after its clock is dropped for the day.
 slot_grace_minutes = 100
