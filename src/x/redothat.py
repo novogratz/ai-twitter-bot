@@ -49,9 +49,13 @@ def _wait(check, seconds: float, what: str):
     raise RedothatError(f"{what} did not appear")
 
 
+# The remake form only: the "Previously sent videos" list below it holds other clips' titles
+# (2026-12-05: a title with "couldn't" in it was read as a fetch error).
+_FORM = r"""const all = document.body.innerText; const cut = all.indexOf('Previously sent videos');
+  const text = cut > 0 ? all.slice(0, cut) : all;"""
 _STEP = r"""(() => {
   const vis = e => !!e && e.getClientRects().length > 0;
-  const text = document.body.innerText;
+  """ + _FORM + r"""
   const step = (text.match(/Step (\d) of 3/) || [])[1] || '';
   const found = text.match(/(\d+) (?:person|people|persons) found/) || (/No (?:one|person|people) found/i.test(text) ? [0, 0] : null);
   const far = text.match(/filmed from far away: ([\d.]+) s/);
@@ -66,9 +70,9 @@ _STEP = r"""(() => {
 })()"""
 
 
-_PROBLEM = r"""(() => JSON.stringify(document.body.innerText.split('\n').map(l => l.trim())
+_PROBLEM = r"""(() => { """ + _FORM + r""" return JSON.stringify(text.split('\n').map(l => l.trim())
   .filter(l => /too large|too long|too big|couldn.t|could not|cannot|unavailable|private|not supported|failed to|no video/i.test(l))
-  .slice(0, 5)))()"""
+  .slice(0, 5)); })()"""
 
 
 def _problems() -> list:
@@ -113,6 +117,12 @@ def submit(link: str, profile: str) -> dict:
     if not safari.open_url(HOST + "/remake"):
         raise RedothatError("remake page did not open")
     _wait(lambda: _step().get("step") == "1", 25, "remake step 1")
+    if _step().get("faces") is not None:
+        # 2026-12-05: the form can reopen on the last clip ("0 people found"), which would be read
+        # as this clip's face count; "Change" clears it.
+        _click("Change")
+        _wait(lambda: _step().get("faces") is None and _js("JSON.stringify(!!document.querySelector('input[name=\"lien\"]'))"),
+              15, "an empty remake form")
     filled = _js("(() => { const i=document.querySelector('input[name=\"lien\"]'); if(!i) return 'none';"
                  " Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,%s);"
                  " i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true}));"
