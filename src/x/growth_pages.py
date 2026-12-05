@@ -59,6 +59,20 @@ _QUOTES = r"""(() => {
   }).filter(p => p.url));
 })()"""
 
+_COMMENTS = r"""(() => {
+  if (!['x.com','www.x.com'].includes(location.hostname) || !/\/status\/\d+\/?$/.test(location.pathname)) return '[]';
+  const primary = document.querySelector('[data-testid="primaryColumn"]') || document;
+  // Below "Discover more", X shows other people's posts, not replies.
+  const stop = [...primary.querySelectorAll('h2, [role="heading"]')].find(h =>
+    /^(Discover more|More posts|Découvrir plus|Plus de posts)/i.test((h.innerText || '').trim()));
+  return JSON.stringify([...primary.querySelectorAll('article[data-testid="tweet"]')].filter(a =>
+    !stop || !(stop.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING)).map(a => {
+    const link = [...a.querySelectorAll('a[href*="/status/"]')].find(l => l.querySelector('time')
+      && l.closest('article') === a && !l.closest('[data-testid="quoteTweet"], div[role="link"]'));
+    return {url: link ? link.href.split('?')[0] : ''};
+  }).filter(p => p.url));
+})()"""
+
 _SCROLL = r"""(() => { const p = document.scrollingElement || document.documentElement;
   const before = p.scrollTop; p.scrollTop = before + Math.floor((window.innerHeight || 800) * 0.85);
   return p.scrollTop > before ? 'SCROLLED' : 'STALLED'; })()"""
@@ -163,3 +177,33 @@ def quotes(status_url: str, *, views: int = 2) -> list:
     rows = [dict(row, url=u) for u, row in found.items() if u and x_urls.status_id(u) != x_urls.status_id(url)]
     log.info("[QUOTES] %d quote(s) of %s read.", len(rows), url)
     return rows
+
+
+def comments(status_url: str, *, views: int = 5) -> list:
+    """Replies shown under one of our posts on its own page, ours and the post itself left out: the
+    candidates for a comment answer (Operator, 2026-12-05: "bot is not replying to all the replies we
+    got"). Each one is still checked on its own page before it is answered."""
+    url = x_urls.canonical_status_url(status_url)
+    if not url:
+        return []
+    from ..core import account
+    own, found = account.own_handles(), {}
+    with safari._safari_lock:
+        active_hours.require_active()
+        try:
+            if not safari.open_url(url):
+                return []
+            time.sleep(4)
+            for _ in range(views):
+                for row in _json(_COMMENTS, []):
+                    link = x_urls.canonical_status_url(row.get("url", "")) if isinstance(row, dict) else ""
+                    if link and link != url and x_urls.author(link) not in own:
+                        found.setdefault(link, None)
+                if safari._run_js(_SCROLL, 8, log_prefix="[THANKS]") != "SCROLLED":
+                    break
+                time.sleep(2)
+        finally:
+            safari.close_front_tab()
+    log.info("[THANKS] %d reply(ies) under %s read.", len(found), url)
+    return list(found)
+

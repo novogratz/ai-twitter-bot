@@ -648,6 +648,7 @@ past a bound is brought back to it and logged as a `[SETTINGS]` warning.
 | `THANKS_PER_CYCLE` | int | `3` | floor `1`, ceiling `10` | Maximum thank-you Replies to commenters per three-minute cycle; ordinary Reply spacing and the daily ceiling still apply. |
 | `THANKS_HOT_MINUTES` | int | `30` | floor `0`, ceiling `120` | After one of our video posts, comments are read every minute for this long and every one may be answered (X rewards early back and forth); afterwards every three minutes. |
 | `THANKS_MAX_AGE_HOURS` | int | `24` | floor `1`, ceiling `72` | A comment on one of our posts older than this is no longer answered. |
+| `THANKS_POST_SCAN_MINUTES` | int | `15` | floor `5`, ceiling `240` | Each of our commented posts has the replies under it read at most this often for comment answers (2026-12-05). |
 | `PRIORITY_WATCH_MAX_REPLIES` | int | `1` | floor `1`, ceiling `2` | Maximum Reply generations per dispatch; one selects the newest parent again after each generation. |
 | `PRIORITY_WATCH_CATCHUP_SCROLLS` | int | `3` | floor `0`, ceiling `5` | Collect each search viewport on the first poll and every fifteen minutes; zero disables bounded catch-up. |
 | `PRIORITY_REPOST_MIN_SECONDS` | int | `60` | floor `60` | Minimum gap for independently authorized watched reposts, including uncertain attempts. |

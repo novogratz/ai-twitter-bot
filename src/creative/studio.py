@@ -275,7 +275,7 @@ def concept(kind: str, *, source: dict | None = None, leads=(), cfg=None, coach:
             "idea": _clean(answer.get("idea"), 300)}
     quoted_text = source["text"] if kind == "watch" and source else next(
         (lead["text"] for lead in leads if lead["url"] == quote), "")
-    if why := viewer_refusal(idea, quoted_text):
+    if why := viewer_refusal(idea, quoted_text, kind=kind):
         log.info("[STUDIO] Idea refused by the viewer check (%s): %r", why, caption)
         return {}
     return idea
@@ -290,7 +290,19 @@ _NEWS_HOOK = re.compile(
     r"\b(?:just (?:dropped|launched|announced|shipped|released))\b", re.I)
 
 
-def viewer_refusal(idea: dict, quoted_text: str = "") -> str:
+# What a dance and a fantasy episode are judged as (2026-12-05, 18:16: a majestic Elon & Optimus episode
+# was refused for "unexplained 'WoW Forever' dragon-flight jargon"; the series is the Operator's own, named
+# after World of Warcraft, and its October posts were his hits).
+_KIND_NOTE = {
+    "saga": ["This is an episode of the account's running series \"Elon & Optimus in WoW Forever\", named after the",
+             "game World of Warcraft that most people on X know: the series name is not an inside joke. It is judged",
+             "as a majestic fantasy adventure: clear when the viewer sees who is there and what epic thing happens."],
+    "dance": ["This is a festive dance video of famous tech people on a song: clear when the viewer sees who dances",
+              "where; it does not need a joke to score high."],
+}
+
+
+def viewer_refusal(idea: dict, quoted_text: str = "", *, kind: str = "") -> str:
     """Would someone scrolling X get this post at once? "" when yes."""
     if not idea.get("quote") and _NEWS_HOOK.search(idea["caption"]):
         return "standalone caption refers to news the viewer cannot see"
@@ -305,6 +317,7 @@ def viewer_refusal(idea: dict, quoted_text: str = "") -> str:
         "Ask: could the viewer say in one sentence who is there, what happens and why it is funny? If not, clear",
         "is false. score is how much people would want to like, share and follow for it: funny, impressive or",
         "delightful scores high; confusing or bland scores low.",
+        *_KIND_NOTE.get(kind, []),
         f"Caption: {json.dumps(idea['caption'], ensure_ascii=False)}",
         f"Premise: {json.dumps(idea.get('idea') or '', ensure_ascii=False)}",
         f"Storyboard: {json.dumps(idea['prompt'][:2400], ensure_ascii=False)}",

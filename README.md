@@ -183,6 +183,9 @@ continue, and `bin/run.sh` loads the video requirements whenever shares are on.
 **2026-11-25:** `VIDEO_SHARE_ENABLED` posts reviewed viral AI videos found on X through the video's own "Post Video"
 menu with a two to four word take, in four daily windows (`video_share_job`, `VIDEO_SHARE_WINDOWS`).
 
+**2026-12-05:** comment answers first read the replies under our most commented posts (one X search every
+half hour, each post's replies at most every 15 minutes), then the mentions tab.
+
 **2026-11-25:** the bot thanks each person who comments on our posts, once (`thank_commenters`,
 `commenter_thanks_job`; every comment in a post's first thirty minutes). For the watched author it answers about three
 posts in ten within two minutes, with a GIF when one fits, always likes and reposts those, and likes and reposts half

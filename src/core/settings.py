@@ -377,6 +377,7 @@ _declare("THANKS_HEART_FOLLOW_UPS", bool, True, "Operator, 2026-12-04: \"we post
 _declare("THANKS_PER_CYCLE", int, 3,"Maximum thank-you Replies to commenters per three-minute cycle; ordinary Reply spacing and the daily ceiling still apply.", floor=1, ceiling=10)
 _declare("THANKS_HOT_MINUTES", int, 30, "After one of our video posts, comments are read every minute for this long and every one may be answered (X rewards early back and forth); afterwards every three minutes.", floor=0, ceiling=120)
 _declare("THANKS_MAX_AGE_HOURS", int, 24, "A comment on one of our posts older than this is no longer answered.", floor=1, ceiling=72)
+_declare("THANKS_POST_SCAN_MINUTES", int, 15, "Each of our commented posts has the replies under it read at most this often for comment answers (2026-12-05).", floor=5, ceiling=240)
 _declare("PRIORITY_WATCH_MAX_REPLIES", int, 1, "Maximum Reply generations per dispatch; one selects the newest parent again after each generation.", floor=1, ceiling=2)
 _declare("PRIORITY_WATCH_CATCHUP_SCROLLS", int, 3, "Collect each search viewport on the first poll and every fifteen minutes; zero disables bounded catch-up.", floor=0, ceiling=5)
 _declare("PRIORITY_REPOST_MIN_SECONDS", int, 60, "Minimum gap for independently authorized watched reposts, including uncertain attempts.", floor=60)

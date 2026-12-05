@@ -1,3 +1,16 @@
+2026-12-05, 18:20, comment answers read our commented posts; "Bill Gates", not castle gates — The
+Operator: "bot is not replying to all the replies we got", after "there are so many replies on my posts
+that are not answered by bot like literally the top post that is close to 200k today". The mentions tab is
+flooded by answers to our own Replies in other threads (38 of the day's comment pages were refused as not
+first-level) and a viral post's comments fall out of it. Each thanks pass now first reads the replies under
+our most commented posts: one X Top search (`from:<us> -filter:replies min_replies:3`, two days) every half
+hour, then two posts' reply lists a pass, each at most every `THANKS_POST_SCAN_MINUTES` (15), stopping at
+X's "Discover more"; the mentions tab is read only when the pass still has room. Every reply is still checked
+on its own page (first-level, directly under our post) before its one answer; follow-ups are hearted.
+`unrecognizable` names "bill gates": the bare word refused a fantasy episode at "the citadel gates". The
+first-viewer check is told what a fantasy episode and a dance are (`studio._KIND_NOTE`): it had refused an
+episode for "unexplained 'WoW Forever' jargon", the Operator's own series named after World of Warcraft.
+
 2026-12-05, 18:00, dances, majestic fantasy and epic gags; more face swaps; redothat tabs closed — The
 Operator, on a pancake-flip clip: "wtf are those stupid post trump and elon cooking ... I said make music
 dance stuff with the music I shared with you, do Elon and optimus in fantasy worlds like world of warcraft

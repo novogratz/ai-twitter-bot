@@ -15,10 +15,10 @@ from ..core import account, engagement_log, settings
 from ..core.llm_client import Surface
 from ..core.logger import log
 from ..core.state_errors import StateUnreadable
-from ..guards import reply_admission
+from ..guards import active_hours, growth_store, reply_admission
 from ..guards.reply_admission import Refusal
 from ..guards.active_hours import OutsideActiveHours, require_active
-from ..x import scraper, twitter_client, x_urls
+from ..x import growth_pages, scraper, twitter_client, x_urls
 from . import reply_generator, reply_pipeline
 from .reply_generator import LanguageRule, Outcome, ReplyCall
 
@@ -82,6 +82,64 @@ def hot(now=None):
 
 
 _last_cycle = 0.0
+_POSTS = {"urls": [], "at": 0.0}  # our commented posts, from one search, kept _POSTS_SECONDS
+_POSTS_SECONDS = 1800
+
+
+def commented_posts() -> list:
+    """Our own posts of the last two days that drew comments, most commented first: one X Top search
+    `from:<us> -filter:replies min_replies:3`, kept half an hour.
+
+    Operator, 2026-12-05: "there are so many replies on my posts that are not answered by bot like
+    literally the top post that is close to 200k today", then "bot is not replying to all the replies we
+    got". The mentions tab alone is flooded by answers to our own Replies in other threads (38 of the
+    day's comment pages were refused as not first-level), and a viral post's comments fall out of it."""
+    if _POSTS["at"] and time.monotonic() - _POSTS["at"] < _POSTS_SECONDS:
+        return list(_POSTS["urls"])
+    since = (active_hours.now_local() - timedelta(days=2)).date().isoformat()
+    try:
+        found = scraper.scrape_x_search(f"from:{account.current().handle} -filter:replies min_replies:3 since:{since}",
+                                        max_tweets=20, tab="top") or []
+    except OutsideActiveHours:
+        raise
+    except Exception:
+        log.exception("[THANKS] The search for our commented posts failed")
+        found = []
+    own, rows = account.own_handles(), {}
+    for tweet in found:
+        url = x_urls.canonical_status_url(tweet.get("url", ""))
+        if url and x_urls.author(url) in own and not tweet.get("is_reply"):
+            rows[url] = tweet.get("replies") or 0
+    urls = sorted(rows, key=lambda u: (-rows[u], -int(x_urls.status_id(u))))
+    _POSTS.update(urls=urls, at=time.monotonic())
+    log.info("[THANKS] %d post(s) of ours with comments, most commented first: %s", len(urls),
+             ", ".join(f"{u} ({rows[u]})" for u in urls[:3]) or "none")
+    return urls
+
+
+def _post_comments(now) -> list:
+    """The replies under our most commented posts: two posts a pass, each read at most every
+    THANKS_POST_SCAN_MINUTES. Each reply is still checked on its own page before an answer."""
+    urls, read = [], 0
+    for post in commented_posts():
+        if read >= 2:
+            break
+        key = "c" + x_urls.status_id(post)
+        at = growth_store.list_read_at(key)
+        if at is not None and now - at.astimezone(now.tzinfo) < timedelta(minutes=settings.get("THANKS_POST_SCAN_MINUTES")):
+            continue
+        growth_store.mark_list_read(key)
+        read += 1
+        urls += growth_pages.comments(post)
+    return urls
+
+
+def _candidates(now):
+    """Replies under our commented posts first, then the mentions tab, read only when the pass still has room."""
+    yield from _post_comments(now)
+    yield ""  # the pass checks its room here, before the generator reads the mentions tab
+    for tweet in scraper.scrape_mentions(max_tweets=60):  # a viral post's first-level comments sit among many nested ones
+        yield tweet.get("url", "")
 
 
 def run_thanks_cycle():
@@ -97,16 +155,17 @@ def run_thanks_cycle():
     _last_cycle = time.monotonic()
     per_cycle = 10 if fresh else settings.get("THANKS_PER_CYCLE")
     _forget()
-    mentions = scraper.scrape_mentions(max_tweets=60)  # a viral post's first-level comments sit among many nested ones
     maximum_age = timedelta(hours=settings.get("THANKS_MAX_AGE_HOURS"))
     shipped = reads = hearts = 0
-    for tweet in mentions:
+    seen = set()
+    for raw in _candidates(active_hours.now_local()):
         if shipped >= per_cycle or reads >= 2 * per_cycle:
             break
-        url = x_urls.canonical_status_url(tweet.get("url", ""))
+        url = x_urls.canonical_status_url(raw or "")
         age = x_urls.age(url) if url else None
-        if not url or url in _done or age is None or not timedelta(0) <= age <= maximum_age:
+        if not url or url in seen or url in _done or age is None or not timedelta(0) <= age <= maximum_age:
             continue
+        seen.add(url)
         verdict = reply_admission.judge_comment(url)
         # Operator, 2026-12-04: a follow-up to one of our Replies is hearted, never answered; the
         # per-author and daily Reply limits that stop a thank-you do not stop a heart.
