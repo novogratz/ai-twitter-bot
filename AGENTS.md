@@ -24,7 +24,7 @@ your flow", "i give you full control", then "create pr merge it push it and rest
   `src/x/grok_imagine.py` drives grok.com/imagine in Safari: Video mode, 1080p, 6/10/15 s, aspect,
   prompt, Submit, the clip on /imagine/post/<id>, then Grok's own "Post actions → Post to X", which
   opens X's composer with the clip attached; we paste the caption (and the quoted status URL last)
-  and click Post. First live post, 18:54 Toronto: https://x.com/thesimaximalist/status/2129001325287342418
+  and click Post. If the tab moves to another post while the clip renders, the driver goes back to it. First live post, 18:54 Toronto: https://x.com/thesimaximalist/status/2129001325287342418
   (15 s 1920x1056, X's "Made with Grok Imagine · Make your own" label, Satya Nadella's post quoted).
   `twitter_client.post_creative` is the chokepoint; `creative_posts.json` (guarded) keeps one post per
   source for ever, daily ceilings by kind (imagine 9, news 4, watch 8, all 22 locally) and 40 minutes
@@ -39,14 +39,17 @@ your flow", "i give you full control", then "create pr merge it push it and rest
 - Coach (`COACH_CHAT_URL`, `coach_job`, `src/replies/coach.py`, `src/x/coach_page.py`): the Grok bot
   in X chat posts a report every 30 minutes. Every 15 minutes the bot reads the chat (shadow roots,
   scrolled to the newest report), answers each picked post under four hours old with the coach's own
-  line through the ordinary Reply pipeline (`Candidate.coach`), and hands the report's ideas to the
+  angle through the ordinary Reply pipeline (`Candidate.coach`, rewritten in our voice), and hands the report's ideas to the
   studio (preferred in its concepts, up to three extra coach posts a day). A pick lifts only the AI
   topic and like-floor checks for that exact status (`core.coach_picks`); heads-ups are logged.
 - Replies (Grok `grok-4.7`): 1,400 a day at most, target 1,000–1,400, 25 s plus 0–35 s jitter, the
   watched search every 40 s instead of every 5 (it took half of Safari's time on November 24). A style
-  card per draft (`src/replies/reply_style.py`: tiny with emoji, short, medium and warm, funny, sharp,
-  smart and longer, rarely a question; never the same card twice in a row; emoji used recently are
-  avoided), up to three sentences, 50 words and 260 characters; a thumbs up at most once in four;
+  card per draft (`src/replies/reply_style.py`: tiny with emoji, short, warm, funny, now and then sharp,
+  rarely smart or a question; never the same card twice in a row; emoji used recently are avoided).
+  After the first live hour the Operator said "replies are too robotics not enough human and are too
+  long": two short sentences, 30 words and 160 characters at most, casual texting tone, and analyst
+  shapes ("X is the headline, but", "the real story", "turns X into") are refused (`ROBOTIC`); the
+  coach's lines are now an angle for our own short draft, never pasted; a thumbs up at most once in four;
   refused when the first two words repeat two of the last ten Replies or the last three words repeat
   one of the last thirty; a refused draft gets one rewrite. Both Voice files follow the live bio.
 - Conversations: a first comment on our post still gets one Reply; a reply to one of our Replies is

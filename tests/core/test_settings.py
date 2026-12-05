@@ -175,7 +175,7 @@ def test_restored_broad_discovery_preserves_budgets_and_restricts_writes(fresh, 
         assert settings.get("PRIORITY_WATCH_INTERVAL_SECONDS") == 40
         assert settings.get("REPLY_PREFERRED_MIN_LIKES") == 3
         assert settings.get("REPLY_REQUIRE_PARENT_LIKE") is True
-        assert settings.get("REPLY_SHORT_MAX_CHARS") == 260
+        assert settings.get("REPLY_SHORT_MAX_CHARS") == 160
         assert settings.get("CURATED_WATCH_REPLIES_PER_DAY") == 20
         assert settings.get("CURATED_WATCH_REPOSTS_PER_DAY") == 60
         assert settings.get("CURATED_WATCH_REPLY_MIN_SECONDS") == 8

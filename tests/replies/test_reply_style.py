@@ -28,7 +28,7 @@ def mode(monkeypatch, settings_override, memory_ledger):
     clock(monkeypatch, NOW)
     settings_override(REPLY_CURATED_MODE=True, REPLY_BROAD_DISCOVERY=True, REPLY_INVITED_ONLY=True,
                       MAX_REPLIES_PER_DAY=1400, REPLY_MIN_LIKES=5, REPLY_JITTER_SECONDS=0,
-                      MIN_SECONDS_BETWEEN_REPLIES=25, REPLY_SHORT_MAX_CHARS=260)
+                      MIN_SECONDS_BETWEEN_REPLIES=25, REPLY_SHORT_MAX_CHARS=160)
     monkeypatch.setattr(reply_selection, "_sources", {})
     monkeypatch.setattr(reply_selection.time, "time", lambda: NOW.timestamp())
     monkeypatch.setattr(engagement_log, "recent_replies", lambda limit=100: [])
@@ -60,10 +60,12 @@ def test_the_lane_tilts_the_mix():
     technical = shares("technical")
     reply_style.reset()
     artist = shares("artist")
-    assert technical["smart"] + technical["sharp"] + technical["medium"] > 0.55
-    assert technical["tiny"] + technical["funny"] < 0.2
-    assert artist["tiny"] + artist["medium"] + artist["funny"] > 0.55
-    assert artist["sharp"] + artist["smart"] < 0.2
+    # 2026-12-04, after the first live hour: short and casual lead everywhere; a help request
+    # still gets more of the substantive cards than art does.
+    assert technical["smart"] + technical["sharp"] + technical["question"] > 2 * (artist["smart"] + artist["sharp"] + artist["question"])
+    assert artist["tiny"] + artist["funny"] > technical["tiny"] + technical["funny"]
+    assert technical["tiny"] + technical["short"] + artist["tiny"] + artist["short"] > 0.6
+    assert technical["smart"] < 0.15 and artist["smart"] < 0.05
 
 
 def test_a_rewrite_never_reuses_an_excluded_card():

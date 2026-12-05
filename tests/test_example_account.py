@@ -177,9 +177,9 @@ def test_live_account_uses_automatic_broad_replies_and_fast_scoped_elon_actions(
     assert shown["advisory_reply_targets"] == [1000, 1400]
     assert shown["minimum_followers"] is None and shown["minimum_parent_likes"] == 5
     assert shown["large_account_priority"] is False
-    # Operator, 2026-12-04: varied lengths, up to three sentences and 260 characters.
-    assert shown["maximum_reply_characters"] == 260
-    assert shown["maximum_reply_words"] == 50 and shown["maximum_reply_sentences"] == 3
+    # Operator, 2026-12-04: varied but short and human, two sentences and 160 characters at most.
+    assert shown["maximum_reply_characters"] == 160
+    assert shown["maximum_reply_words"] == 30 and shown["maximum_reply_sentences"] == 2
     assert shown["maximum_per_author_per_day"] == 1
     assert shown["minimum_seconds_between_replies"] == 25
     assert shown["reply_jitter_seconds"] == 35

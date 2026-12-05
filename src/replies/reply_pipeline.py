@@ -339,9 +339,13 @@ def _prepare_source(job, candidate, cycle):
 
 
 def _generate(job: Job, candidate: Candidate, author: str) -> Generation:
+    if candidate.coach and settings.get("REPLY_CURATED_MODE") and settings.get("REPLY_BROAD_DISCOVERY"):
+        # Operator, 2026-12-04: follow the coach, but its lines read like an analyst ("replies are too
+        # robotics ... too long"): its angle goes into our own short, casual draft of the full source.
+        log.info(f"[{job.label}] Generating reply for @{author} from the coach's angle...")
+        with video_pressure.measure("generation"):
+            return _broad_draft(job, candidate, author, hint=candidate.coach)
     if candidate.coach:
-        # Operator, 2026-12-04: follow the coach. Its line is bound to the full source read just
-        # before, and _send's final admission judges it like any draft.
         return Generation(Outcome.WRITTEN, language="en", text=candidate.coach, provider="coach", model="")
     if candidate.reply:
         # The reply search prompt is English (LanguageRule.ENGLISH).
@@ -378,7 +382,7 @@ def _draft_refusal(author: str, url: str, draft: str) -> str:
     return verdict.reason if not verdict and verdict.refusal is Refusal.TEXT else ""
 
 
-def _broad_draft(job: Job, candidate: Candidate, author: str) -> Generation:
+def _broad_draft(job: Job, candidate: Candidate, author: str, hint: str = "") -> Generation:
     """One draft with its style card; a draft the final text rules would refuse gets one
     rewrite with the reason and a different card (Operator, 2026-12-04), instead of
     losing the candidate. A refused rewrite declines the post like a SKIP."""
@@ -386,7 +390,11 @@ def _broad_draft(job: Job, candidate: Candidate, author: str) -> Generation:
     from ..guards import reply_selection
     from . import reply_style
     from .curated import BROAD_CALL
+    import json as _json
+    angle = ("\nYOUR COACH'S ANGLE FOR THIS POST (use the idea if it fits, never its wording; say it your own "
+             "way, shorter and casual): " + _json.dumps(hint, ensure_ascii=False)) if hint else ""
     fields = reply_style.styled(reply_selection.draft_fields(candidate.url, candidate.text), candidate.url)
+    fields["style_card"] = fields.get("style_card", "") + angle
     first = reply_generator.generate(BROAD_CALL, author=author, text=candidate.text, fields=fields)
     if first.outcome is not Outcome.WRITTEN:
         return first
@@ -397,7 +405,7 @@ def _broad_draft(job: Job, candidate: Candidate, author: str) -> Generation:
     log.info("[%s] Draft for @%s would be refused (%s): one rewrite.", job.label, author, why)
     retry = reply_style.styled(reply_selection.draft_fields(candidate.url, candidate.text), candidate.url,
                                exclude=(fields.get("style"),))
-    retry["style_card"] = (retry.get("style_card", "") + "\nYOUR FIRST DRAFT WAS REFUSED (" + why
+    retry["style_card"] = (retry.get("style_card", "") + angle + "\nYOUR FIRST DRAFT WAS REFUSED (" + why
                            + "). Do not reuse its wording: " + json.dumps(first.text, ensure_ascii=False)
                            + ". Write a different reply that avoids the problem.").strip()
     second = reply_generator.generate(BROAD_CALL, author=author, text=candidate.text, fields=retry)
