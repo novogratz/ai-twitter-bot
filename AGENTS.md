@@ -48,7 +48,7 @@ no drawtext) bottom right, and `with_credit` ends the caption "Made with @grok a
 Then: "when we do a new post with this bot, if it does less than 1000 views in 8hours, delete it,
 otherwise leave it". `POST_CLEANUP_ENABLED` adds `post_cleanup_job` (every 10 minutes,
 `src/account/post_cleanup.py`, records in `src/guards/post_cleanup_store.py`): each post the studio or face-swap job confirmed in creative_store after
-the rule started (`since` in `post_cleanup.json`) is read once at `POST_CLEANUP_HOURS` (8); under
+the rule started (`since` in `post_cleanup.json`) is read once at `POST_CLEANUP_HOURS` (16; 8 until the Operator's "update the 8h to 16h for the deletion 1k" at 11:30); under
 `POST_CLEANUP_MIN_VIEWS` (1,000) `twitter_client.delete_own_post` removes it through the post's own menu
 (ledger action `delete`), otherwise it is kept for ever. Replies, posts from before the rule and the
 pinned post are never touched; an unreadable count is retried six times, then the post is kept; an

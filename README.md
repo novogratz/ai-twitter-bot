@@ -17,7 +17,7 @@
   Two renders run at once and a failed one is replaced by a new clip (`FACESWAP_STARTS_PER_DAY`, 24).
   Clips of 30 s at most. Each remake is rated /10 (posted from 7) and reported with its video to the Telegram group "redothat.ai" (@RedothatAiBot), with a report of the day's five best face-swap posts every 30 minutes
   (`TELEGRAM_FACESWAP_TOKEN`), where links from the Operator and Pierre jump the queue.
-- New studio and face-swap posts with fewer than 1,000 views after 8 hours are deleted
+- New studio and face-swap posts with fewer than 1,000 views after 16 hours are deleted
   (`POST_CLEANUP_ENABLED`); Replies and older posts are never touched.
 - **Elon**: every new original liked and reposted at once, and answered with a Grok Imagine clip
   that quotes it.

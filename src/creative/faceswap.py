@@ -380,7 +380,7 @@ def _post(job: dict) -> None:
         lab_chat.say(f"🚀 Posted on X at {active_hours.now_local():%H:%M}: {job['person']}"
                      f"{' · ' + str(job['rating']) + '/10' if isinstance(job.get('rating'), int) else ''}\n"
                      f"{job['caption']}\n{url or '(link on @thesimaximalist profile)'}\n"
-                     f"Under 1,000 views at 8 h it gets deleted.")
+                     f"Under {settings.get('POST_CLEANUP_MIN_VIEWS'):,} views at {settings.get('POST_CLEANUP_HOURS')} h it gets deleted.")
     elif outcome is twitter_client.WriteOutcome.UNCONFIRMED:
         # creative_store keeps the claim: never resent.
         store.update(job["id"], state="posted", reason="uncertain send")
