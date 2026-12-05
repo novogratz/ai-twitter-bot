@@ -31,7 +31,7 @@ def test_the_live_account_has_ten_grok_imagine_slots_two_dances_the_daily_episod
     """2026-12-05: "do at least 2 video dance a day", "revive optimus and elon in wow world ... 1 per day"."""
     cfg = config.load()
     kinds = [slot.kind for slot in cfg.slots]
-    assert (kinds.count("imagine"), kinds.count("dance"), kinds.count("saga"), kinds.count("news")) == (7, 2, 1, 6)
+    assert (kinds.count("imagine"), kinds.count("dance"), kinds.count("saga"), kinds.count("news")) == (3, 4, 3, 6)
     assert "White House" in cfg.dance_brief and cfg.credit == "Made with @grok @imagine"
     assert "60 frames per second (60 fps, not 24 or 30)" in cfg.prompt
     assert "Optimus" in cfg.saga_brief and "WoW" in cfg.saga_brief

@@ -38,10 +38,17 @@ def test_a_source_is_tried_once_for_ever(clock):
 
 
 def test_the_cast_takes_turns(clock):
-    cfg = config.load()
+    from dataclasses import replace
+    cfg = replace(config.load(), faceswap_rotation=())   # no rotation: the cast in turn
     assert faceswap._next_person(cfg)[0] == "Elon Musk"
     faceswap_store.add("014e5e78-18b8-4454-9655-9857740b1ff3", CLIP, "Elon Musk", "Elon true", "")
     assert faceswap._next_person(cfg) == ("Donald Trump", "Trump")
+
+
+def test_the_live_account_shows_trump_and_jensen_twice_in_six(clock):
+    cfg = config.load()
+    assert [faceswap._next_person(cfg)[0]] == ["Donald Trump"]
+    assert sorted(cfg.faceswap_rotation).count("Donald Trump") == 2 and cfg.faceswap_rotation.count("Jensen Huang") == 2
 
 
 def test_face_swaps_share_the_studio_spacing_and_have_their_own_daily_ceiling(clock, settings_override):
@@ -397,3 +404,32 @@ def test_the_lab_report_shows_every_post_redothats_share_and_the_best_three(cloc
     best = text.split("🏆 Best 3 today:")[1]
     assert best.index("🎭 redothat.ai") < best.index("✍️ manual")
     assert text.count("✍️ manual") == 4 and "Elon winning" in text
+
+
+def test_the_rotation_shows_its_names_in_turn_counted_over_the_remakes_started(monkeypatch):
+    """2026-12-05: Trump's and Jensen's swaps passed the review, Elon's and Dario's did not: Trump and
+    Jensen twice in six."""
+    from src.creative import config, faceswap
+    cfg = config.CreativeConfig.__new__(config.CreativeConfig)
+    object.__setattr__(cfg, "faceswap_profiles", (("Elon Musk", "Elon true"), ("Donald Trump", "Trump"),
+                                                  ("Jensen Huang", "Jensen Huang"), ("Dario Amodei", "Dario")))
+    object.__setattr__(cfg, "faceswap_rotation", ("Donald Trump", "Jensen Huang", "Elon Musk", "Donald Trump",
+                                                  "Jensen Huang", "Dario Amodei"))
+    picked = []
+    for count in range(7):
+        monkeypatch.setattr(faceswap.store, "jobs", lambda state="", n=count: [{"person": "x"}] * n)
+        picked.append(faceswap._next_person(cfg)[0])
+    assert picked == ["Donald Trump", "Jensen Huang", "Elon Musk", "Donald Trump", "Jensen Huang", "Dario Amodei",
+                      "Donald Trump"]
+    assert faceswap._next_person(cfg)[1] == "Trump"
+
+
+def test_a_rotation_naming_someone_without_a_profile_is_refused(tmp_path):
+    from src.creative import config
+    (tmp_path / "p.md").write_text("prompt")
+    base = {"prompt_file": "p.md", "news_prompt_file": "p.md", "slot_grace_minutes": 100, "slot_jitter_minutes": 0,
+            "news_min_likes": 1, "news_max_age_hours": 6, "slots": [{"clock": "08:45", "kind": "imagine"}],
+            "faceswap_profiles": {"Donald Trump": "Trump"}}
+    assert config.parse(tmp_path, dict(base, faceswap_rotation=["Donald Trump"])).faceswap_rotation == ("Donald Trump",)
+    with pytest.raises(config.CreativeConfigError):
+        config.parse(tmp_path, dict(base, faceswap_rotation=["Bill Gates"]))

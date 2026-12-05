@@ -1,3 +1,19 @@
+2026-12-05, 18:00, dances, majestic fantasy and epic gags; more face swaps; redothat tabs closed — The
+Operator, on a pancake-flip clip: "wtf are those stupid post trump and elon cooking ... I said make music
+dance stuff with the music I shared with you, do Elon and optimus in fantasy worlds like world of warcraft
+in majestuous scenes, and do short funny clips but the ones you currently have are not funny and are
+trash", then "I dont see enough face swaps on my profile" and "you open too many redothat you need to close
+them from time to time". The prompt's own examples (a cooking show, a game show, a talent show) had steered
+every funny clip into a studio sketch. creative.toml now makes ten Grok Imagine posts a day as four dances
+(the songs in turn, mostly at the White House, now and then another grand stage), three Elon & Optimus
+episodes (majestic fantasy worlds in the style of World of Warcraft, Trump as the realm's king beside Elon)
+and three funny clips; creative_prompt.md asks for an epic scene with one absurd twist (the dogsled hit is
+the model, never remade) and forbids cooking, game-show, talent-show, studio, office and other small-room
+sketches. Face swaps: `faceswap_rotation` shows Trump and Jensen twice in six (their swaps passed the review,
+2 of 2 and 1 of 1; Elon's and Dario's did not, 0 of 3 and 0 of 2); locally `FACESWAP_STARTS_PER_DAY=40` and
+`FACESWAP_IN_FLIGHT=4`. Each redothat step (remake form, render check, download) closes its own tab when
+done, only when the front tab still shows that page; ten had piled up.
+
 2026-12-05, 17:50, Elon watch every 90 s, six news takes — The `[SAFARI]` reports showed the Elon watch
 at 25-28% of Safari's time (17:11-17:41, with no new post of his in that half hour) while each Reply waited
 one to two minutes for its turn. The Operator: "ok for Elon watch at 90s and yes add 2 news slots". Locally
