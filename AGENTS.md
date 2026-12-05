@@ -40,7 +40,7 @@ every comment on the night's best post had been refused `comment_position` on th
 error redothat shows after Fetch ("Video too large: 200 MB at most") declines the clip at once; culture-war
 words (cultures, religions, protests, politics) join the excluded topics after a search picked a "Not all
 cultures are equal" speech, which redothat had declined before Start. The form is read without the "Previously sent videos" list below it (a title there with "couldn't"
-was taken for an error), and a form that reopens on the last clip is cleared with Change before the new link.
+was taken for an error), and a form that reopens on the last clip is cleared with Change before the new link. The face count waits 180 s (long clips fetch slowly) and a timeout logs what the form shows.
 
 2026-12-05, clips people get at once; fresher Replies to real accounts — The Operator, on the Sam
 Altman "chalkboard" clip: "i never understand anything lol ... we can do up to 4000 characters for the
