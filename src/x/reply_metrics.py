@@ -29,8 +29,11 @@ _VISIBLE = r"""(() => {
     const own = el => el && el.closest('article[data-testid="tweet"]') === a;
     const like = a.querySelector('[data-testid="like"], [data-testid="unlike"]');
     const views = a.querySelector('a[href$="/status/' + match[2] + '/analytics"]');
+    const reply = a.querySelector('[data-testid="reply"]');
+    const repost = a.querySelector('[data-testid="retweet"], [data-testid="unretweet"]');
     return [{url:'https://x.com/' + match[1] + '/status/' + match[2], text:text.textContent.trim(),
-             likes:count(own(like) ? like : null), views:count(own(views) ? views : null)}];
+             likes:count(own(like) ? like : null), views:count(own(views) ? views : null),
+             replies:count(own(reply) ? reply : null), reposts:count(own(repost) ? repost : null)}];
   }));
 })()"""
 

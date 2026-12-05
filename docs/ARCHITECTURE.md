@@ -293,6 +293,7 @@ The reply jobs live in `src/replies/`; `engage_job`,
 | `video_share_job` | 2 min | With `VIDEO_SHARE_ENABLED` (off for this Account since 2026-12-04): finds, reviews and posts viral AI videos from X with a short take, inside `VIDEO_SHARE_WINDOWS`. |
 | `studio_job` | 1 min (own worker) | With `CREATIVE_ENABLED`: a Grok Imagine response to a new watched original first, else the earliest open slot of `creative.toml` (Grok Imagine banger, daily dance or AI news take), else one of the coach's ideas; one studio post at most per run. |
 | `faceswap_job` | 2 min (own worker) | With `FACESWAP_ENABLED`: read a rendering redothat.ai remake, or download, review and caption a Done one, or post a reviewed one when the studio spacing allows, or start one viral clip with the next cast member. |
+| `lab_report_job` | 30 min (`FACESWAP_REPORT_MINUTES`) | With `TELEGRAM_FACESWAP_TOKEN`: today's five best face-swap posts by views (likes, replies, reposts, rating, age), read on X, to the lab group. |
 | `lab_chat_job` | 1 min | With `TELEGRAM_FACESWAP_TOKEN`: read the face-swap lab's Telegram group (links become the next remakes, "status" gets a summary, notes are kept). |
 | `post_cleanup_job` | 10 min | With `POST_CLEANUP_ENABLED`: a new studio or face-swap post under `POST_CLEANUP_MIN_VIEWS` views at `POST_CLEANUP_HOURS` is deleted, otherwise kept. |
 | `coach_job` | 1 min (reads every `COACH_READ_MINUTES`) | With `COACH_CHAT_URL`: reads the Grok coach's newest report, answers its fresh picks with its lines through the Reply pipeline, passes its ideas to the studio. |

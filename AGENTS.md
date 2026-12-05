@@ -53,6 +53,22 @@ the rule started (`since` in `post_cleanup.json`) is read once at `POST_CLEANUP_
 (ledger action `delete`), otherwise it is kept for ever. Replies, posts from before the rule and the
 pinned post are never touched; an unreadable count is retried six times, then the post is kept; an
 unconfirmed delete is never pressed again. Each deletion is reported to the Telegram lab.
+Then, at 11:00: "create a new channel on telegram redothat.ai and bring a new bot redothat bot and brin
+pierre and myself", "provide details on what he picked as a face swap and why, when he posted it, when he
+gets it, what is his rating", "the same logo as website redothat.ai", "only pick videos up to 30seconds
+max", "the best 5 posts we did today with redothat.ai number of views ... and likes etc... a report every
+30 mins". The lab is now the group "redothat.ai" (the Operator, Pierre Marx and @RedothatAiBot, whose
+profile photo is redothat's "r." logo); the token in `.env` and the chat id in `faceswap_lab_chat.json`
+moved to it from @SIMaxFaceSwapLabBot. A clip longer than `FACESWAP_MAX_SECONDS` (30) is declined on
+redothat before Start, Telegram links included. The "posted" message carries the time, the rating and our
+status link. `lab_report_job` (every `FACESWAP_REPORT_MINUTES`, 30) reads today's face-swap posts on X and
+sends the best five by views with likes, replies and reposts; "report" in the group asks for it at once.
+`reply_metrics` now also reads replies and reposts.
+Then: "bot should say hello and say what he will do", "make sure we do 1 grok imagine and 1 new faceswap
+directly when we start and have bot report current status". `CREATIVE_STARTUP_IMAGINE` (on locally) makes
+one Grok Imagine post per start outside the slots, under the daily ceilings and the 40-minute spacing;
+`FACESWAP_IN_FLIGHT` is 3 locally so a new remake starts beside the two rendering; the report goes to
+the group a minute after start.
 
 2026-12-05, clips people get at once; fresher Replies to real accounts — The Operator, on the Sam
 Altman "chalkboard" clip: "i never understand anything lol ... we can do up to 4000 characters for the

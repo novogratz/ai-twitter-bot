@@ -280,7 +280,7 @@ def _start(cfg) -> None:
     for lead in leads:
         try:
             with safari._safari_lock:
-                started = redothat.submit(lead["url"], profile)
+                started = redothat.submit(lead["url"], profile, max_seconds=settings.get("FACESWAP_MAX_SECONDS"))
         except redothat.RedothatError as exc:
             log.info("[FACESWAP] %s declined (%s).", lead["url"], exc)
             store.decline(lead["url"], str(exc))
@@ -375,12 +375,65 @@ def _post(job: dict) -> None:
     with work_priority.scope(work_priority.REPLY):
         outcome = twitter_client.post_faceswap(path, job["caption"], job["source"])
     if outcome:
-        store.update(job["id"], state="posted")
-        lab_chat.say(f"🚀 Posted on X: {job['caption']}\n(the receipt is on @thesimaximalist's profile)")
+        url = _post_url(job["source"])
+        store.update(job["id"], state="posted", url=url)
+        lab_chat.say(f"🚀 Posted on X at {active_hours.now_local():%H:%M}: {job['person']}"
+                     f"{' · ' + str(job['rating']) + '/10' if isinstance(job.get('rating'), int) else ''}\n"
+                     f"{job['caption']}\n{url or '(link on @thesimaximalist profile)'}\n"
+                     f"Under 1,000 views at 8 h it gets deleted.")
     elif outcome is twitter_client.WriteOutcome.UNCONFIRMED:
         # creative_store keeps the claim: never resent.
         store.update(job["id"], state="posted", reason="uncertain send")
         lab_chat.say(f"❓ Post of '{job['caption']}' uncertain: X gave no receipt, never resent. Check the profile.")
+
+
+def _post_url(source: str) -> str:
+    """Our status URL for the face swap of `source`, as creative_store confirmed it."""
+    key = x_urls.canonical_status_url(source) or source
+    rows = [r for r in creative_store.recent("faceswap", 200) if r.get("source") == key and r.get("url")]
+    return rows[-1]["url"] if rows else ""
+
+
+def report_text(now=None) -> str:
+    """Today's face-swap posts, best five by views, read on X (Operator, 2026-12-05: "whats the
+    status of the best 5 posts we did today with redothat.ai number of views ... and likes etc")."""
+    from ..x import reply_metrics
+    now = now or active_hours.now_local()
+    posted = [r for r in store.jobs("posted") if datetime.fromisoformat(r["at"]).astimezone(now.tzinfo).date() == now.date()]
+    for row in posted:
+        if not row.get("url"):
+            row["url"] = _post_url(row["source"])
+    seen = []
+    for row in posted:
+        if not row.get("url"):
+            continue
+        counts = reply_metrics.observe(row["url"]) or {}
+        seen.append({**row, **{k: counts.get(k) for k in ("views", "likes", "replies", "reposts")}})
+    seen.sort(key=lambda r: r.get("views") if isinstance(r.get("views"), int) else -1, reverse=True)
+    started = [r for r in store.jobs() if datetime.fromisoformat(r["at"]).astimezone(now.tzinfo).date() == now.date()]
+    by = {}
+    for row in started:
+        by[row["state"]] = by.get(row["state"], 0) + 1
+    lines = [f"📈 redothat.ai report {now:%H:%M} · {len(posted)} posted today · {len(started)} started"
+             + (" (" + ", ".join(f"{v} {k}" for k, v in sorted(by.items())) + ")" if by else "")]
+    if not seen:
+        lines.append("No face-swap post today yet." if not posted else "Couldn't read the counters this time.")
+    num = lambda v: f"{v:,}" if isinstance(v, int) else "?"
+    for rank, row in enumerate(seen[:5], 1):
+        age = (now - datetime.fromisoformat(row["at"]).astimezone(now.tzinfo)).total_seconds() / 3600
+        rating = f" · {row['rating']}/10" if isinstance(row.get("rating"), int) else ""
+        lines.append(f"{rank}. {row['person']}{rating} · 👁 {num(row.get('views'))} · ❤️ {num(row.get('likes'))}"
+                     f" · 💬 {num(row.get('replies'))} · 🔁 {num(row.get('reposts'))} · {age:.1f} h old\n   {row['url']}")
+    rendering = store.jobs("rendering")
+    if rendering:
+        lines.append("Rendering now: " + ", ".join(f"{r['person']}" for r in rendering))
+    return "\n".join(lines)
+
+
+def run_lab_report_cycle() -> None:
+    if not lab_chat.enabled() or not lab_chat.chat_id() or not active_hours.may_act():
+        return
+    lab_chat.say(report_text())
 
 
 def run_lab_chat_cycle() -> None:
@@ -392,13 +445,16 @@ def run_lab_chat_cycle() -> None:
     if first and lab_chat.chat_id():
         lab_chat.say("👋 Face-swap lab bot here. I'll post every remake I start on redothat.ai (and why), "
                      "the result video with a rating /10, what I post on X, and tips. Send me an X, TikTok or "
-                     "Instagram link (add elon, trump, jensen or dario) and it's next in line. Say 'status' anytime.")
+                     "Instagram link (add elon, trump, jensen or dario) and it's next in line. Say 'status' anytime, "
+                     "'report' for today's best 5 posts (also every 30 min).")
     for message in messages:
         text = message["text"]
         if lab_chat.LINK.search(text):
             lab_chat.say(f"👍 Got it {message['from']}, your clip is next in line.")
         elif re.match(r"^\s*/?status\b", text, re.I):
             lab_chat.say(status_text())
+        elif re.match(r"^\s*/?(report|top|best)\b", text, re.I):
+            lab_chat.say(report_text())
         else:
             lab_chat.say(f"📝 Noted {message['from']}. Kept for the operator's next session.")
 

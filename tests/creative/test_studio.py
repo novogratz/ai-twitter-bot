@@ -217,3 +217,21 @@ def test_the_framerate_line_is_added_even_when_the_model_wrote_the_old_one():
     from src.creative import studio
     out = studio._finish_prompt("Elon on a dogsled. 1080p, 60fps, super smooth framerate.")
     assert "Highest frame rate possible, at least 60 fps" in out
+
+
+def test_a_start_makes_one_grok_imagine_post_outside_the_slots(clock, settings_override, monkeypatch):
+    """The Operator, 2026-12-05: "make sure we do 1 grok imagine ... directly when we start"."""
+    settings_override(CREATIVE_ENABLED=True, CREATIVE_STARTUP_IMAGINE=True)
+    monkeypatch.setattr(studio, "_startup", {"key": ""})
+    monkeypatch.setattr(studio, "_attempts", {})
+    monkeypatch.setattr(studio, "watch_sources", lambda cfg: [])
+    monkeypatch.setattr(studio, "due_slot", lambda now, cfg=None: None)
+    monkeypatch.setattr(studio, "news_leads", lambda cfg, reads=1: [])
+    posted = []
+    monkeypatch.setattr(studio, "concept", lambda kind, **k: {"caption": "x", "prompt": "p", "seconds": 10, "aspect": "9:16"})
+    monkeypatch.setattr(studio, "_post", lambda kind, idea, key="", credit="": posted.append(key) or True)
+    assert studio.run_studio_cycle() == 1
+    assert posted and posted[0].startswith("startup/")
+    settings_override(CREATIVE_STARTUP_IMAGINE=False)
+    monkeypatch.setattr(studio, "_coach_extra", lambda now, cfg: 0)
+    assert studio.run_studio_cycle() == 0 and len(posted) == 1

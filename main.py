@@ -96,6 +96,11 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
             scheduler.add_job(awake_job(health.wrap_job(run_lab_chat_cycle, "lab_chat", safari_health=False)),
                               trigger=IntervalTrigger(seconds=60), id="lab_chat_job",
                               next_run_time=datetime.now(timezone.utc) + timedelta(seconds=20))
+            # Operator, 2026-12-05: the best 5 face-swap posts of the day, every 30 minutes.
+            from src.creative.faceswap import run_lab_report_cycle
+            scheduler.add_job(awake_job(health.wrap_job(run_lab_report_cycle, "lab_report", safari_health=False)),
+                              trigger=IntervalTrigger(minutes=settings.get("FACESWAP_REPORT_MINUTES")),
+                              id="lab_report_job", next_run_time=datetime.now(timezone.utc) + timedelta(seconds=60))
         if settings.get("POST_CLEANUP_ENABLED") and not reply_only:
             # Operator, 2026-12-05: a new post under 1,000 views at 8 hours is deleted.
             from src.account.post_cleanup import run_post_cleanup_cycle
@@ -267,6 +272,9 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
         from src.creative.faceswap import run_lab_chat_cycle
         add(health.wrap_job(run_lab_chat_cycle, "lab_chat", safari_health=False), 1,
             "lab_chat_job", first_seconds=20)
+        from src.creative.faceswap import run_lab_report_cycle
+        add(health.wrap_job(run_lab_report_cycle, "lab_report", safari_health=False),
+            settings.get("FACESWAP_REPORT_MINUTES"), "lab_report_job", first_seconds=60)
 
     if not reply_only and settings.get("POST_CLEANUP_ENABLED"):
         from src.account.post_cleanup import run_post_cleanup_cycle

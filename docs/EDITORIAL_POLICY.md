@@ -2647,3 +2647,9 @@ than 1000 views in 8hours, delete it, otherwise leave it". `POST_CLEANUP_ENABLED
 face-swap post the bot confirms after the rule started is read once at 8 hours and deleted under 1,000
 views; it is the only deletion the bot makes. Replies, earlier posts and the pinned post are never
 deleted; a count that cannot be read is never taken for zero.
+
+2026-12-05, face swaps of 30 seconds at most, reported in the "redothat.ai" group — The Operator: "only
+pick videos up to 30seconds max" (`FACESWAP_MAX_SECONDS`, read on redothat before Start) and a report of
+the day's five best face-swap posts every 30 minutes in the group with the Operator, Pierre and
+@RedothatAiBot. Reports read public counters only; nothing in the group posts to X except the clip
+links sent there, which go through every face-swap rule.
