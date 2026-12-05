@@ -38,6 +38,9 @@ First 60 fps post, 15:39: https://x.com/thesimaximalist/status/21293147331826322
 with sound, posted from its own Grok page). A 60 fps clip now starts inside the gap between studio posts
 (`studio._start_refusal`; news takes and everyday stories still wait), and its post waits for the gap. A
 news or story slot waiting for the gap no longer holds the clip slots behind it: the next clip slot renders.
+From 13:00 to 17:00 only 39 Replies shipped: Grok answers in five seconds, but each candidate waited minutes
+for Safari to read its post and its author. Every ten minutes `[SAFARI]` now logs each job's share of
+Safari's time and its average wait (`work_priority.Usage`, labelled by `health.wrap_job`).
 
 2026-12-05, face swaps on redothat.ai — The Operator: "we can now do faceswap i have developed a
 tool with a friend ... find a very viral clip on tiktok instagram etc... then you ... faceswap with

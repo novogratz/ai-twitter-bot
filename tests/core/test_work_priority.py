@@ -102,3 +102,40 @@ def test_prepared_watched_reply_precedes_queued_secondary_actions_without_preemp
         reply.result(2)
         secondary.result(2)
     assert order == ["active browser transaction finished", "prepared reply", "like/repost"]
+
+
+def test_usage_reports_each_jobs_share_of_safaris_time_when_the_window_ends():
+    """2026-12-05: Replies starved while a dozen jobs shared Safari; the report says which job takes it."""
+    now, said = [0.0], []
+    usage = priority.Usage("SAFARI", every=600, report=said.append, clock=lambda: now[0])
+    usage.add("priority_watch", waited=1.0)
+    now[0] = 100
+    usage.add("priority_watch", held=150.0)
+    usage.add("direct_reply", waited=40.0)
+    assert not said
+    now[0] = 600
+    usage.add("direct_reply", held=60.0)
+    assert said == ["[SAFARI] last 10 min: priority_watch 25% (1x, waits 1s avg), "
+                    "direct_reply 10% (1x, waits 40s avg); free 65%"]
+    assert usage.snapshot() == {}
+
+
+def test_the_lock_counts_one_hold_per_transaction_under_its_jobs_label():
+    usage = priority.Usage("SAFARI", every=3600)
+    lock = priority.PriorityLock(usage=usage)
+    with priority.job("studio"):
+        with lock:
+            with lock:
+                pass
+    with lock:
+        pass
+    rows = usage.snapshot()
+    assert rows["studio"]["holds"] == 1 and rows["studio"]["waits"] == 1
+    assert rows["other"]["holds"] == 1
+
+
+def test_a_wrapped_job_names_its_safari_time(monkeypatch):
+    from src.core import health
+    seen = []
+    health.wrap_job(lambda: seen.append(priority.current_job()), "growth", safari_health=False)()
+    assert seen == ["growth"] and priority.current_job() == "other"
