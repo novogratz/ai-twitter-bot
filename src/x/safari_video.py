@@ -426,12 +426,18 @@ class Composer:
             and files[0].get("name") == self.path.name and files[0].get("size") == self.size
             and state.get("media_ready") and state.get("post_enabled") and not state.get("progress"))
 
-    def prepare(self):
+    def prepare(self, *, studio=False):
+        """`studio` (2026-12-05): a face-swap post, gated by its own chokepoint
+        (twitter_client.post_faceswap) and creative_store, not by the video pipeline."""
         require_active()
         self.check()
-        if core_config.dry_run() or not config.live():
+        if core_config.dry_run() or (not studio and not config.live()):
             raise AccessError("dry-run/disabled video never uploads through Safari")
-        _require_transaction()
+        if studio:
+            if not safari._safari_lock._lock.owned():
+                raise AccessError("studio video upload requires the shared Safari lock")
+        else:
+            _require_transaction()
         began = time.monotonic()
         self.prepare_deadline = began + self.cfg.browser_upload_seconds
         self.opened = safari.open_url("https://x.com/intent/post?" + urlencode({"text": self.caption}))
@@ -486,7 +492,10 @@ class Composer:
             if proof.get("nonce") != self.nonce or proof.get("sha256") != self.digest or row["caption"] != self.caption:
                 raise AccessError("Safari composer does not match its reservation")
             db.execute("UPDATE reservations SET network_started=? WHERE id=?", (now, ident))
-        # No keyboard submit: click only our verified new-post composer.
+        return self.click_post()
+
+    def click_post(self):
+        """No keyboard submit: click only our verified new-post composer."""
         return _json('''(() => {const state=JSON.parse(''' + _PAGE + ''');
           const d=document.querySelector('[data-bot-video="''' + self.nonce + '''"]');
           const b=d?.querySelector('[data-testid="tweetButton"]');

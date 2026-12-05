@@ -4,7 +4,8 @@ Operator, 2026-12-04: "bot to bring news AI updates and some creative posts ... 
 day", "Do at least 3 grok imagine per day", "any Elon musk tweet ... generate a grok imagine
 that you can upload as a response". Kinds: `imagine` (a Grok Imagine clip, fresh or quoting a
 hot AI post), `news` (a short take quoting a fresh AI news post) and `watch` (a Grok Imagine
-response quoting a new original of the watched author).
+response quoting a new original of the watched author) and `faceswap` (2026-12-05: a viral clip
+remade on redothat.ai with one of the cast; its source is the clip it remade).
 
 A claim is written before the browser can send anything and is never released once the Post
 click may have happened: an uncertain send keeps its source, its daily count and its spacing,
@@ -20,9 +21,10 @@ from ..x import x_urls
 from . import active_hours
 
 STATE = StateFile("creative_posts.json", {"posts": []}, GUARDED)
-KINDS = ("imagine", "news", "watch")
+KINDS = ("imagine", "news", "watch", "faceswap")
 STATUSES = ("pending", "confirmed", "released")
-_CAPS = {"imagine": "CREATIVE_IMAGINE_PER_DAY", "news": "CREATIVE_NEWS_PER_DAY", "watch": "CREATIVE_WATCH_PER_DAY"}
+_CAPS = {"imagine": "CREATIVE_IMAGINE_PER_DAY", "news": "CREATIVE_NEWS_PER_DAY", "watch": "CREATIVE_WATCH_PER_DAY",
+         "faceswap": "FACESWAP_PER_DAY"}
 
 
 def posts() -> list:
@@ -72,8 +74,8 @@ def refusal(kind: str, source: str = "", now=None) -> str:
     """Why the studio may not post `kind` now; "" when it may."""
     if kind not in KINDS:
         return "unknown creative kind"
-    if not settings.get("CREATIVE_ENABLED"):
-        return "creative posts disabled"
+    if not settings.get("FACESWAP_ENABLED" if kind == "faceswap" else "CREATIVE_ENABLED"):
+        return "face swaps disabled" if kind == "faceswap" else "creative posts disabled"
     now = now or active_hours.now_local()
     rows = posts()
     today = _today(rows, now)

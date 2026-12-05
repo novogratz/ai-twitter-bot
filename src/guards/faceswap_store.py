@@ -1,0 +1,79 @@
+"""Face-swap remakes on redothat.ai, from start to post (Operator, 2026-12-05).
+
+One row per remake: the source clip, who plays instead, the redothat generation id and where it
+stands (rendering, ready, rejected, failed, posted). A source is tried once for ever, whatever
+happened to it; the post itself is claimed in creative_store (kind `faceswap`), which owns the
+daily ceilings, the spacing and the uncertain-send rule.
+"""
+from datetime import datetime
+
+from ..core.state_errors import StateUnreadable
+from ..core.state_store import GUARDED, StateFile
+from ..x import x_urls
+from . import active_hours
+
+STATE = StateFile("faceswap_jobs.json", {"jobs": [], "declined": []}, GUARDED)
+STATES = ("rendering", "ready", "rejected", "failed", "posted")
+
+
+def _data() -> dict:
+    data = STATE.read()
+    try:
+        for row in data["jobs"]:
+            if (row["state"] not in STATES or not isinstance(row["id"], str) or not isinstance(row["source"], str)
+                    or not datetime.fromisoformat(row["at"]).tzinfo):
+                raise ValueError("invalid face swap job")
+        if not all(isinstance(url, str) for url in data["declined"]):
+            raise ValueError("invalid declined source")
+    except (TypeError, ValueError, KeyError, AttributeError) as exc:
+        raise StateUnreadable("Face swap history malformed; preserve and repair faceswap_jobs.json") from exc
+    return data
+
+
+def jobs(state: str = "") -> list:
+    return [row for row in _data()["jobs"] if not state or row["state"] == state]
+
+
+def tried(source: str) -> bool:
+    """A clip already remade or declined is never tried again."""
+    sid = x_urls.status_id(x_urls.canonical_status_url(source))
+    data = _data()
+    return bool(sid) and (any(x_urls.status_id(row["source"]) == sid for row in data["jobs"])
+                          or any(x_urls.status_id(url) == sid for url in data["declined"]))
+
+
+def decline(source: str, reason: str) -> None:
+    with STATE._lock:
+        data = _data()
+        url = x_urls.canonical_status_url(source)
+        if url and url not in data["declined"]:
+            data["declined"].append(url)
+            data["declined"] = data["declined"][-2000:]
+            STATE.write(data)
+
+
+def started_today(now=None) -> int:
+    now = now or active_hours.now_local()
+    return sum(1 for row in jobs() if datetime.fromisoformat(row["at"]).astimezone(now.tzinfo).date() == now.date())
+
+
+def add(ident: str, source: str, person: str, profile: str, source_text: str) -> None:
+    with STATE._lock:
+        data = _data()
+        data["jobs"].append({"id": ident, "source": x_urls.canonical_status_url(source), "person": person,
+                             "profile": profile, "source_text": source_text[:1200], "state": "rendering",
+                             "at": active_hours.now_local().isoformat(), "checked": "", "path": "",
+                             "caption": "", "reason": "", "url": ""})
+        STATE.write(data)
+
+
+def update(ident: str, **fields) -> None:
+    if "state" in fields and fields["state"] not in STATES:
+        raise ValueError("unknown face swap state")
+    with STATE._lock:
+        data = _data()
+        for row in data["jobs"]:
+            if row["id"] == ident:
+                row.update(fields)
+                STATE.write(data)
+                return
