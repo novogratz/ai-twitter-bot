@@ -57,8 +57,9 @@ def run_faceswap_cycle() -> None:
     # [a failed render] always find another one", "maybe find 20 a day or something minimum".
     if (len(store.jobs("rendering")) < settings.get("FACESWAP_IN_FLIGHT")
             and store.started_today() < settings.get("FACESWAP_STARTS_PER_DAY")):
-        with work_priority.scope(work_priority.REPLY):
-            _start(cfg)
+        # Routine priority: a start searches X and waits on redothat's fetch for up to minutes,
+        # which at Reply priority held Safari away from the Replies (2026-12-05).
+        _start(cfg)
 
 
 def _advance(job: dict, now) -> None:
