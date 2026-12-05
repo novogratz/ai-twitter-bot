@@ -38,6 +38,16 @@ def _js(script: str, timeout: int = 12):
         return raw
 
 
+def _close_tab(prefix: str) -> bool:
+    """Close the front tab when it still shows the page this step opened (2026-12-05: ten redothat tabs
+    had piled up in Safari). A tab of the Operator's on another page is never closed."""
+    url = _js("JSON.stringify(location.href)", 8)
+    if isinstance(url, str) and url.startswith(prefix):
+        safari.close_front_tab()
+        return True
+    return False
+
+
 def _wait(check, seconds: float, what: str):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
@@ -128,80 +138,83 @@ def submit(link: str, profile: str, max_seconds: float = 0) -> dict:
     require_active()
     if not safari.open_url(HOST + "/remake"):
         raise RedothatError("remake page did not open")
-    _wait(lambda: _step().get("step") == "1", 25, "remake step 1")
-    if _step().get("faces") is not None:
-        # 2026-12-05: the form can reopen on the last clip ("0 people found"), which would be read
-        # as this clip's face count; "Change" clears it.
-        _click("Change")
-        _wait(lambda: _step().get("faces") is None and _js("JSON.stringify(!!document.querySelector('input[name=\"lien\"]'))"),
-              15, "an empty remake form")
-    _FILL = ("(() => { const i=document.querySelector('input[name=\"lien\"]'); if(!i) return 'none';"
-             " Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,%s);"
-             " i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true}));"
-             " return i.value === %s ? 'ok' : 'lost'; })()" % (json.dumps(link), json.dumps(link)))
-    before = set(_problems())
-    # 2026-12-05: a link typed before the page finished loading was wiped and Fetch never started
-    # (the form still read empty three minutes later); fill again until Fetch is under way.
-    for attempt in range(3):
-        time.sleep(2)
-        if _js(_FILL) != "ok" or not _click("Fetch"):
-            continue
-        if _started():
-            break
-    else:
-        raise RedothatError("Fetch did not start")
-
-    def fetched():
-        # 2026-12-05: "Video too large: 200 MB at most" showed under the link while the driver
-        # waited 90 s for a face count; any new problem line ends the wait with its own words.
-        new = [line for line in _problems() if line not in before]
-        if new:
-            raise RedothatError(new[0][:120])
-        state = _step()
-        return state.get("faces") is not None and state
     try:
-        # A long clip can take minutes to fetch ("You can reload the page: fetching carries on").
-        faces = _wait(fetched, 180, "face count")["faces"]
-    except RedothatError as exc:
-        if str(exc) != "face count did not appear":
-            raise
-        form = _js("(() => { " + _FORM + " const i = text.indexOf('Step 1 of 3');"
-                   " return JSON.stringify(text.slice(i).replace(/\\n+/g, ' | ').slice(0, 400)); })()")
-        log.info("[FACESWAP] No face count after Fetch; the form shows: %s", str(form)[:400])
-        raise RedothatError("face count did not appear" + (" (still fetching)" if "Fetching" in str(form) else "")) from None
-    if not 1 <= faces <= 2:
-        raise RedothatError(f"{faces} faces found; one or two clearly visible people needed")
-    if not _click("Continue"):
-        raise RedothatError("step 1 Continue missing")
-    _wait(lambda: _step().get("step") == "2", 15, "profile step")
-    time.sleep(1)
-    # With two people found, step 2 first asks to "Turn off face finding" ("This version takes the
-    # main person"); the profile list appears only after it (verified live, 2026-12-05).
-    if _click("Turn off face finding"):
-        time.sleep(2)
-    if not _pick_profile(profile):
-        raise RedothatError(f"profile {profile!r} not found")
-    time.sleep(1)
-    if not _click("Continue"):
-        raise RedothatError("step 2 Continue missing")
-    _wait(lambda: _step().get("step") == "3", 15, "start step")
-    state = _wait(lambda: (s := _step()).get("start") and not s.get("checking") and s, 120, "video check")
-    if max_seconds and state.get("seconds") and state["seconds"] > max_seconds:
-        # The Operator, 2026-12-05: "only pick videos up to 30seconds max".
-        raise RedothatError(f"clip is {state['seconds']:.0f} s, longer than {max_seconds:.0f} s")
-    if state.get("far"):
-        # The Operator, 2026-12-05: "click on replace them anyway".
-        _click("Replace them anyway", tags="label")
+        _wait(lambda: _step().get("step") == "1", 25, "remake step 1")
+        if _step().get("faces") is not None:
+            # 2026-12-05: the form can reopen on the last clip ("0 people found"), which would be read
+            # as this clip's face count; "Change" clears it.
+            _click("Change")
+            _wait(lambda: _step().get("faces") is None and _js("JSON.stringify(!!document.querySelector('input[name=\"lien\"]'))"),
+                  15, "an empty remake form")
+        _FILL = ("(() => { const i=document.querySelector('input[name=\"lien\"]'); if(!i) return 'none';"
+                 " Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,%s);"
+                 " i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true}));"
+                 " return i.value === %s ? 'ok' : 'lost'; })()" % (json.dumps(link), json.dumps(link)))
+        before = set(_problems())
+        # 2026-12-05: a link typed before the page finished loading was wiped and Fetch never started
+        # (the form still read empty three minutes later); fill again until Fetch is under way.
+        for attempt in range(3):
+            time.sleep(2)
+            if _js(_FILL) != "ok" or not _click("Fetch"):
+                continue
+            if _started():
+                break
+        else:
+            raise RedothatError("Fetch did not start")
+
+        def fetched():
+            # 2026-12-05: "Video too large: 200 MB at most" showed under the link while the driver
+            # waited 90 s for a face count; any new problem line ends the wait with its own words.
+            new = [line for line in _problems() if line not in before]
+            if new:
+                raise RedothatError(new[0][:120])
+            state = _step()
+            return state.get("faces") is not None and state
+        try:
+            # A long clip can take minutes to fetch ("You can reload the page: fetching carries on").
+            faces = _wait(fetched, 180, "face count")["faces"]
+        except RedothatError as exc:
+            if str(exc) != "face count did not appear":
+                raise
+            form = _js("(() => { " + _FORM + " const i = text.indexOf('Step 1 of 3');"
+                       " return JSON.stringify(text.slice(i).replace(/\\n+/g, ' | ').slice(0, 400)); })()")
+            log.info("[FACESWAP] No face count after Fetch; the form shows: %s", str(form)[:400])
+            raise RedothatError("face count did not appear" + (" (still fetching)" if "Fetching" in str(form) else "")) from None
+        if not 1 <= faces <= 2:
+            raise RedothatError(f"{faces} faces found; one or two clearly visible people needed")
+        if not _click("Continue"):
+            raise RedothatError("step 1 Continue missing")
+        _wait(lambda: _step().get("step") == "2", 15, "profile step")
         time.sleep(1)
-    if not _click("Start"):
-        raise RedothatError("Start button missing")
-    page = _wait(lambda: (p := _step().get("path", "")).startswith("/generation?id=") and p, 30, "generation page")
-    ident = page.split("id=", 1)[1].split("&", 1)[0]
-    if not _ID.match(ident):
-        raise RedothatError("generation id unreadable")
-    log.info("[FACESWAP] Remake %s started with %s: %d face(s), %.1f s far away of %s s.",
-             ident, profile, faces, state.get("far") or 0, state.get("seconds"))
-    return {"id": ident, "faces": faces, "far": state.get("far") or 0, "seconds": state.get("seconds")}
+        # With two people found, step 2 first asks to "Turn off face finding" ("This version takes the
+        # main person"); the profile list appears only after it (verified live, 2026-12-05).
+        if _click("Turn off face finding"):
+            time.sleep(2)
+        if not _pick_profile(profile):
+            raise RedothatError(f"profile {profile!r} not found")
+        time.sleep(1)
+        if not _click("Continue"):
+            raise RedothatError("step 2 Continue missing")
+        _wait(lambda: _step().get("step") == "3", 15, "start step")
+        state = _wait(lambda: (s := _step()).get("start") and not s.get("checking") and s, 120, "video check")
+        if max_seconds and state.get("seconds") and state["seconds"] > max_seconds:
+            # The Operator, 2026-12-05: "only pick videos up to 30seconds max".
+            raise RedothatError(f"clip is {state['seconds']:.0f} s, longer than {max_seconds:.0f} s")
+        if state.get("far"):
+            # The Operator, 2026-12-05: "click on replace them anyway".
+            _click("Replace them anyway", tags="label")
+            time.sleep(1)
+        if not _click("Start"):
+            raise RedothatError("Start button missing")
+        page = _wait(lambda: (p := _step().get("path", "")).startswith("/generation?id=") and p, 30, "generation page")
+        ident = page.split("id=", 1)[1].split("&", 1)[0]
+        if not _ID.match(ident):
+            raise RedothatError("generation id unreadable")
+        log.info("[FACESWAP] Remake %s started with %s: %d face(s), %.1f s far away of %s s.",
+                 ident, profile, faces, state.get("far") or 0, state.get("seconds"))
+        return {"id": ident, "faces": faces, "far": state.get("far") or 0, "seconds": state.get("seconds")}
+    finally:
+        _close_tab(HOST + "/")
 
 
 def status(ident: str) -> str:
@@ -211,10 +224,13 @@ def status(ident: str) -> str:
     require_active()
     if not safari.open_url(f"{HOST}/generation?id={ident}"):
         return "unknown"
-    time.sleep(5)
-    value = _js("(() => { const t=document.body.innerText; const m=t.match(/video from [^\\n]*\\n(Queued|In progress|Done|Failed)/);"
-                " return JSON.stringify(m ? m[1].toLowerCase() : 'unknown'); })()")
-    return value if value in ("queued", "in progress", "done", "failed") else "unknown"
+    try:
+        time.sleep(5)
+        value = _js("(() => { const t=document.body.innerText; const m=t.match(/video from [^\\n]*\\n(Queued|In progress|Done|Failed)/);"
+                    " return JSON.stringify(m ? m[1].toLowerCase() : 'unknown'); })()")
+        return value if value in ("queued", "in progress", "done", "failed") else "unknown"
+    finally:
+        _close_tab(f"{HOST}/generation?id={ident}")
 
 
 _FETCH = """(() => { window.__rdb=null; window.__rde=null;
@@ -242,33 +258,36 @@ def download(ident: str, folder: Path, timeout: int = 180) -> Path:
     require_active()
     if not safari.open_url(f"{HOST}/generation?id={ident}"):
         raise RedothatError("generation page did not open")
-    time.sleep(4)
-    if _js(_FETCH % json.dumps(ident)) != "ok":
-        raise RedothatError("page fetch did not start")
-    deadline, size = time.monotonic() + timeout, 0
-    while time.monotonic() < deadline:
-        state = _js("JSON.stringify([window.__rdb ? window.__rdb.length : 0, window.__rde || ''])")
-        if isinstance(state, list) and len(state) == 2:
-            size, error = state
-            if error:
-                raise RedothatError(f"remake fetch failed ({str(error)[:80]})")
-            if size:
-                break
-        time.sleep(1.5)
-    else:
-        raise RedothatError("remake fetch did not finish")
-    parts = []
-    for offset in range(0, size, _CHUNK):
-        part = _js(f"JSON.stringify(window.__rdb.slice({offset}, {offset + _CHUNK}))", 30)
-        if not isinstance(part, str):
-            raise RedothatError("remake slice unreadable")
-        parts.append(part)
-    _js("(() => { window.__rdb = null; return 'ok'; })()")
-    data = base64.b64decode("".join(parts))
-    if len(data) < 10_000 or data[4:8] != b"ftyp":
-        raise RedothatError("downloaded remake is not an MP4")
-    Path(folder).mkdir(parents=True, exist_ok=True)
-    partial = target.with_suffix(".part")
-    partial.write_bytes(data)
-    partial.replace(target)
-    return target
+    try:
+        time.sleep(4)
+        if _js(_FETCH % json.dumps(ident)) != "ok":
+            raise RedothatError("page fetch did not start")
+        deadline, size = time.monotonic() + timeout, 0
+        while time.monotonic() < deadline:
+            state = _js("JSON.stringify([window.__rdb ? window.__rdb.length : 0, window.__rde || ''])")
+            if isinstance(state, list) and len(state) == 2:
+                size, error = state
+                if error:
+                    raise RedothatError(f"remake fetch failed ({str(error)[:80]})")
+                if size:
+                    break
+            time.sleep(1.5)
+        else:
+            raise RedothatError("remake fetch did not finish")
+        parts = []
+        for offset in range(0, size, _CHUNK):
+            part = _js(f"JSON.stringify(window.__rdb.slice({offset}, {offset + _CHUNK}))", 30)
+            if not isinstance(part, str):
+                raise RedothatError("remake slice unreadable")
+            parts.append(part)
+        _js("(() => { window.__rdb = null; return 'ok'; })()")
+        data = base64.b64decode("".join(parts))
+        if len(data) < 10_000 or data[4:8] != b"ftyp":
+            raise RedothatError("downloaded remake is not an MP4")
+        Path(folder).mkdir(parents=True, exist_ok=True)
+        partial = target.with_suffix(".part")
+        partial.write_bytes(data)
+        partial.replace(target)
+        return target
+    finally:
+        _close_tab(f"{HOST}/generation?id={ident}")
