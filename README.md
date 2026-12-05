@@ -6,6 +6,7 @@
   and casual (160 characters at most, analyst tone refused), a different style card for each
   (tiny with emoji, short, warm, funny, now and then sharp), anti-repetition checks, one Reply per post for ever, one per author a day, never a
   post already answered by hand. Replies to our Replies get a heart, never a second Reply.
+  The `grok` CLI is found in `~/.grok/bin` or `~/.local/bin` even when the launcher's PATH lacks them.
 - **Studio** (`CREATIVE_ENABLED`, `accounts/theaishrink/creative.toml`): five Grok Imagine bangers a
   day plus the daily White House dance, made on grok.com/imagine in Safari (1080p, 60 fps, up to
   15 s) and posted with Grok's own "Post to X" so X shows "Made with Grok Imagine"; four AI news takes

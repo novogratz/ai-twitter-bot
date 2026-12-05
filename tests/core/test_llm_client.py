@@ -329,6 +329,21 @@ def test_missing_grok_cli_does_not_substitute_codex(grok_process, monkeypatch):
     assert "not installed" in result.stderr and not grok_process.calls
 
 
+def test_grok_found_in_its_install_folder_when_path_lacks_it(grok_process, monkeypatch, tmp_path):
+    # 2026-12-04: a restart with a bare PATH failed every Reply with rc=127.
+    from src.core import llm_client as llm
+    folder = tmp_path / ".grok" / "bin"
+    folder.mkdir(parents=True)
+    binary = folder / "grok"
+    binary.write_text("#!/bin/sh\n")
+    binary.chmod(0o755)
+    monkeypatch.setattr(llm.shutil, "which", lambda name: None)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(llm, "_CLI_HOME_DIRS", (".grok/bin",))
+    llm.run_llm("prompt", GROK_MODEL, label="TEST", force_provider="grok")
+    assert grok_process.calls and grok_process.calls[0][0][0] == str(binary)
+
+
 @pytest.mark.parametrize("case", [
     "plain", "partial", "malformed", "tools", "skills", "mcp", "bad_mcp",
     "wrong_init_model", "wrong_assistant_model", "tool_block", "tool_result", "subagent",

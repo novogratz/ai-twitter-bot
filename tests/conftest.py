@@ -428,3 +428,11 @@ def like_job(monkeypatch, memory_ledger, settings_override):
         state["closed"] += 1
     monkeypatch.setattr(safari, "close_front_tab", close_front_tab)
     return state
+
+
+@_pytest.fixture(autouse=True)
+def _no_operator_cli_folders(monkeypatch):
+    """Tests see only the CLIs their own `shutil.which` mock reports (2026-12-04)."""
+    from src.core import llm_client
+    monkeypatch.setattr(llm_client, "_CLI_HOME_DIRS", ())
+    monkeypatch.setattr(llm_client, "_CLI_SYSTEM_DIRS", ())
