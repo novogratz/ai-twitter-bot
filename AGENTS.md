@@ -24,7 +24,14 @@ your flow", "i give you full control", then "create pr merge it push it and rest
   `src/x/grok_imagine.py` drives grok.com/imagine in Safari: Video mode, 1080p, 6/10/15 s, aspect,
   prompt, Submit, the clip on /imagine/post/<id>, then Grok's own "Post actions → Post to X", which
   opens X's composer with the clip attached; we paste the caption (and the quoted status URL last)
-  and click Post. If the tab moves to another post while the clip renders, the driver goes back to it. First live post, 18:54 Toronto: https://x.com/thesimaximalist/status/2129001325287342418
+  and click Post. If the tab moves to another post while the clip renders, the driver goes back to it.
+  The same evening the Operator called a Mars clip captioned "The Dec 10 waitlist just got a lot
+  longer" "missing context" and said a Satya Nadella clip "doesnt look like" him: a standalone caption
+  may not lean on news the viewer cannot see (`viewer_refusal`: a news-hook pattern, then a Grok
+  first-time-viewer check that must find the post clear and score it 7/10 or more); news-driven ideas
+  quote their source; faces are limited to the cast Grok Imagine renders (Elon, Trump, Jensen, Sam,
+  Dario, Zuckerberg; `unrecognizable` in creative.toml drops the rest); the proven formats lead the
+  prompt. Replies that mostly restate the author's post are refused (`recap_refusal`). First live post, 18:54 Toronto: https://x.com/thesimaximalist/status/2129001325287342418
   (15 s 1920x1056, X's "Made with Grok Imagine · Make your own" label, Satya Nadella's post quoted).
   `twitter_client.post_creative` is the chokepoint; `creative_posts.json` (guarded) keeps one post per
   source for ever, daily ceilings by kind (imagine 9, news 4, watch 8, all 22 locally) and 40 minutes

@@ -265,6 +265,22 @@ def short_reply_limits(author=""):
     return min(ORDINARY_MAX_CHARS, settings.get("REPLY_SHORT_MAX_CHARS")), ORDINARY_MAX_WORDS
 
 
+_STOP = set("a an and are as at be been but by can could did do does for from had has have i if in is it its "
+            "just me my of on or our so that the their them then there these they this those to was we were "
+            "what when will with would you your yours really very still somehow honestly ok okay lol".split())
+
+
+def recap_refusal(text: str, source: str) -> str:
+    """A Reply that mostly restates the author's own post (2026-12-04: "Thirteen years of silence and
+    then a clothing brand, somehow 😂" on a post about exactly that)."""
+    words = [w for w in re.findall(r"[a-z0-9']+", text.casefold()) if w not in _STOP and len(w) > 2]
+    if len(words) < 4 or not source:
+        return ""  # a short agreement ("Agree, it's too slow") naturally reuses their words
+    source_words = set(re.findall(r"[a-z0-9']+", source.casefold()))
+    shared = sum(1 for w in words if w in source_words or w.rstrip("s") in source_words)
+    return "restates their post instead of reacting to it" if shared / len(words) >= 0.75 else ""
+
+
 def text_refusal(author, text, *, url=""):
     normalized = re.findall(r"\w+", text.casefold())
     if normalized and any(row.get("status") == "pending" and
@@ -287,6 +303,8 @@ def text_refusal(author, text, *, url=""):
             return why
         if not watched and ROBOTIC.search(text):
             return "sounds like an analyst or a press release, not a person"
+        if not watched and url and (why := recap_refusal(text, _sources.get(url, {}).get("text", ""))):
+            return why
     else:
         if len(text) > min(140, settings.get("REPLY_SHORT_MAX_CHARS")) or len(text.split()) > 24 or "\n" in text:
             return "Reply must be one short line, at most 24 words and 140 characters"

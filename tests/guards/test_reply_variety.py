@@ -92,3 +92,11 @@ def test_the_watched_author_keeps_his_short_register_without_shape_checks(monkey
     assert reply_selection.text_refusal("elonmusk", "Big if true") == ""
     assert reply_selection.text_refusal("elonmusk", "Huge. Worth a try")
     assert reply_selection.short_reply_limits("elonmusk") == (90, 12)
+
+
+def test_a_reply_that_restates_their_post_is_refused():
+    """2026-12-04: "Thirteen years of silence and then a clothing brand, somehow 😂" on exactly that post."""
+    source = "After thirteen years of silence the band is back... with a clothing brand"
+    assert "restates" in reply_selection.recap_refusal("Thirteen years of silence and then a clothing brand, somehow 😂", source)
+    assert reply_selection.recap_refusal("ok I would still buy the hoodie 😂", source) == ""
+    assert reply_selection.recap_refusal("lol same", source) == ""

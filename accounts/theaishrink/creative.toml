@@ -57,13 +57,16 @@ excluded = '\b(elections?|vote|voting|ballots?|campaign|republicans?|democrats?|
 # 60fps with the SI team at the white house ... I want at least 1 per day like this". The hit
 # (status 2125946756806664523, Nov 26): a 15 s 1920x1080 clip, caption "HAPPY THANKSGIVING 🇺🇸🇺🇸❤️❤️🦃🦃
 # Made with @grok @imagine", 84 likes and 33 reposts.
-dance_brief = """THE DAILY DANCE: the SI team (Elon Musk, Jensen Huang, Sam Altman, Dario Amodei, Mark Zuckerberg,
-Sundar Pichai, Satya Nadella; the President may host and join in, always looking great) dances together
+dance_brief = """THE DAILY DANCE: the SI team (Elon Musk, Jensen Huang, Sam Altman, Dario Amodei and Mark Zuckerberg;
+the President may host and join in, always looking great) dances together
 at the White House: the East Room, the Rose Garden, the South Lawn or the Oval Office. A tight,
 joyful, perfectly synchronized choreography with real moves, a beat drop, confetti or flags, a hero
 camera that circles the group, everyone smiling and looking cool. Tie it to today when there is a
 reason (a holiday, a big launch, Friday, a record): costumes, props and the caption follow it.
 16:9, 15 seconds. The caption is short and festive, in capitals when it celebrates something,
 with two to six emoji, like "HAPPY THANKSGIVING 🇺🇸🇺🇸❤️❤️🦃🦃"; the credit line is added for you."""
+# Faces Grok Imagine does not render recognizably (2026-12-04: "satyella doesnt look like this"):
+# an idea whose Grok Imagine prompt names one of them is dropped.
+unrecognizable = '\b(satya|nadella|sundar|pichai|demis|hassabis|tim\s+cook|bezos|gates|lisa\s+su|karpathy|lecun|altman\s+and\s+satya|logan|murati|brockman|suleyman|mensch|aravind|srinivas)\b'
 # Appended on its own line to every Grok Imagine caption, as in the Operator's hit.
 credit = "Made with @grok @imagine"

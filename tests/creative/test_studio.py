@@ -55,9 +55,14 @@ def test_due_slot_is_the_earliest_open_one_and_a_taken_slot_closes(clock):
     assert following is None or following[1] != key
 
 
-def _answer(monkeypatch, payload):
+def _answer(monkeypatch, payload, viewer=None):
     asked = []
-    monkeypatch.setattr(studio, "_ask", lambda prompt, label: asked.append((label, prompt)) or payload)
+    def ask(prompt, label):
+        if label == "STUDIO_VIEWER":
+            return viewer if viewer is not None else {"clear": True, "score": 9, "why": "instantly funny"}
+        asked.append((label, prompt))
+        return payload
+    monkeypatch.setattr(studio, "_ask", ask)
     return asked
 
 
@@ -137,3 +142,30 @@ def test_news_leads_keep_fresh_popular_on_topic_posts_only(clock, monkeypatch):
 def test_the_studio_does_nothing_when_disabled(settings_override):
     settings_override(CREATIVE_ENABLED=False)
     assert studio.run_studio_cycle() == 0
+
+
+def test_a_standalone_caption_that_leans_on_unseen_news_is_refused(clock, monkeypatch):
+    """First live day: "The Dec 10 waitlist just got a lot longer 🚀" with nothing quoted was "missing context"."""
+    _answer(monkeypatch, {"caption": "The Dec 10 waitlist just got a lot longer 🚀", "prompt": "Elon in a robotaxi on Mars"})
+    assert studio.concept("imagine") == {}
+    _answer(monkeypatch, {"caption": "This launch changes everything", "prompt": "Elon in a robotaxi on Mars"})
+    assert studio.concept("imagine") == {}
+
+
+def test_the_viewer_check_must_find_it_clear_and_worth_sharing(clock, monkeypatch):
+    payload = {"caption": "Elon took the scenic route 😂", "prompt": "Elon drives a rover across Mars"}
+    _answer(monkeypatch, payload, viewer={"clear": False, "score": 8, "why": "inside joke"})
+    assert studio.concept("imagine") == {}
+    _answer(monkeypatch, payload, viewer={"clear": True, "score": 5, "why": "bland"})
+    assert studio.concept("imagine") == {}
+    _answer(monkeypatch, payload, viewer={})
+    assert studio.concept("imagine") == {}
+    _answer(monkeypatch, payload)
+    assert studio.concept("imagine")["caption"] == payload["caption"]
+
+
+def test_faces_grok_imagine_cannot_render_are_never_prompted(clock, monkeypatch):
+    """2026-12-04: "satyella doesnt look like this"."""
+    _answer(monkeypatch, {"caption": "The arena was not ready", "prompt": "Satya Nadella strides into a neon coliseum"})
+    assert studio.concept("imagine") == {}
+    assert "Satya" not in config.load().dance_brief and "Elon Musk" in config.load().dance_brief

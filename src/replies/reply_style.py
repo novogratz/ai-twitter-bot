@@ -150,7 +150,9 @@ HUMAN = ("SOUND HUMAN: write it the way a real person types on X, fast and casua
          "is fine now and then, never the same one twice in a row. Never sound like an analyst, a press "
          "release, LinkedIn or a teacher: no \"X is the headline, but\", \"is what makes\", \"is exactly the "
          "kind of\", \"is a great reminder\", \"turns X into Y\", \"the real story\", \"the part that\", "
-         "\"which is new for\", no summary of their post and no explaining why it matters. Shorter is better.")
+         "\"which is new for\", no summary of their post and no explaining why it matters. Never restate what "
+         "they said (\"thirteen years of silence and then a clothing brand\" just repeats their post): react to it, "
+         "add your feeling, a joke of your own or a question. Shorter is better.")
 
 
 def render(chosen: Card, *, avoid=(), heart_note: str = "") -> str:
