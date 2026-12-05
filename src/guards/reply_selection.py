@@ -149,7 +149,8 @@ def source_refusal(url, text):
             if not selected or selected["text"] != text:
                 return "watched source lacks a current exact selective topic review"
             return "" if account.watched_topic_allowed(text, url=url) else "watched source outside configured topics"
-        return "" if account.matches_niche(text) else "Reply requires AI/SI topic evidence in this post"
+        from ..core import coach_picks
+        return "" if account.matches_niche(text) or coach_picks.picked(url) else "Reply requires AI/SI topic evidence in this post"
     if why := audience_refusal(x_urls.author(url)):
         return why
     row = evidence(url, text)
@@ -206,16 +207,54 @@ def heart_allowed():
             and not any(HEART.search(text) for text in engagement_log.recent_replies(gap)))
 
 
+def thumbs_allowed():
+    """At most one 👍 in any four consecutive sends (Operator 2026-12-04: no bot tics)."""
+    gap = 3
+    return (not any(REACTION.search(row.get("text") or "") for row in recent_sends()[:gap])
+            and not any(REACTION.search(text) for text in engagement_log.recent_replies(gap)))
+
+
+def _words(text):
+    """Lowercase words without emoji, punctuation or curly apostrophes."""
+    return re.findall(r"\w+(?:'\w+)*", (text or "").casefold().replace("’", "'"))
+
+
+def structure_refusal(text, recent=None):
+    """Same opening as two of the last ten confirmed Replies, or the same three-word
+    ending as any of the last thirty: the shapes that made the account read as a bot."""
+    words = _words(text)
+    if recent is None:
+        recent = engagement_log.recent_replies(30)
+    recent = list(recent)[-30:]
+    if len(words) >= 2:
+        same = sum(_words(prior)[:2] == words[:2] for prior in recent[-10:])
+        if same >= 2:
+            return (f"opens like {same} of the last ten Replies ({' '.join(words[:2])!r}); "
+                    "start differently")
+    if len(words) >= 3 and any(_words(prior)[-3:] == words[-3:] for prior in recent):
+        return f"ends like a recent Reply ({' '.join(words[-3:])!r}); end differently"
+    return ""
+
+
 def preferred_lane():
     lanes = [row.get("lane") for row in recent_sends()[:6]]
     # Search/queue preference only. No filler or forced alternating replies.
     return "technical" if lanes.count("artist") >= 4 else "artist"
 
 
+# Operator, 2026-12-04: long, medium and short Replies alike; the watched author keeps
+# his own few-word register.
+ORDINARY_MAX_CHARS, ORDINARY_MAX_WORDS, ORDINARY_MAX_SENTENCES = 260, 50, 3
+WATCHED_MAX_CHARS, WATCHED_MAX_WORDS = 90, 12
+
+
 def short_reply_limits(author=""):
-    """The active account's concise ordinary/watched text bounds."""
-    watched = broad() and author.lower().lstrip("@") in account.current().auto_engage_handles
-    return min(90 if watched else 140, settings.get("REPLY_SHORT_MAX_CHARS")), 12 if watched else 24
+    """The active account's ordinary/watched text bounds: (characters, words)."""
+    if not broad():
+        return min(140, settings.get("REPLY_SHORT_MAX_CHARS")), 24
+    if author.lower().lstrip("@") in account.current().auto_engage_handles:
+        return min(WATCHED_MAX_CHARS, settings.get("REPLY_SHORT_MAX_CHARS")), WATCHED_MAX_WORDS
+    return min(ORDINARY_MAX_CHARS, settings.get("REPLY_SHORT_MAX_CHARS")), ORDINARY_MAX_WORDS
 
 
 def text_refusal(author, text, *, url=""):
@@ -227,11 +266,17 @@ def text_refusal(author, text, *, url=""):
         characters, words = short_reply_limits(author)
         if not text.strip() or len(text) > characters or len(text.split()) > words or "\n" in text:
             return f"Reply must stay within {words} words and {characters} characters on one line"
-        # Count an unfinished second sentence too; a terminal smiley or heart
+        # Count an unfinished last sentence too; a terminal smiley or heart
         # is not another sentence. Decimal model versions remain one token.
+        watched = author.lower().lstrip("@") in account.current().auto_engage_handles
         sentence_text = re.sub(r"(?<!\S)[:;]-?[)(dDpP](?=\s|$)", "", text)
-        if sum(bool(re.search(r"\w", part)) for part in re.split(r"[.!?]+(?:\s+|$)", sentence_text)) > 1:
+        sentences = sum(bool(re.search(r"\w", part)) for part in re.split(r"[.!?]+(?:\s+|$)", sentence_text))
+        if watched and sentences > 1:
             return "Reply must be a few words or one short sentence"
+        if sentences > ORDINARY_MAX_SENTENCES:
+            return f"Reply must stay within {ORDINARY_MAX_SENTENCES} sentences"
+        if not watched and (why := structure_refusal(text)):
+            return why
     else:
         if len(text) > min(140, settings.get("REPLY_SHORT_MAX_CHARS")) or len(text.split()) > 24 or "\n" in text:
             return "Reply must be one short line, at most 24 words and 140 characters"
@@ -252,6 +297,8 @@ def text_refusal(author, text, *, url=""):
     thumbs = REACTION.findall(text)
     if thumbs and (author in account.current().auto_engage_handles or len(thumbs) > 1):
         return "one thumbs up at most, never for watched authors"
+    if thumbs and not thumbs_allowed():
+        return "thumbs up used in one of the last three Replies; react another way"
     return ""
 
 
@@ -309,14 +356,22 @@ def simple_reaction(url, text):
 
 
 def draft_fields(url, text):
+    """Template fields for one draft. `style` and `style_card` stay empty here: the
+    Reply pipeline fills them for an ordinary broad draft (replies.reply_style)."""
     import json
     row = evidence(url, text)
     media = row.get("evidence") or {}
-    return {"lane": row.get("lane", source_lane(url, text)),
-            "media_evidence": json.dumps(media.get("verdict", {}).get("observations", []), ensure_ascii=False),
-            "heart_instruction": ("One heart (❤️, 💙, 🩷…) or one 👍 is optional when you feel it; never mandatory."
-                if row.get("lane", source_lane(url, text)) in ("artist", "share") and heart_allowed()
-                else "A single 👍 can fit; no heart in this reply.")}
+    lane = row.get("lane", source_lane(url, text))
+    if lane in ("artist", "share") and heart_allowed():
+        hearts = ("One heart (❤️, 🩷, 💜, 🧡, 🤍, 🫶…) is allowed when you truly feel it; never mandatory, "
+                  "and never the same heart as your last replies.")
+    else:
+        hearts = "No heart in this reply."
+    fields = {"lane": lane,
+              "media_evidence": json.dumps(media.get("verdict", {}).get("observations", []), ensure_ascii=False),
+              "heart_instruction": hearts, "style": "", "style_card": "",
+              "char_limit": short_reply_limits(x_urls.author(url) or "")[0]}
+    return fields
 
 
 def write_allowed(action, url):

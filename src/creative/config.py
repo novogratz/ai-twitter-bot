@@ -1,0 +1,119 @@
+"""The Account's studio configuration: creative.toml beside account.toml, read at start."""
+from dataclasses import dataclass
+from pathlib import Path
+import re
+import tomllib
+
+from ..core import account
+
+KINDS = ("imagine", "news", "dance")
+_KEYS = {"prompt_file", "news_prompt_file", "slots", "slot_grace_minutes", "slot_jitter_minutes",
+         "news_queries", "news_min_likes", "news_max_age_hours", "trend_queries", "excluded",
+         "dance_brief", "credit"}
+
+
+class CreativeConfigError(ValueError):
+    """creative.toml is missing a value, has an unknown key or a malformed one."""
+
+
+@dataclass(frozen=True)
+class Slot:
+    clock: str  # HH:MM, Toronto
+    kind: str
+
+    @property
+    def minute(self) -> int:
+        hours, minutes = self.clock.split(":")
+        return int(hours) * 60 + int(minutes)
+
+
+@dataclass(frozen=True)
+class CreativeConfig:
+    prompt: str
+    news_prompt: str
+    slots: tuple
+    slot_grace_minutes: int
+    slot_jitter_minutes: int
+    news_queries: tuple
+    news_min_likes: int
+    news_max_age_hours: int
+    trend_queries: tuple
+    excluded: re.Pattern
+    dance_brief: str = ""
+    credit: str = ""
+
+
+def _text(folder: Path, name, key) -> str:
+    if not isinstance(name, str) or not name or "/" in name:
+        raise CreativeConfigError(f"{key} must name a file of the Account folder")
+    text = (folder / name).read_text(encoding="utf-8").strip()
+    if not text:
+        raise CreativeConfigError(f"{name} is empty")
+    return text
+
+
+def _int(raw, key, low, high) -> int:
+    value = raw.get(key)
+    if type(value) is not int or not low <= value <= high:
+        raise CreativeConfigError(f"{key} must be an integer from {low} to {high}")
+    return value
+
+
+def _queries(raw, key) -> tuple:
+    value = raw.get(key, [])
+    if not isinstance(value, list) or not all(isinstance(q, str) and q.strip() for q in value):
+        raise CreativeConfigError(f"{key} must be a list of search strings")
+    return tuple(q.strip() for q in value)
+
+
+def parse(folder: Path, raw: dict) -> CreativeConfig:
+    unknown = set(raw) - _KEYS
+    if unknown:
+        raise CreativeConfigError(f"unknown creative.toml key(s): {', '.join(sorted(unknown))}")
+    slots = []
+    for row in raw.get("slots", []):
+        if (not isinstance(row, dict) or set(row) != {"clock", "kind"} or row["kind"] not in KINDS
+                or not isinstance(row["clock"], str) or not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", row["clock"])):
+            raise CreativeConfigError("each slot needs clock = \"HH:MM\" and kind = imagine, news or dance")
+        slots.append(Slot(row["clock"], row["kind"]))
+    try:
+        excluded = re.compile(raw.get("excluded", r"(?!)"), re.I)
+    except (re.error, TypeError) as exc:
+        raise CreativeConfigError("excluded must be a regular expression") from exc
+    return CreativeConfig(
+        prompt=_text(folder, raw.get("prompt_file"), "prompt_file"),
+        news_prompt=_text(folder, raw.get("news_prompt_file"), "news_prompt_file"),
+        slots=tuple(sorted(slots, key=lambda slot: slot.minute)),
+        slot_grace_minutes=_int(raw, "slot_grace_minutes", 10, 240),
+        slot_jitter_minutes=_int(raw, "slot_jitter_minutes", 0, 30),
+        news_queries=_queries(raw, "news_queries"),
+        news_min_likes=_int(raw, "news_min_likes", 0, 1_000_000),
+        news_max_age_hours=_int(raw, "news_max_age_hours", 1, 48),
+        trend_queries=_queries(raw, "trend_queries"),
+        excluded=excluded,
+        dance_brief=_string(raw, "dance_brief", 2000),
+        credit=_string(raw, "credit", 60))
+
+
+def _string(raw, key, limit) -> str:
+    value = raw.get(key, "")
+    if not isinstance(value, str) or len(value) > limit:
+        raise CreativeConfigError(f"{key} must be a string of at most {limit} characters")
+    return " ".join(value.split())
+
+
+_loaded = {}
+
+
+def load() -> CreativeConfig:
+    """The current Account's studio configuration; read once per process."""
+    folder = Path(account.current().folder)
+    path = folder / "creative.toml"
+    key = str(path)
+    if key not in _loaded:
+        try:
+            raw = tomllib.loads(path.read_text(encoding="utf-8"))
+        except (OSError, tomllib.TOMLDecodeError) as exc:
+            raise CreativeConfigError(f"{path} unreadable: {exc}") from exc
+        _loaded[key] = parse(folder, raw)
+    return _loaded[key]

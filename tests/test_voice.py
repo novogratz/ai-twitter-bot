@@ -43,10 +43,10 @@ def test_voice_keeps_warmth_and_honest_criticism():
 
 def test_voice_carries_editorial_strategy():
     text = " ".join(VOICE_FR.read_text().lower().split())
-    assert "ultra-quality parody videos only" in text
-    assert "news and automatic startup posts are disabled" in text
+    assert "ultra-quality parody videos only" in text and "stays off" in text
+    assert "verified ai news updates" in text and "grok imagine creations" in text
+    assert "never a re-upload of someone else's video" in text
     assert "no burst threads" in text
-    assert "quotes are disabled" in text
     assert "existing publisher" in text and "pacing" in text
     assert "one reply per exact external parent, permanently" in text
     assert "a follow-up needs a genuine response in an external thread" in text
@@ -114,16 +114,21 @@ def test_invited_help_voice_keeps_warmth_without_performed_intimacy():
         assert "fictional" in low and "answer identity questions honestly as a bot" in low
 
 
-def test_voice_keeps_every_reply_short_without_banning_useful_questions():
+def test_voice_varies_reply_length_and_tone_without_banning_useful_questions():
+    """Operator, 2026-12-04: long, medium, short-with-emoji, smart, sharp and funny Replies."""
     import re
     from src.replies import curated, curated_reposts, reply_generator
     for path in (VOICE_FR, VOICE_EN):
         text = " ".join(path.read_text().lower().split())
-        assert "usually one to six words" in text
-        assert "24 words and 140 characters" in text and "12 words and 90 characters" in text
+        assert "usually one to six words" not in text and "24 words and 140 characters" not in text
+        assert "real variety" in text and "style card" in text
+        assert "three sentences, 50 words and 260 characters" in text and "12 words and 90 characters" in text
         assert "facts or agree can be the whole reply" in text
         assert "a short, concrete question is welcome" in text
+        assert "the blue heart and the thumbs up were overused" in text
+        assert "never plug redothat.ai, @kaiaventa" in text
         assert not re.search(r"\b(?:278|40) characters\b", text)
-    assert curated.BROAD_CALL.max_chars == 140
+    assert curated.BROAD_CALL.max_chars == 260
+    assert "{style_card}" in curated.BROAD_CALL.template and "{char_limit} characters" in curated.BROAD_CALL.template
     assert "12 words and 90 characters" in curated_reposts.FAST_CALL.template
     assert "one short sentence, 24 words and 140 characters" in reply_generator._delivery()

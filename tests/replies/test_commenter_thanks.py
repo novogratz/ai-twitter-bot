@@ -136,3 +136,25 @@ def test_fast_pace_reads_the_real_video_history_with_an_aware_time(thanking, mon
     assert commenter_thanks.hot(now) and seen[0].tzinfo is not None
     monkeypatch.setattr(video_config, "legacy_usage", lambda at: (1, at.timestamp() - 3600))
     assert not commenter_thanks.hot(now)
+
+
+def test_a_follow_up_to_our_reply_is_hearted_never_answered(thanking, monkeypatch, settings_override):
+    """Operator, 2026-12-04: "we reply on their reply then if they reply we just heart it"."""
+    settings_override(THANKS_HEART_FOLLOW_UPS=True)
+    follow_up = "https://x.com/fan2/status/2125590588900921799"
+    pages = {COMMENT: {"url": COMMENT, "text": "OMG cool!", "parent_text": "Jensen duet era"},
+             follow_up: {"follow_up": True}}
+    sent = _cycle(monkeypatch, pages)
+    hearted = []
+    monkeypatch.setattr(commenter_thanks.twitter_client, "heart_follow_up",
+                        lambda url: hearted.append(url) or twitter_client.LikeOutcome.LIKED)
+    assert commenter_thanks.run_thanks_cycle() == 1
+    assert [row[0] for row in sent] == [COMMENT] and hearted == [follow_up]
+
+
+def test_a_follow_up_is_left_alone_when_hearts_are_off(thanking, monkeypatch, settings_override):
+    settings_override(THANKS_HEART_FOLLOW_UPS=False)
+    follow_up = "https://x.com/fan2/status/2125590588900921799"
+    sent = _cycle(monkeypatch, {follow_up: {"follow_up": True}})
+    monkeypatch.setattr(commenter_thanks.twitter_client, "heart_follow_up", lambda url: pytest.fail("no heart"))
+    assert commenter_thanks.run_thanks_cycle() == 0 and not sent

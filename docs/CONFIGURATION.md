@@ -472,7 +472,7 @@ past a bound is brought back to it and logged as a `[SETTINGS]` warning.
 | `REPLY_BROAD_DISCOVERY` | 0 or 1 | `0` | floor `0` | Feed and rotating artist/technical search discovery with source-bound Replies, at most 1500/day and five observed parent likes. Retains curated write restrictions, exact-source receipts and at least eight seconds between sends. |
 | `REPLY_FOR_YOU_FIRST` | 0 or 1 | `0` | floor `0` | Prioritize For You discovery and recent engagement within broad Reply mode; ordinary sources expire after at most 60 minutes, including at final submission. Following and searches are secondary. |
 | `REPLY_MIN_FOLLOWERS` | int | `5000` | floor `1000` | Verified author follower floor in curated mode; unknown counts refuse. |
-| `REPLY_SHORT_MAX_CHARS` | int | `140` | floor `40`, ceiling `278` | Requested Reply character ceiling. Current short modes additionally cap ordinary Replies at 140 and broad watched Replies at 90; a lower configured value wins. Overlong drafts are refused, never cut mid-thought. |
+| `REPLY_SHORT_MAX_CHARS` | int | `140` | floor `40`, ceiling `278` | Requested Reply character ceiling. Broad discovery additionally caps ordinary Replies at 260 characters, 50 words and three sentences, and watched Replies at 90 characters and 12 words; other curated modes cap ordinary Replies at 140; a lower configured value wins. Overlong drafts are refused, never cut mid-thought. |
 | `REPLY_REQUIRE_PARENT_LIKE` | 0 or 1 | `0` | floor `0` | Require an observed like on the exact admitted parent before every Reply. Only the Reply transaction authorizes ordinary parent likes; unrelated likes remain disabled in restricted modes. |
 | `REPLY_PARENT_LIKE_SHARE` | finite float | `1.0` | floor `0.0`, ceiling `1.0` | Share of Replies whose parent the bot likes first when REPLY_REQUIRE_PARENT_LIKE is on; a stable draw on the status ID, so retries make the same choice. 1 likes every parent. |
 | `CURATED_WATCH_REPLIES_PER_DAY` | int | `3` | floor `0`, ceiling `1500` | Watched-author Replies within the Account's configured topics and overall Reply cap; includes uncertain submissions. |
@@ -602,6 +602,21 @@ past a bound is brought back to it and logged as a `[SETTINGS]` warning.
 | `VIDEO_SHARE_SPACING_MINUTES` | int | `10` | floor `5`, ceiling `120` | Minutes between two video shares, and between a share and our own latest video post. |
 | `VIDEO_SHARE_REQUIRE_CAST` | 0 or 1 | `0` |  | Share only a clip whose creator text or legible captions name one of the people in the Account's video taste (Operator, 2026-11-25: a burger gag with none of them "was not the case"). |
 | `VIDEO_SHARE_MAX_AGE_HOURS` | int | `36` | floor `1`, ceiling `72` | A video post older than this is not shared. |
+| `CREATIVE_ENABLED` | 0 or 1 | `0` |  | Studio posts (Operator, 2026-12-04): Grok Imagine clips made in the signed-in Safari session and posted through Grok's own Post to X button, short takes quoting fresh AI news posts, and Grok Imagine responses quoting new originals of the watched author. Slots and searches live in the Account's creative.toml. |
+| `CREATIVE_IMAGINE_PER_DAY` | int | `6` | floor `0`, ceiling `12` | Most Grok Imagine studio posts per Toronto day, uncertain sends included (Operator, 2026-12-04: "at least 5 grok imagine posts per day"). Each slot is an opportunity, never filler. |
+| `CREATIVE_NEWS_PER_DAY` | int | `4` | floor `0`, ceiling `8` | Most AI news takes per Toronto day, uncertain sends included. |
+| `CREATIVE_WATCH_PER_DAY` | int | `8` | floor `0`, ceiling `20` | Most Grok Imagine responses to the watched author per Toronto day, uncertain sends included. |
+| `CREATIVE_MAX_POSTS_PER_DAY` | int | `18` | floor `0`, ceiling `30` | Most studio posts of every kind per Toronto day, uncertain sends included. |
+| `CREATIVE_MIN_GAP_MINUTES` | int | `40` | floor `15`, ceiling `240` | Minutes between two studio posts, uncertain sends included. |
+| `CREATIVE_WATCH_GAP_MINUTES` | int | `10` | floor `5`, ceiling `120` | Minutes a watched-author response keeps from the latest studio post, so it can answer fast. |
+| `CREATIVE_IMAGINE_SECONDS` | int | `15` | floor `6`, ceiling `15` | Grok Imagine clip length for studio posts: 6, 10 or 15 seconds (Operator, 2026-12-04: "you can do 15 seconds video"). |
+| `CREATIVE_WATCH_SECONDS` | int | `10` | floor `6`, ceiling `15` | Grok Imagine clip length for a watched-author response: 6, 10 or 15 seconds; shorter clips answer faster. |
+| `CREATIVE_WATCH_MAX_AGE_MINUTES` | int | `45` | floor `5`, ceiling `240` | A watched-author original older than this gets no Grok Imagine response. |
+| `COACH_CHAT_URL` | str | blank |  | The Operator's coach (a Grok bot in X chat) whose half-hourly reports the bot follows (2026-12-04): its picked posts are answered with its lines through the ordinary Reply checks, its post ideas go to the studio. Blank: no coach. |
+| `COACH_READ_MINUTES` | int | `15` | floor `5`, ceiling `60` | Minutes between two reads of the coach chat; a report is acted on once. |
+| `COACH_REPLIES_PER_REPORT` | int | `8` | floor `0`, ceiling `12` | Most picked posts answered from one coach report. |
+| `COACH_EXTRA_POSTS_PER_DAY` | int | `3` | floor `0`, ceiling `8` | Grok Imagine studio posts a day made from the coach's ideas between the studio's own slots; the studio's ceilings and spacing still apply. |
+| `THANKS_HEART_FOLLOW_UPS` | 0 or 1 | `1` |  | Operator, 2026-12-04: "we post something they reply on it we reply on their reply then if they reply we just heart it". A reply to one of our Replies is liked once, never answered. |
 | `THANKS_PER_CYCLE` | int | `3` | floor `1`, ceiling `10` | Maximum thank-you Replies to commenters per three-minute cycle; ordinary Reply spacing and the daily ceiling still apply. |
 | `THANKS_HOT_MINUTES` | int | `30` | floor `0`, ceiling `120` | After one of our video posts, comments are read every minute for this long and every one may be answered (X rewards early back and forth); afterwards every three minutes. |
 | `THANKS_MAX_AGE_HOURS` | int | `24` | floor `1`, ceiling `72` | A comment on one of our posts older than this is no longer answered. |

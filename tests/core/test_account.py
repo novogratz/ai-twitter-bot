@@ -100,12 +100,12 @@ def test_the_account_keeps_its_schedule_and_sources_after_the_rename():
     assert loaded.relevance.off_topic.search("AI crypto trading")
     assert loaded.engagement_niche_only
     assert (loaded.handle, loaded.language) == (OLD["BOT_HANDLE"], OLD["CONTENT_LANG_PRIMARY"])
-    assert loaded.limits == {"MAX_REPLIES_PER_DAY": 200, "REPLY_ALL_DAY": False,
+    assert loaded.limits == {"MAX_REPLIES_PER_DAY": 1400, "REPLY_ALL_DAY": False,
                              "REPLY_MANUAL_ORDINARY": False, "REPLY_MANUAL_DISCOVERY": False,
                              "REPLY_CURATED_MODE": True, "REPLY_BROAD_DISCOVERY": True,
                              "REPLY_FOR_YOU_FIRST": False, "REPLY_MIN_FOLLOWERS": 5000,
-                             "REPLY_SHORT_MAX_CHARS": 140, "REPLY_REQUIRE_PARENT_LIKE": True, "REPLY_PARENT_LIKE_SHARE": 0.8,
-                             "CURATED_WATCH_REPLIES_PER_DAY": 20, "CURATED_WATCH_REPOSTS_PER_DAY": 25,
+                             "REPLY_SHORT_MAX_CHARS": 260, "REPLY_REQUIRE_PARENT_LIKE": True, "REPLY_PARENT_LIKE_SHARE": 0.8,
+                             "CURATED_WATCH_REPLIES_PER_DAY": 20, "CURATED_WATCH_REPOSTS_PER_DAY": 60,
                              "CURATED_WATCH_REPLY_MIN_SECONDS": 8, "CURATED_WATCH_REPOST_MIN_SECONDS": 60,
                              "REPLY_REVIEW_ONLY": False, "REPLY_REVIEW_DAILY_LIMIT": 80,
                              "REPLY_INVITED_ONLY": True, "REPLY_PUBLIC_REQUESTS": True,
@@ -113,13 +113,13 @@ def test_the_account_keeps_its_schedule_and_sources_after_the_rename():
                              "FEED_SWEEP_INTERVAL_MINUTES": 8, "FEED_FOLLOWING_EVERY_CYCLES": 20,
                              "DIRECT_REPLY_MAX_AGE_MINUTES": 1440, "DIRECT_REPLY_INTERVAL_MINUTES": 2,
                              "REPLY_CANDIDATE_BUFFER_TTL_SECONDS": 1800, "REPLY_MIN_LIKES": 5,
-                             "PRIORITY_WATCH_INTERVAL_SECONDS": 5, "PRIORITY_WATCH_NOTIFICATIONS": True,
+                             "PRIORITY_WATCH_INTERVAL_SECONDS": 40, "PRIORITY_WATCH_NOTIFICATIONS": True,
                              "MEME_REPOST_ENABLED": False,
                              "MEME_REPOST_DAILY_CAP": 20, "MEME_REPOST_INTERVAL_MINUTES": 30,
                              "MEME_REPOST_MIN_LIKES": 0, "MEME_REPOST_MIN_VIEWS": 0,
-                             "HOURLY_BREAK_MINUTES": 0, "MIN_SECONDS_BETWEEN_REPLIES": 120,
-                             "REPLY_JITTER_SECONDS": 180, "REPLY_DAILY_TARGET_MIN": 200,
-                             "REPLY_DAILY_TARGET_MAX": 200, "REPLY_PREFERRED_MIN_LIKES": 3,
+                             "HOURLY_BREAK_MINUTES": 0, "MIN_SECONDS_BETWEEN_REPLIES": 25,
+                             "REPLY_JITTER_SECONDS": 35, "REPLY_DAILY_TARGET_MIN": 1000,
+                             "REPLY_DAILY_TARGET_MAX": 1400, "REPLY_PREFERRED_MIN_LIKES": 3,
                              "DIRECT_REPLY_QUERIES_PER_CYCLE": 16,
                              "DIRECT_REPLY_PRIORITY_QUERIES_PER_CYCLE": 4,
                              "DIRECT_REPLY_CREATOR_QUERIES_PER_CYCLE": 2,
@@ -132,9 +132,9 @@ def test_the_account_keeps_its_schedule_and_sources_after_the_rename():
     assert loaded.publication_si_wording is True
     assert loaded.previous_handles == ("TheAIShrink",)
     assert loaded.auto_engage_handles == ("elonmusk",)
-    # Operator, 2026-11-25: watched actions follow one selection (about three posts in ten).
+    # Operator, 2026-12-04: "any Elon musk tweet directly like and retweet as fast as possible".
     assert loaded.auto_engage_all_topics and loaded.watched_reposts_independent
-    assert loaded.watched_action_share == 0.5
+    assert loaded.watched_action_share == 1.0
     assert loaded.thank_commenters and "fan" in loaded.watched_reply_style and "Thanks" in loaded.thanks_style
     assert loaded.reply_excluded_handles == ()
 

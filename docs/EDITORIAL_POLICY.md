@@ -754,6 +754,28 @@ local settings and state before restoration; remove newer-only runtime modules
 and local settings. Validate, start through the normal launcher, and check an
 actual Reply receipt rather than treating search activity as publication proof.
 
+## December 4 operator amendment — studio, Grok Imagine, coach, 1,000+ Replies
+
+This supersedes the video and share policies below for this Account. No video from anyone else is
+posted: own uploads from other platforms (`VIDEO_ENABLED`) and X Post Video shares
+(`VIDEO_SHARE_ENABLED`) are off. Own posts are the studio's: Grok Imagine clips made in the signed-in
+Safari session and posted through Grok's own Post to X (five slots, the daily White House dance and up
+to three coach ideas, nine at most), four AI news takes quoting a fresh popular AI post, and a Grok
+Imagine response quoting each new original of the watched author (eight at most). Studio posts keep
+40 minutes apart (a watched response ten), 22 a day at most, one post per source for ever; an
+uncertain send keeps its claim and is never resent. A slot is an opportunity, never a quota.
+People are shown flattering, heroic or affectionately funny, never humiliated, sexualized, hurt or
+in a realistic fake of a real event; Elon and Trump always look great; no elections, wars, religion,
+tragedies or the other excluded topics. Every prompt asks for 1080p, 60 fps, super smooth framerate.
+
+Replies: 1,400 a day at most (target 1,000–1,400), 25 seconds plus 0–35 seconds between them, varied
+style cards up to three sentences and 260 characters, recent openings, endings and emoji avoided, and
+one rewrite before a draft is dropped. The watched author's new originals are all liked and
+reposted at once (60 reposts a day at most). The Operator's coach (a Grok bot in X chat) is followed:
+its picked posts are answered with its line through every Reply check, except that a pick lifts the
+AI-topic requirement and the like floor for that exact post. One Reply per comment thread: a reply to
+one of our Replies is liked, never answered.
+
 ## November 24 operator amendment — five daily videos, short captions
 
 One video at 07:00, 09:00, 12:00, 17:00 and 21:00 Toronto, every day; an empty

@@ -126,14 +126,21 @@ def test_configured_ceiling_is_atomic_including_unknown_sends(monkeypatch, memor
     assert action_guard.seconds_until_allowed(action_guard.REPLY) == 8
 
 
-def test_ordinary_answers_stay_within_one_sentence_twenty_four_words_and_140_characters(settings_override):
+def test_ordinary_replies_vary_up_to_three_sentences_fifty_words_and_260_characters(settings_override):
+    """Operator, 2026-12-04: long, medium and short Replies alike, still one line."""
     settings_override(REPLY_SHORT_MAX_CHARS=278)
     reply_selection.remember(url(), "How do I evaluate my SI model?", "technical", {})
-    assert reply_admission.judge_text("artist", "Check the split before evaluating your model.", manual_review=True, source_url=url())
-    for draft in ("A" * 141, " ".join(["word"] * 25), "Check the split. Then check the labels.",
-                  "Check the split. Then check the labels", "Check the split.\nThen check the labels."):
+    longer = ("Hold out data from the same domain you will deploy in. A random split leaks near duplicates, "
+              "so the score looks better than it is. Then compare it against a simple baseline.")
+    for draft in ("Check the split before evaluating your model.", "Check the split. Then check the labels.", longer):
+        verdict = reply_admission.judge_text("artist", draft, manual_review=True, source_url=url())
+        assert verdict, (draft, verdict.reason)
+    four = "Check the split. Then the labels. Then the baseline. Then ship it."
+    for draft in ("A" * 261, " ".join(["word"] * 51), four, "Check the split.\nThen check the labels."):
         assert not reply_admission.judge_text("artist", draft, manual_review=True, source_url=url())
-    assert reply_selection.short_reply_limits("artist") == (140, 24)
+    assert reply_selection.short_reply_limits("artist") == (260, 50)
+    settings_override(REPLY_SHORT_MAX_CHARS=140)
+    assert reply_selection.short_reply_limits("artist") == (140, 50)
 
 
 def test_watched_reactions_can_include_an_occasional_short_sentence_or_question(watched_account, settings_override):
@@ -190,7 +197,8 @@ def test_short_drafts_and_useful_questions_survive_generation_and_final_text_adm
     verdict = reply_admission.judge_text("artist", generated.text, manual_review=True, source_url=url())
     assert verdict, verdict.reason
     prompt = llm.prompts[-1]
-    assert "24 words or 140 characters" in prompt
+    assert "at most three sentences, 50 words and 260 characters, on one line" in prompt
+    assert "usually one to six words" not in prompt.lower()
     assert "Facts or Agree can be complete replies" in prompt
     assert "Short, concrete questions are welcome" in prompt
     assert "278 characters" not in prompt and "use extra sentences" not in prompt

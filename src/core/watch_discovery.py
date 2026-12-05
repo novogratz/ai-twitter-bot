@@ -6,6 +6,7 @@ from ..x import x_urls
 
 _lock = threading.Lock()
 _tweets = {}
+_recent = {}  # the same originals, never consumed: the studio's read-only view (2026-12-04)
 
 
 def offer(tweets):
@@ -18,9 +19,11 @@ def offer(tweets):
             if (url and x_urls.author(url) in handles
                     and not x_urls.is_reply_like_tweet(tweet)):
                 _tweets[url] = {**tweet, "url": url}
-        keep = sorted(_tweets, key=lambda u: int(x_urls.status_id(u)), reverse=True)
-        for url in keep[settings.get("PRIORITY_WATCH_QUEUE_LIMIT"):]:
-            del _tweets[url]
+                _recent[url] = {**tweet, "url": url}
+        for store in (_tweets, _recent):
+            keep = sorted(store, key=lambda u: int(x_urls.status_id(u)), reverse=True)
+            for url in keep[settings.get("PRIORITY_WATCH_QUEUE_LIMIT"):]:
+                del store[url]
 
 
 def take():
@@ -28,3 +31,10 @@ def take():
         tweets = list(_tweets.values())
         _tweets.clear()
         return tweets
+
+
+def recent():
+    """The newest watched originals seen by any reader, newest first; nothing is consumed."""
+    with _lock:
+        rows = list(_recent.values())
+    return sorted(rows, key=lambda row: int(x_urls.status_id(row["url"])), reverse=True)

@@ -22,7 +22,9 @@ previous_handles = ["TheAIShrink"]
 # 50% of them." A selected or answered post is always liked and reposted; half of the others are.
 auto_engage_handles = ["elonmusk"]
 auto_engage_all_topics = true
-watched_action_share = 0.5
+# Operator, 2026-12-04: "any Elon musk tweet directly like and retweet as fast as possible when you see it":
+# every new original is liked and reposted; the studio answers it with a Grok Imagine clip.
+watched_action_share = 1.0
 watched_reply_style = """Write the way he answers people himself: a few plain words, direct, dry or playful, \
 confident, no hedging and no corporate tone ("True", "Exactly", "Wow", "Interesting" are his register; never copy \
 one as the whole reply). You are a real fan of his work and it shows: nice, sharp, on his side, never fawning. \
@@ -200,26 +202,29 @@ REPLY_MANUAL_DISCOVERY = false
 REPLY_BROAD_DISCOVERY = true
 REPLY_CURATED_MODE = true
 REPLY_MIN_FOLLOWERS = 5000
-REPLY_SHORT_MAX_CHARS = 140
+# Operator, 2026-12-04: long, medium and short Replies; broad mode caps ordinary ones at 260.
+REPLY_SHORT_MAX_CHARS = 260
 REPLY_REQUIRE_PARENT_LIKE = true
 # Operator, 2026-11-29: "like 80% of replies".
 REPLY_PARENT_LIKE_SHARE = 0.8
 CURATED_WATCH_REPLIES_PER_DAY = 20
-CURATED_WATCH_REPOSTS_PER_DAY = 25
+CURATED_WATCH_REPOSTS_PER_DAY = 60
 CURATED_WATCH_REPLY_MIN_SECONDS = 8
 CURATED_WATCH_REPOST_MIN_SECONDS = 60
 REPLY_REVIEW_ONLY = false
 REPLY_INVITED_ONLY = true
 REPLY_PUBLIC_REQUESTS = true
 REPLY_REVIEW_DAILY_LIMIT = 80
-MAX_REPLIES_PER_DAY = 200
+# Operator, 2026-12-04: "go back to sending at least 1000 responses per day".
+MAX_REPLIES_PER_DAY = 1400
 REPLY_ALL_DAY = false
 # Both Home feeds retain the earlier bounded deep discovery.
 FEED_SWEEP_SCAN_LIMIT = 160
 FEED_SCROLL_PASSES = 20
 FEED_SWEEP_INTERVAL_MINUTES = 8
 REPLY_MIN_LIKES = 5
-PRIORITY_WATCH_INTERVAL_SECONDS = 5
+# Operator, 2026-12-04: every 40 s, not 5: the 5 s poll took about half of Safari's time.
+PRIORITY_WATCH_INTERVAL_SECONDS = 40
 PRIORITY_WATCH_NOTIFICATIONS = true
 MEME_REPOST_ENABLED = false
 MEME_REPOST_DAILY_CAP = 20
@@ -228,12 +233,13 @@ MEME_REPOST_MIN_LIKES = 0
 MEME_REPOST_MIN_VIEWS = 0
 # Operator, 2026-11-01: no daytime breaks; sleep midnight–04:30 Toronto.
 HOURLY_BREAK_MINUTES = 0
-# Operator, 2026-11-29: look human: two to five minutes between Replies, 200 a day.
-MIN_SECONDS_BETWEEN_REPLIES = 120
-REPLY_JITTER_SECONDS = 180
-REPLY_DAILY_TARGET_MIN = 200
+# Operator, 2026-12-04: 1,000+ Replies a day (supersedes the 2026-11-29 two-to-five-minute
+# pace); 25 s plus 0–35 s jitter keeps the gaps uneven.
+MIN_SECONDS_BETWEEN_REPLIES = 25
+REPLY_JITTER_SECONDS = 35
+REPLY_DAILY_TARGET_MIN = 1000
 REPLY_PREFERRED_MIN_LIKES = 3
-REPLY_DAILY_TARGET_MAX = 200
+REPLY_DAILY_TARGET_MAX = 1400
 # Restore sixteen rotating author/creator/Top/Latest searches every two minutes.
 DIRECT_REPLY_QUERIES_PER_CYCLE = 16
 DIRECT_REPLY_PRIORITY_QUERIES_PER_CYCLE = 4

@@ -12,6 +12,32 @@ terms below do not override the current Account policy.
 
 ## Language
 
+### Studio (2026-12-04)
+
+**Studio post**:
+A post of the account's own made by the studio: a Grok Imagine clip posted through Grok's own
+"Post to X" (fresh, the daily dance, or quoting a hot AI post), an AI news take quoting a fresh
+popular AI post, or a watched response. Counted in `creative_posts.json`, never in the Original
+budget.
+_Avoid_: original, video share
+
+**Watched response**:
+A Grok Imagine clip quoting a new original of the watched author, a few minutes after it appears.
+_Avoid_: watched Reply (that one is text, under the post)
+
+**Coach**:
+The Operator's Grok bot in X chat that posts a game plan every half hour. A **coach pick** is a post
+it tells us to answer, with its line; the pick lifts only the AI-topic and like-floor checks.
+_Avoid_: Relation, VIP
+
+**Follow-up heart**:
+The like given to a reply to one of our Replies: one Reply per thread, then hearts only.
+_Avoid_: thank-you
+
+**Style card**:
+The delivery chosen for one Reply draft (tiny with emoji, short, medium, funny, sharp, smart,
+question), so Replies never all sound the same.
+
 ### Publishing
 
 **Original**:

@@ -1,5 +1,24 @@
 # The SI Maximalist · @thesimaximalist
 
+**Current setup (December 4, 2026):** "I make AI videos & cover AI news daily."
+
+- **Replies** on Grok `grok-4.7`: up to 1,400 a day (target 1,000+), 25–60 seconds apart, a
+  different style card for each (tiny with emoji, short, warm, funny, sharp, smart and longer, the
+  odd question), anti-repetition checks, one Reply per post for ever, one per author a day, never a
+  post already answered by hand. Replies to our Replies get a heart, never a second Reply.
+- **Studio** (`CREATIVE_ENABLED`, `accounts/theaishrink/creative.toml`): five Grok Imagine bangers a
+  day plus the daily White House dance, made on grok.com/imagine in Safari (1080p, 60 fps, up to
+  15 s) and posted with Grok's own "Post to X" so X shows "Made with Grok Imagine"; four AI news takes
+  quoting the hottest fresh AI post; up to three extra posts from the coach's ideas.
+- **Elon**: every new original liked and reposted at once, and answered with a Grok Imagine clip
+  that quotes it.
+- **Coach** (`COACH_CHAT_URL`): the Grok coach's half-hourly report is read every 15 minutes; its
+  picked posts are answered with its lines, its ideas feed the studio.
+- No video from anyone else is posted (no re-uploads, no Post Video shares).
+
+Start with `./bin/run.sh` (or `bin/watchdog.sh` to keep it alive); stop with `bin/stop_bot.sh`.
+The status notes below are history.
+
 Current operator status (November 21): **paused at 21:35:55 Toronto; bot stopped**.
 Keep the bot stopped until a new explicit start/restart request. This supersedes
 the earlier resume status below; configuration and publication history are preserved.

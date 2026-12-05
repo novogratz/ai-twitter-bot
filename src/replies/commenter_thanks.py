@@ -16,6 +16,7 @@ from ..core.llm_client import Surface
 from ..core.logger import log
 from ..core.state_errors import StateUnreadable
 from ..guards import reply_admission
+from ..guards.reply_admission import Refusal
 from ..guards.active_hours import OutsideActiveHours, require_active
 from ..x import scraper, twitter_client, x_urls
 from . import reply_generator
@@ -69,6 +70,11 @@ def hot(now=None):
         from ..video import config as video_config
         stamp = now or active_hours.now_local()   # an aware datetime: a float raised and the fast pace never started
         last = video_config.legacy_usage(stamp)[1]
+        # 2026-12-04: a studio post (Grok Imagine clip or news take) opens the same hot window.
+        from ..guards import creative_store
+        studio = creative_store.last_at() if settings.get("CREATIVE_ENABLED") else None
+        if studio is not None:
+            last = max(last or 0, studio.timestamp())
     except Exception:
         log.exception("[THANKS] Latest video post time unreadable; keeping the three-minute pace")
         return False
@@ -93,7 +99,7 @@ def run_thanks_cycle():
     _forget()
     mentions = scraper.scrape_mentions(max_tweets=30)
     maximum_age = timedelta(hours=settings.get("THANKS_MAX_AGE_HOURS"))
-    shipped = reads = 0
+    shipped = reads = hearts = 0
     for tweet in mentions:
         if shipped >= per_cycle or reads >= 2 * per_cycle:
             break
@@ -102,7 +108,11 @@ def run_thanks_cycle():
         if not url or url in _done or age is None or not timedelta(0) <= age <= maximum_age:
             continue
         verdict = reply_admission.judge_comment(url)
-        if not verdict:
+        # Operator, 2026-12-04: a follow-up to one of our Replies is hearted, never answered; the
+        # per-author and daily Reply limits that stop a thank-you do not stop a heart.
+        may_heart = settings.get("THANKS_HEART_FOLLOW_UPS") and (
+            bool(verdict) or verdict.refusal in (Refusal.DEBATE_TURN_CAP, Refusal.DAILY_CAP, Refusal.ALREADY_REPLIED))
+        if not verdict and not may_heart:
             if verdict.refusal.definitive:
                 _done[url] = time.monotonic()
             continue
@@ -114,6 +124,16 @@ def run_thanks_cycle():
         reads += 1
         _reads[url] = (tries + 1, time.monotonic())
         page = twitter_client.read_comment(url)
+        if page.get("follow_up"):
+            _done[url] = time.monotonic()
+            if may_heart:
+                hearted = twitter_client.heart_follow_up(url)
+                hearts += bool(hearted)
+            continue
+        if not verdict:
+            if verdict.refusal.definitive:
+                _done[url] = time.monotonic()
+            continue
         if page.get("already_replied") or (page and not page.get("text", "").strip()):
             _done[url] = time.monotonic()
             continue
@@ -145,5 +165,5 @@ def run_thanks_cycle():
             except Exception:
                 log.exception("[THANKS] Engagement log failed for a shipped Reply %s", url)
     if shipped or reads:
-        log.info("[THANKS] %d comment(s) read, %d thanked.", reads, shipped)
+        log.info("[THANKS] %d comment(s) read, %d thanked, %d follow-up(s) hearted.", reads, shipped, hearts)
     return shipped

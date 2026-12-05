@@ -1,0 +1,69 @@
+# The studio of @thesimaximalist (Operator, 2026-12-04): Grok Imagine bangers made in Safari and
+# posted through Grok's own "Post to X" button, short takes on fresh AI news, and Grok Imagine
+# responses to new originals of the watched author. src/creative/config.py reads it at start.
+#
+# "I make AI videos & cover AI news daily" (the profile). The Operator: "make at least 5 grok
+# imagine posts per day like big bangers", "the goal with grok imagine is to impress people to make
+# them want to use grok imagine", "get the best meme out there the best ceo parodies".
+
+prompt_file = "creative_prompt.md"
+news_prompt_file = "creative_news_prompt.md"
+
+# Toronto clock and kind. A slot is an opportunity, never a quota: no fitting idea, no post.
+# Five Grok Imagine slots and the daily dance (the Operator asked for at least five, plus "at least 1
+# per day like this" for the White House dance), and four news takes.
+slots = [
+  { clock = "07:40", kind = "news" },
+  { clock = "08:45", kind = "imagine" },
+  { clock = "10:30", kind = "news" },
+  { clock = "11:45", kind = "dance" },
+  { clock = "13:15", kind = "imagine" },
+  { clock = "14:45", kind = "news" },
+  { clock = "16:15", kind = "imagine" },
+  { clock = "17:45", kind = "news" },
+  { clock = "19:15", kind = "imagine" },
+  { clock = "21:00", kind = "imagine" },
+]
+# A slot still open this long after its clock is dropped for the day.
+slot_grace_minutes = 100
+# A stable 0..N minute shift of each slot per day, so posts never land on round times.
+slot_jitter_minutes = 14
+
+# X Top searches for fresh AI news posts: the quoted source of a news take, and the topic a
+# Grok Imagine banger can riff on. Each read adds since:<yesterday>; age and likes are checked
+# on every result. Leads only: the model decides, the browser verifies.
+news_queries = [
+  '(from:OpenAI OR from:AnthropicAI OR from:GoogleDeepMind OR from:xai OR from:nvidia OR from:AIatMeta OR from:MistralAI OR from:GoogleAI OR from:huggingface OR from:grok) -filter:replies',
+  '(from:sama OR from:DarioAmodei OR from:demishassabis OR from:sundarpichai OR from:satyanadella OR from:karpathy OR from:gdb OR from:OfficialLoganK) -filter:replies',
+  '(AI OR GPT OR Claude OR Gemini OR Grok OR Llama OR "Grok Imagine") (launch OR launches OR released OR introducing OR announces OR "just dropped" OR "now available") lang:en -filter:replies min_faves:800',
+  '(from:TheRundownAI OR from:testingcatalog OR from:kimmonismus OR from:rowancheung OR from:btibor91 OR from:minchoi OR from:_akhaliq) -filter:replies',
+  '(OpenAI OR xAI OR Anthropic OR Nvidia OR "Google DeepMind" OR Tesla OR SpaceX) (AI OR robot OR Optimus OR model OR chips) lang:en -filter:replies min_faves:1500',
+]
+news_min_likes = 300
+news_max_age_hours = 12
+
+# What other Grok Imagine creators post that people love: inspiration for formats, never a copy.
+trend_queries = [
+  '"Grok Imagine" filter:videos lang:en -filter:replies min_faves:300',
+  '("made with grok imagine" OR GrokImagine OR "grok imagine") filter:videos -filter:replies min_faves:150',
+  '(AI parody OR "AI movie" OR "AI trailer" OR "AI music video") (Elon OR Jensen OR Altman OR Zuckerberg OR Trump) filter:videos lang:en -filter:replies min_faves:500',
+]
+
+# Topics never turned into a clip or a take, whoever posts them. The watched author's like and
+# repost are separate and keep their own rules.
+excluded = '\b(elections?|vote|voting|ballots?|campaign|republicans?|democrats?|immigration|immigrants?|migrants?|deport\w*|abortion|gun\s+control|shooting|terror\w*|war|wars|gaza|israel|ukraine|russia|iran|killed|dead|death|died|funeral|tragedy|victims?|religion|religious|porn\w*|sexual|nude\w*|racis\w*|nazis?|fascis\w*)\b'
+
+# Operator, 2026-12-04: "one of the big grok imagine successes i have are those dances clips in 1080p
+# 60fps with the SI team at the white house ... I want at least 1 per day like this". The hit
+# (status 2125946756806664523, Nov 26): a 15 s 1920x1080 clip, caption "HAPPY THANKSGIVING 🇺🇸🇺🇸❤️❤️🦃🦃
+# Made with @grok @imagine", 84 likes and 33 reposts.
+dance_brief = """THE DAILY DANCE: the SI team (Elon Musk, Jensen Huang, Sam Altman, Dario Amodei, Mark Zuckerberg,
+Sundar Pichai, Satya Nadella; the President may host and join in, always looking great) dances together
+at the White House: the East Room, the Rose Garden, the South Lawn or the Oval Office. A tight,
+joyful, perfectly synchronized choreography with real moves, a beat drop, confetti or flags, a hero
+camera that circles the group, everyone smiling and looking cool. Tie it to today when there is a
+reason (a holiday, a big launch, Friday, a record): costumes, props and the caption follow it.
+16:9, 15 seconds. The caption is short and festive, in capitals when it celebrates something,
+with two to six emoji, like "HAPPY THANKSGIVING 🇺🇸🇺🇸❤️❤️🦃🦃"; the credit line is added for you."""
+# Appended on its own line to every Grok Imagine caption, as in the Operator's hit.
+credit = "Made with @grok @imagine"
