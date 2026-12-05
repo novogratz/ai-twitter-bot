@@ -85,6 +85,10 @@ def _finish(job: dict) -> None:
         return
     store.update(job["id"], path=str(path))
     verdict = review(path, job["person"], job["source_text"])
+    if verdict.get("retry"):
+        # The review itself could not run (2026-12-05: a missing module): read again next check.
+        log.info("[FACESWAP] Review of %s could not run (%s); retried at the next check.", job["id"], verdict["why"])
+        return
     rating, notes = verdict.get("rating", 0), verdict.get("notes", "")
     caption = write_caption(job["person"], job["source_text"]) if verdict.get("post") else ""
     if verdict.get("post") and not caption:
@@ -153,7 +157,7 @@ def review(path, person: str, source_text: str) -> dict:
         try:
             verdict, _ = codex_session.call(vstore, vcfg, prompt, schema, images=_sheets(frames, folder))
         except Exception as exc:
-            return {"rating": 0, "post": False, "why": f"review unavailable ({type(exc).__name__})"}
+            return {"rating": 0, "post": False, "retry": True, "why": f"review unavailable ({type(exc).__name__})"}
     rating = int(verdict.get("rating") or 0)
     why = ("not safe to post" if verdict.get("safe") is not True
            else "the person does not come across well" if verdict.get("flattering") is not True
