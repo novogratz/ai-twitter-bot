@@ -490,8 +490,10 @@ def _check_render(row: dict, now) -> int:
                           for ident in (other.get("post"), other.get("upscale_post"), other.get("video")) if ident}
                 videos = {}
                 for video in page.get("videos", []):
+                    # The side list's thumbnails load only their metadata (readyState 1, 2026-12-05, 15:23):
+                    # size and length are known, and clip_facts reads the file itself.
                     if video.get("id") and video["id"] not in others and not video.get("error") \
-                            and video.get("ready", 0) >= 2:
+                            and video.get("ready", 0) >= 1 and video.get("duration"):
                         videos.setdefault(video["id"], video)
                 main = page.get("main") or {}
                 if page.get("busy") or not main:
