@@ -1,3 +1,16 @@
+2026-12-05, clips people get at once; fresher Replies to real accounts — The Operator, on the Sam
+Altman "chalkboard" clip: "i never understand anything lol ... we can do up to 4000 characters for the
+prompt", "your chinese guy doesnt look like Jensen Huang you need to say Jensen Huang from Nvidia" and
+"people should understand the joke or the thing just looking at the grok imagine". `creative_prompt.md`
+now asks for a one-sentence premise a 12-year-old gets (a familiar situation, one twist, no metaphors or
+abstract visuals) and a timed storyboard of 1,800–3,400 characters; every cast member is named with the
+company ("Jensen Huang, CEO of Nvidia"); `_finish_prompt` keeps up to 3,800 characters. The viewer check
+judges the premise and the storyboard as a phone watch with the sound off, and refuses a metaphor.
+Replies: "ideally reply to posts that are like 30 mins max old ... at least 3 4 likes ... account >2000
+followers". Broad discovery ranks the first half hour first, then the first hour, then older; the like
+floor is 3; `REPLY_BROAD_MIN_FOLLOWERS` (2000 locally) reads the author's profile once (kept six hours)
+before drafting; the watched author and coach picks are exempt.
+
 2026-12-04, Grok not found after the 20:13 restart — From 20:19 every Reply and every studio
 concept failed with "grok is not installed" (rc=127): that start had a PATH without `~/.grok/bin`.
 The model client now also looks in `~/.grok/bin`, `~/.local/bin`, `/opt/homebrew/bin` and

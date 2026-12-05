@@ -169,3 +169,29 @@ def test_faces_grok_imagine_cannot_render_are_never_prompted(clock, monkeypatch)
     _answer(monkeypatch, {"caption": "The arena was not ready", "prompt": "Satya Nadella strides into a neon coliseum"})
     assert studio.concept("imagine") == {}
     assert "Satya" not in config.load().dance_brief and "Elon Musk" in config.load().dance_brief
+
+
+def test_a_full_storyboard_reaches_grok_imagine_and_the_viewer_judges_it(clock, monkeypatch):
+    """2026-12-05: "i never understand anything ... we can do up to 4000 characters for the prompt"."""
+    beat = "0-2 s: Jensen Huang in his black leather jacket holds up a GPU to a cheering studio audience. "
+    storyboard = "PREMISE: Jensen runs a late-night infomercial. " + beat * 35
+    assert 3000 < len(storyboard) < 3800
+    seen = {}
+    def ask(prompt, label):
+        if label == "STUDIO_VIEWER":
+            seen["viewer"] = prompt
+            return {"clear": True, "score": 9, "why": "instantly funny"}
+        return {"idea": "Jensen runs a late-night infomercial selling GPUs", "caption": "Operators are standing by 😂",
+                "prompt": storyboard}
+    monkeypatch.setattr(studio, "_ask", ask)
+    idea = studio.concept("imagine")
+    assert idea["prompt"].startswith(storyboard.strip()) and idea["prompt"].endswith("crisp motion.")
+    assert len(idea["prompt"]) <= 4000
+    assert "Jensen runs a late-night infomercial selling GPUs" in seen["viewer"]
+    assert beat.strip()[:60] in seen["viewer"] and "metaphor" in seen["viewer"]
+
+
+def test_the_creative_brief_asks_for_a_plain_premise_and_a_storyboard():
+    prompt = config.load().prompt
+    assert "PREMISE" in prompt and "BEATS WITH TIMECODES" in prompt and "4,000 characters" in prompt
+    assert "No metaphors" in prompt and "60 to 140 words" not in prompt

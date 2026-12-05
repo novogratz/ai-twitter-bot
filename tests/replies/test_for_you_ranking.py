@@ -158,7 +158,15 @@ def test_unknown_future_and_expired_sources_are_not_selected(posts):
     assert {row.url for row in ordered[2:]} == {unknown["url"], future["url"]}
 
 
-@pytest.mark.parametrize("broad,for_you", [(False, False), (False, True), (True, False)])
+def test_broad_discovery_ranks_the_first_half_hour_first(posts, settings_override):
+    """2026-12-05: "ideally reply to posts that are like 30 mins max old"."""
+    settings_override(REPLY_BROAD_DISCOVERY=True, REPLY_FOR_YOU_FIRST=False)
+    older = posts("older", 45, likes=100_000, views=1_000_000)
+    fresh = posts("fresh", 5, likes=5, views=10)
+    assert urls(select([older, fresh])) == [fresh["url"], older["url"]]
+
+
+@pytest.mark.parametrize("broad,for_you", [(False, False), (False, True)])
 def test_both_mode_flags_are_required_and_legacy_reach_order_is_preserved(posts, settings_override, broad, for_you):
     settings_override(REPLY_BROAD_DISCOVERY=broad, REPLY_FOR_YOU_FIRST=for_you)
     older = posts("older", 45, likes=100_000, views=1_000_000)

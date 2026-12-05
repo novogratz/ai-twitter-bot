@@ -96,7 +96,9 @@ def freshness_sort_key(tweet):
     Freshness is a discovery hypothesis to measure, not a guaranteed ranking
     or conversion advantage. Missing counters never imply observed popularity.
     """
-    if settings.get("REPLY_BROAD_DISCOVERY") and settings.get("REPLY_FOR_YOU_FIRST"):
+    # 2026-12-05, the Operator: "ideally reply to posts that are like 30 mins max old ... its ok to go on
+    # older one if there is no other choices": broad discovery always ranks the first half hour first.
+    if settings.get("REPLY_BROAD_DISCOVERY"):
         return hot_source_sort_key(tweet.get("url", ""), likes=tweet.get("likes"),
                                    views=tweet.get("views"))
     age = x_urls.age(tweet.get("url", ""))
