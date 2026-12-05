@@ -71,7 +71,7 @@ _STEP = r"""(() => {
 
 
 _PROBLEM = r"""(() => { """ + _FORM + r""" return JSON.stringify(text.split('\n').map(l => l.trim())
-  .filter(l => /too large|too long|too big|couldn.t|could not|cannot|unavailable|private|not supported|failed to|no video/i.test(l))
+  .filter(l => /too large|too long|too big|couldn.t|could not|cannot|unavailable|private|not supported|failed to|no video|link to a list|single video|invalid|unsupported|not a video|too short/i.test(l))
   .slice(0, 5)); })()"""
 
 

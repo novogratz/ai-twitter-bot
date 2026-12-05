@@ -327,3 +327,11 @@ def test_a_receipt_matches_when_x_links_the_redothat_domain():
     shown = grok_imagine.words("Donald Trump singing Made with @grok and https://redothat.ai 1")
     wanted = grok_imagine.words("Donald Trump singing Made with @grok and redothat.ai")
     assert twitter_client._unlinked(shown)[:len(wanted)] == wanted
+
+
+def test_a_link_to_a_list_is_a_fetch_error():
+    """2026-12-05: "Link to a list: paste the link of a single video" was waited out for 3 minutes."""
+    import re
+    from src.x import redothat
+    pattern = re.search(r"/(too large[^/]*)/i", redothat._PROBLEM).group(1)
+    assert re.search(pattern, "Link to a list: paste the link of a single video", re.I)
