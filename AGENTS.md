@@ -25,6 +25,8 @@ another render; with none after a look where nothing new came in, it asks the Ag
 conversion again (twice at most). The 60 fps video is posted from its own page through
 `post_creative(grok_post=...)`, and X's composer must hold that very file. A clip not at 60 fps within
 `CREATIVE_RENDER_TIMEOUT_MINUTES` is never posted. Escape on a Grok clip page closes the clip: never press it.
+The first start-up clip after the restart was lost at "Agent mode not reached": the Agent button was clicked
+before the page answered clicks. The click is now tried up to three times, five seconds each.
 
 2026-12-05, face swaps on redothat.ai — The Operator: "we can now do faceswap i have developed a
 tool with a friend ... find a very viral clip on tiktok instagram etc... then you ... faceswap with

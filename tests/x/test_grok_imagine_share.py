@@ -61,3 +61,33 @@ def test_a_measured_agent_video_is_never_swapped_for_the_pages_other_cut(monkeyp
     with pytest.raises(grok_imagine.ImagineError, match="never held"):
         grok_imagine.share_to_x("2cbdaa15-7d72-47a3-9b23-65a630f12bd8", "thesimaximalist",
                                 files=("97237565-ec6d-47c8-a034-56e16c4043d7",), timeout=0)
+
+
+def test_agent_mode_is_clicked_again_when_the_first_click_is_lost(monkeypatch):
+    """2026-12-05, 14:26: the first click on Agent came before the page answered clicks, and no clip started."""
+    monkeypatch.setattr(grok_imagine, "require_active", lambda: None)
+    now = [0.0]
+    monkeypatch.setattr(grok_imagine.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(grok_imagine.time, "sleep", lambda s: now.__setitem__(0, now[0] + s))
+    monkeypatch.setattr(grok_imagine.safari, "open_url", lambda url: True)
+    monkeypatch.setattr(grok_imagine, "page_href", lambda: "")
+    page = {"host": "grok.com", "editor": True, "signed_in": True, "agent": False, "submit": True, "post": ""}
+    clicks = []
+
+    def click(label):
+        clicks.append(label)
+        if label == "Agent" and clicks.count("Agent") == 2:
+            page["agent"] = True
+        if label == "Submit":
+            page["post"] = "2cbdaa15-7d72-47a3-9b23-65a630f12bd8"
+        return True
+    monkeypatch.setattr(grok_imagine, "_click", click)
+    monkeypatch.setattr(grok_imagine, "state", lambda: dict(page))
+    monkeypatch.setattr(grok_imagine, "_type_prompt", lambda prompt: None)
+    started = grok_imagine.agent_submit("A clip")
+    assert started["post_id"] == "2cbdaa15-7d72-47a3-9b23-65a630f12bd8" and clicks.count("Agent") == 2
+
+    page.update(agent=False, post="")
+    monkeypatch.setattr(grok_imagine, "_click", lambda label: True)              # never switches: no clip starts
+    with pytest.raises(grok_imagine.ImagineError, match="Agent mode could not be switched on"):
+        grok_imagine.agent_submit("A clip")

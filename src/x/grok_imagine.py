@@ -324,9 +324,17 @@ def agent_submit(prompt: str, audio=None) -> dict:
         raise ImagineError("Grok Imagine did not load in Safari")
     time.sleep(2)
     _click("Dismiss cookie notice")
-    if not state().get("agent"):
+    # A click before the page answers clicks is lost (2026-12-05, 14:26: the first start-up clip): try again.
+    for _ in range(3):
+        if state().get("agent"):
+            break
         _click("Agent")
-        _wait(lambda: state().get("agent"), 8, "Agent mode")
+        try:
+            _wait(lambda: state().get("agent"), 5, "Agent mode")
+        except ImagineError:
+            continue
+    if not state().get("agent"):
+        raise ImagineError("Agent mode could not be switched on")
     if audio:
         _attach_audio(audio)
     _type_prompt(prompt)
