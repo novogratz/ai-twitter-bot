@@ -131,58 +131,56 @@ _AFTER_START = r"""(() => { """ + _FORM + r"""
     said: [...new Set([...alerts, ...lines])].map(l => l.replace(/\s+/g, ' ').slice(0, 120)).slice(0, 4)}); })()"""
 
 
-# After Start, redothat may first open a sheet asking to confirm the start, at /remake?feuille=confirmer-debut
-# (2026-12-06, 13:51, read live: "Heads-up about the start of the video: At the start of the video, the face is
-# smaller than later on (person further away ...", with the credits it costs); the remake starts only once it is
-# confirmed. Thirteen starts since the evening before were lost on it. The Operator, 2026-12-06: "always do
-# replace them anyway": the sheet is confirmed, an "anyway" button first.
+# After Start, redothat may ask to confirm the start (read live, 2026-12-06, 15:50): step 3 shows "Heads-up about
+# the start of the video" ("Mouth movement could not be checked at the start of the video: it may stay frozen", or
+# "the face is smaller than later on"), and Start then opens a dialog "Start anyway?" at
+# /remake?feuille=confirmer-debut#lancer whose buttons are ×, "Start anyway" and "Change video"; the remake starts
+# only on "Start anyway". Fourteen starts since the evening before were lost on it: the bot first clicked nothing,
+# then the page's own Start again (it found the warning in the step-3 panel, not the dialog). The Operator,
+# 2026-12-06: "always do replace them anyway". Only an "anyway" button is ever clicked here.
 _CONFIRM_SHEET = r"""(() => {
   const vis = e => !!e && e.getClientRects().length > 0;
-  const open = /feuille=confirmer/.test(location.search) || /Heads-up about the start/i.test(document.body.innerText);
+  const text = document.body.innerText;
+  const open = /feuille=confirmer/.test(location.search) || /Start anyway\?|Heads-up about the start/i.test(text);
   if (!open) return JSON.stringify({open: false});
   const CLICK = 'button, a[href], [role="button"], input[type="submit"], input[type="button"]';
   const name = b => (b.innerText || b.value || b.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 60);
   const no = /cancel|back|change|close|edit|not now|no thanks|annuler|retour|recipe|buy|purchase|top up|upgrade|pricing|delete|remove|sign out|log out/i;
-  const yes = b => (/anyway/i.test(name(b)) || /\b(start|confirm|continue|launch|go ahead|yes|ok|remake)\b/i.test(name(b)))
-    && !no.test(name(b));
-  const marks = [...document.querySelectorAll('h1, h2, h3, h4, p, div, span, strong')].filter(vis)
-    .filter(e => /Heads-up about the start/i.test(e.innerText || ''));
-  // 2026-12-06, 14:52: the nearest block holding any button held only the recipe button; the sheet is the
-  // nearest block holding a start or confirm button.
-  let box = marks.length ? marks[marks.length - 1] : null;
-  while (box && ![...box.querySelectorAll(CLICK)].filter(vis).some(yes)) box = box.parentElement;
-  const all = [...(box || document).querySelectorAll(CLICK)].filter(vis);
-  const pick = all.find(b => /anyway/i.test(name(b)) && yes(b)) || all.find(yes);
-  const said = ((box || document.body).innerText || '').replace(/\s+/g, ' ').trim().slice(0, 200);
-  const page = [...document.querySelectorAll(CLICK)].filter(vis).map(b => b.tagName.toLowerCase() + ':' + name(b))
+  const all = [...document.querySelectorAll(CLICK)].filter(vis);
+  const anyway = all.filter(b => /anyway/i.test(name(b)) && !no.test(name(b)));
+  const pick = anyway.length ? anyway[anyway.length - 1] : null;
+  const dialog = [...document.querySelectorAll('dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"]')].filter(vis).pop();
+  const said = ((dialog && dialog.innerText) || (text.match(/Heads-up about the start[^\n]*\n[^\n]*/) || [''])[0])
+    .replace(/\s+/g, ' ').trim().slice(0, 200);
+  const page = all.map(b => b.tagName.toLowerCase() + ':' + name(b))
     .filter(x => !/:(⋯|Load more|\d+(\.\d+)? s )/.test(x)).slice(0, 30);
   if (pick) pick.click();
-  return JSON.stringify({open: true, clicked: pick ? name(pick) : '', buttons: all.map(name).slice(0, 12), said, page});
+  return JSON.stringify({open: true, clicked: pick ? name(pick) : '', buttons: anyway.map(name), said, page});
 })()"""
 
 
 def _generation_page(seconds: float = 60) -> str:
-    """The generation page's path after Start, through redothat's start sheet when it opens one."""
+    """The generation page's path after Start, through redothat's "Start anyway?" dialog when it opens one."""
     deadline = time.monotonic() + seconds
-    confirmed = False
+    confirmed, sheet = False, None
     while time.monotonic() < deadline:
         require_active()
         path = _step().get("path", "")
         if path.startswith("/generation?id="):
             return path
         if not confirmed:
-            sheet = _js(_CONFIRM_SHEET)
-            if isinstance(sheet, dict) and sheet.get("open"):
-                buttons = ", ".join(sheet.get("buttons") or []) or "none"
-                if not sheet.get("clicked"):
-                    shown = ", ".join(sheet.get("page") or []) or "nothing"
-                    raise RedothatError(f"start sheet not confirmed: no confirm button among {buttons}; "
-                                        f"the page shows {shown[:700]}")
-                log.info("[FACESWAP] redothat asked to confirm the start (%s): clicked %r among %s.",
-                         str(sheet.get("said") or "")[:160], sheet["clicked"], buttons)
-                confirmed = True
-                deadline = time.monotonic() + seconds
+            seen = _js(_CONFIRM_SHEET)
+            if isinstance(seen, dict) and seen.get("open"):
+                sheet = seen
+                if seen.get("clicked"):
+                    log.info("[FACESWAP] redothat asked to confirm the start (%s): clicked %r.",
+                             str(seen.get("said") or "")[:160], seen["clicked"])
+                    confirmed = True                      # never clicked twice
+                    deadline = time.monotonic() + seconds
         time.sleep(1.5)
+    if sheet and not confirmed:
+        shown = ", ".join(sheet.get("page") or []) or "nothing"
+        raise RedothatError(f'start sheet not confirmed: no "anyway" button; the page shows {shown[:700]}')
     said = _after_start()
     raise RedothatError("generation page did not appear" + (f"; {said}" if said else ""))
 
