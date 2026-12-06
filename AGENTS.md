@@ -1,3 +1,13 @@
+2026-12-06, 07:00, two 8/10 face swaps never posted: the frame was the "duplicate" — From 23:11 an 8/10 Trump
+remake ("they got 43 facial muscles and not one sat out (Donald Trump version)") was refused 142 times as a
+near-duplicate of the previous day's Trump swap: the two shared only "(Donald Trump version)" and the credit
+line, 3 of 5 content words. The face-swap turn always tried the first ready remake, so an 8/10 Jensen remake
+(ready 05:58) waited behind it and render checks ran only inside the gap. `content_guard.is_duplicate(frame=)`
+now reads a caption without its series frame (the exact-text check still reads all of it); one admission,
+`twitter_client.faceswap_refusal`, serves the chokepoint and the turn; a remake refused at the post is set
+aside with its reason and told to the lab (a near-duplicate caption is rewritten once first), and the next
+ready one goes.
+
 2026-12-06, 02:05, the login refresh worked; refused ideas name their word — At 02:00:29 Grok's login lapsed
 again; the bot ran `grok models` at the first failed call, the CLI logged "auth.refresh.success", and a Reply
 shipped at 02:02:41 (two minutes lost, against 42 at 19:17). At 02:02 a castle archery idea was refused as an

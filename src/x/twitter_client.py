@@ -1837,6 +1837,47 @@ def _studio_receipt(caption: str, since, *, quote: str = "", video: bool = False
     return ""
 
 
+_SWAP_TAG = re.compile(r"\(([^()]{2,40}?) version\)", re.I)
+_CREDIT_LINE = re.compile(r"^[ \t]*made with @grok\b.*$", re.I | re.M)
+
+
+def _swap_frame(caption: str) -> tuple:
+    """What every face-swap caption repeats: the "(Donald Trump version)" tag, the name in it and its
+    parts, and the credit line. The near-duplicate check reads a caption without them."""
+    found = list(_SWAP_TAG.finditer(caption or ""))
+    names = [m.group(1).strip() for m in found]
+    parts = [part for name in names for part in name.split() if len(part) >= 3]
+    return tuple([m.group(0) for m in found] + names + parts + _CREDIT_LINE.findall(caption or ""))
+
+
+def faceswap_refusal(path, caption: str, source: str) -> str:
+    """Why post_faceswap would refuse this remake now; "" when it would try it. The chokepoint asks it
+    again at the post. The caller asks it first to set a refused remake aside, so it never holds the
+    others (2026-12-06: one refused remake held the queue from 23:11 to 06:50)."""
+    from pathlib import Path
+    from ..core import reply_wording
+    from ..guards import active_hours, content_guard, creative_store, respect_list
+    caption = reply_wording.apply(_scrub_metadata_leaks(" ".join(str(caption).split())), kind="original")
+    source = (x_urls.canonical_status_url(source) or str(source).strip()) if source else ""
+    why = creative_store.refusal("faceswap", source)
+    if not why and not source:
+        why = "a face swap names the clip it remakes"
+    if not why and not caption:
+        why = "empty caption"
+    if not why and not Path(path).is_file():
+        why = "clip file missing"
+    if not why:
+        ok, reason = content_guard.validate(caption, kind="original", short_title=True)
+        why = "" if ok else reason
+    if not why and respect_list.scrub_text_or_skip(caption)[1]:
+        why = "respect list"
+    if not why and content_guard.is_duplicate(caption, frame=_swap_frame(caption)):
+        why = "near-duplicate of a recent post"
+    if not why and not active_hours.is_active():
+        why = "outside Waking hours"
+    return why
+
+
 def post_faceswap(path, caption: str, source: str) -> WriteOutcome:
     """A face-swap remake of a viral clip (Operator, 2026-12-05), uploaded from disk with our caption.
 
@@ -1855,22 +1896,7 @@ def post_faceswap(path, caption: str, source: str) -> WriteOutcome:
     state = {"ident": "", "sent": False, "url": "", "composer": None}
 
     def admit():
-        why = creative_store.refusal("faceswap", source)
-        if not why and not source:
-            why = "a face swap names the clip it remakes"
-        if not why and not caption:
-            why = "empty caption"
-        if not why and not Path(path).is_file():
-            why = "clip file missing"
-        if not why:
-            ok, reason = content_guard.validate(caption, kind="original", short_title=True)
-            why = "" if ok else reason
-        if not why and respect_list.scrub_text_or_skip(caption)[1]:
-            why = "respect list"
-        if not why and content_guard.is_duplicate(caption):
-            why = "near-duplicate of a recent post"
-        if not why and not active_hours.is_active():
-            why = "outside Waking hours"
+        why = faceswap_refusal(path, caption, source)
         if why:
             log.info("[FACESWAP] Post not admitted (%s): %r", why, caption[:120])
             return WriteOutcome.REFUSED

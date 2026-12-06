@@ -571,3 +571,73 @@ def test_pierre_cannot_delete_and_our_link_alone_is_a_chat_answer(clock, setting
         {"id": 10, "from": "Benoit F.", "text": "how is this doing https://x.com/thesimaximalist/status/2129385093966033351"}])
     faceswap.run_lab_chat_cycle()
     assert said == ["That one is ours: 1,200 views so far.", "That one is ours: 1,200 views so far."]
+
+
+MORNING_TRUMP = "Donald Trump nailed this scene, the anticipation 😭 (Donald Trump version)\n\nMade with @grok and redothat.ai"
+NIGHT_TRUMP = "they got 43 facial muscles and not one sat out (Donald Trump version)\n\nMade with @grok and redothat.ai"
+
+
+def test_a_second_swap_of_one_person_is_not_a_near_duplicate_of_the_first(clock, monkeypatch, tmp_path):
+    """2026-12-06: the 8/10 Trump remake shared only "(Donald Trump version)" and the credit line with
+    the previous day's Trump swap, and was refused as a near-duplicate 142 times overnight."""
+    from src.guards import content_guard
+    from src.x import twitter_client
+    monkeypatch.setattr(content_guard, "_recent_profiles",
+                        lambda limit=40: [content_guard._dup_profile(MORNING_TRUMP, age_hours=18.7)])
+    clip = tmp_path / "x.mp4"
+    clip.write_bytes(b"0")
+    assert content_guard.is_duplicate(NIGHT_TRUMP)            # the frame alone made it a "duplicate"
+    assert twitter_client.faceswap_refusal(clip, NIGHT_TRUMP, OTHER) == ""
+    assert twitter_client.faceswap_refusal(clip, MORNING_TRUMP, OTHER) == "near-duplicate of a recent post"
+
+
+def _ready(ident, source, person, caption, tmp_path, rating=8):
+    clip = tmp_path / f"{ident}.mp4"
+    clip.write_bytes(b"0")
+    faceswap_store.add(ident, source, person, person.split()[-1], "original caption")
+    faceswap_store.update(ident, state="ready", caption=caption, rating=rating, path=str(clip))
+
+
+def test_a_remake_refused_at_the_post_is_set_aside_and_the_next_one_posts(clock, monkeypatch, tmp_path):
+    """2026-12-06: one refused remake held the queue from 23:11 to 06:50, an 8/10 Jensen remake behind it."""
+    from src.x import twitter_client
+    _ready("d9b7df12-e60b-4ecd-b48d-13c4647e6dcd", CLIP, "Donald Trump", "Iconic 🎬 (Donald Trump version)", tmp_path)
+    _ready("41146ed7-4f7d-4de1-8d1f-8e9824ae1cf5", OTHER, "Jensen Huang", "We got this moment in 4K (Jensen Huang version)", tmp_path)
+    monkeypatch.setattr(faceswap, "finish_video", lambda path: path)
+    monkeypatch.setattr(twitter_client, "faceswap_refusal",
+                        lambda path, caption, source: "respect list" if "Trump" in caption else "")
+    sent, said = [], []
+    monkeypatch.setattr(twitter_client, "post_faceswap",
+                        lambda path, caption, source: sent.append(caption) or twitter_client.WriteOutcome.SHIPPED)
+    monkeypatch.setattr(faceswap.lab_chat, "say", lambda text: said.append(text) or True)
+    monkeypatch.setattr(faceswap, "_start", lambda cfg: pytest.fail("started a remake instead of posting"))
+    faceswap.run_faceswap_cycle()
+    rows = {row["id"][:8]: row for row in faceswap_store.jobs()}
+    assert rows["d9b7df12"]["state"] == "rejected" and "respect list" in rows["d9b7df12"]["reason"]
+    assert rows["41146ed7"]["state"] == "posted" and len(sent) == 1 and "Jensen Huang" in sent[0]
+    assert any("not posted: respect list" in text for text in said)
+
+
+def test_a_near_duplicate_caption_is_rewritten_once_before_the_remake_is_set_aside(clock, monkeypatch, tmp_path):
+    from src.x import twitter_client
+    _ready("d9b7df12-e60b-4ecd-b48d-13c4647e6dcd", CLIP, "Donald Trump", "Same old line (Donald Trump version)", tmp_path)
+    monkeypatch.setattr(faceswap, "finish_video", lambda path: path)
+    monkeypatch.setattr(twitter_client, "faceswap_refusal", lambda path, caption, source:
+                        "near-duplicate of a recent post" if "Same old" in caption else "")
+    monkeypatch.setattr(faceswap, "write_caption", lambda person, text: "Fresh words here (Donald Trump version)")
+    sent = []
+    monkeypatch.setattr(twitter_client, "post_faceswap",
+                        lambda path, caption, source: sent.append(caption) or twitter_client.WriteOutcome.SHIPPED)
+    faceswap.run_faceswap_cycle()
+    row = faceswap_store.jobs()[0]
+    assert row["state"] == "posted" and row["caption"].startswith("Fresh words") and sent[0].startswith("Fresh words")
+
+
+def test_a_shared_wait_keeps_every_ready_remake(clock, monkeypatch, tmp_path):
+    from src.x import twitter_client
+    _ready("d9b7df12-e60b-4ecd-b48d-13c4647e6dcd", CLIP, "Donald Trump", "Iconic 🎬 (Donald Trump version)", tmp_path)
+    creative_store.settle(creative_store.claim("imagine", "", "Jensen chose violence 😂", "p"), shipped=True)
+    monkeypatch.setattr(twitter_client, "post_faceswap", lambda *a: pytest.fail("posted inside the gap"))
+    monkeypatch.setattr(faceswap, "_start", lambda cfg: None)
+    faceswap.run_faceswap_cycle()
+    assert faceswap_store.jobs()[0]["state"] == "ready"
