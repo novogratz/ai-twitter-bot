@@ -37,6 +37,10 @@ stupid post trump and elon cooking ... not funny and are trash"): no cooking sho
 pancake or burger flips, game shows, quiz shows, talk shows, talent shows, TV studios, infomercials,
 supermarkets, offices, classrooms, gyms, job interviews, weddings, barbecues, or any small everyday
 room. A clip is a place and a scale you would see in a blockbuster trailer, never a sitcom set.
+Also never a movie set, film shoot, stunt show, backlot or behind-the-scenes gag (the Operator deleted
+"The stunt car had a better idea 😂", a self-driving stunt car refusing to crash on a film set, 2026-12-05:
+"This is shit please delete and drop posting shit like this"), and never a "polite robot or car that
+refuses" joke: the twist is something spectacular the camera reveals, not a machine saying no.
 
 FUNNY, FOR REAL: the joke is a surprise the viewer did not see coming, shown, not told: the reveal of
 the absurd twist, then the cast reacting cool and deadpan as if it were normal, or a crowd losing it.

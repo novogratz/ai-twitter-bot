@@ -1,3 +1,14 @@
+2026-12-05, 20:30, Benoit deletes from the group; no more coach-idea clips — At 20:20 Benoit sent the group
+our 20:19 clip ("The stunt car had a better idea 😂", a coach idea: a self-driving stunt car refusing to crash
+on a film set) with "This is shit please delete and drop posting shit like this", then "Please stop doing
+shitty things like tuis" and "I did delete it". The bot had queued his link as a face swap and answered "your
+clip is next in line". A link to one of our posts, or any link in a message asking to delete, is never a
+face-swap source (`lab_chat.own_posts`, `lab_chat.DELETE`); Benoit's "delete <our post>" goes through
+`twitter_client.delete_own_post` (only a post the bot made after the view rule started) and the group hears
+the outcome; each answer the lab bot sends is logged (`[LAB] Answer to`). Locally
+`COACH_EXTRA_POSTS_PER_DAY=0`: no extra clips from the coach's ideas. creative_prompt.md bans movie sets,
+film shoots, stunt shows, backlots and "a machine that politely refuses" gags.
+
 2026-12-05, 20:10, Grok's login refreshed by the bot — From 19:17 to 19:59 (and 12:45 to 13:16) every Grok
 call failed with "Couldn't set model 'grok-4.7': Invalid params: unknown model id": the CLI's login had lapsed
 and a headless call never refreshes it, so no Reply, clip idea, comment answer or group answer went out. A

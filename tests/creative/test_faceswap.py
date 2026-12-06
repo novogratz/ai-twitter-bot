@@ -513,3 +513,61 @@ def test_the_report_opens_on_the_48_hour_top_three_with_sources(clock, monkeypat
     top = text.split("🏆 Top 3, last 48 h:")[1]
     assert top.index(viral) < top.index(other) and "someone" not in top and "👁 190,000" in top
     assert text.index("🏆 Top 3, last 48 h:") < text.index("No post of ours read today yet.")
+
+
+def test_our_own_posts_and_delete_requests_never_become_face_swaps(settings_override, monkeypatch):
+    """2026-12-05, 20:20: Benoit sent our post with "This is shit please delete": it was queued as a face swap
+    and the bot answered "your clip is next in line"."""
+    from src.creative import lab_chat
+    settings_override(TELEGRAM_FACESWAP_TOKEN="1:abc")
+    lab_chat.STATE.write({"chat": -100, "offset": 0, "inbox": [], "requests": [], "ideas": []})
+    texts = ["@RedothatAiBot https://x.com/thesimaximalist/status/2129385093966033351?a=o4 This is shit please delete",
+             "look at ours https://x.com/TheSIMaximalist/status/2129385093966033351",
+             "delete this one https://www.tiktok.com/@a/video/9",
+             "do this one with trump https://www.tiktok.com/@a/video/123"]
+    updates = [{"update_id": i, "message": {"message_id": i, "chat": {"id": -100, "type": "group"},
+                "from": {"first_name": "Benoit"}, "text": text}} for i, text in enumerate(texts, 1)]
+    monkeypatch.setattr(lab_chat, "_call", lambda method, fields=None, **k: updates if method == "getUpdates" else {})
+    fresh = lab_chat.poll()
+    assert [row.get("queued") for row in fresh] == [None, None, None, 1]
+    assert [r["url"] for r in lab_chat.STATE.read()["requests"]] == ["https://www.tiktok.com/@a/video/123"]
+    assert lab_chat.own_posts(texts[0]) == ["https://x.com/thesimaximalist/status/2129385093966033351"]
+
+
+def test_benoit_deletes_one_of_our_posts_from_the_group(clock, settings_override, monkeypatch):
+    from src.guards import post_cleanup_store
+    from src.x import twitter_client
+    from src.x.confirmed_write import WriteOutcome
+    said, deleted = [], []
+    _lab(monkeypatch, said, lambda prompt: pytest.fail("a delete is not a chat answer"))
+    url = "https://x.com/thesimaximalist/status/2129385093966033351"
+    monkeypatch.setattr(twitter_client, "delete_own_post", lambda u: deleted.append(u) or WriteOutcome.SHIPPED)
+    monkeypatch.setattr(faceswap.lab_chat, "poll", lambda: [
+        {"id": 7, "from": "Benoit F.", "text": f"@RedothatAiBot {url}?a=x&s=46 This is shit please delete"}])
+    faceswap.run_lab_chat_cycle()
+    assert deleted == [url] and said == [f"🗑 Deleted: {url}"]
+    assert post_cleanup_store._data()["posts"][url]["decision"] == "deleted"
+
+
+def test_a_delete_that_does_not_go_through_says_so(clock, settings_override, monkeypatch):
+    from src.x import twitter_client
+    from src.x.confirmed_write import WriteOutcome
+    said = []
+    _lab(monkeypatch, said, lambda prompt: pytest.fail("a delete is not a chat answer"))
+    monkeypatch.setattr(twitter_client, "delete_own_post", lambda u: WriteOutcome.FAILED)
+    monkeypatch.setattr(faceswap.lab_chat, "poll", lambda: [
+        {"id": 8, "from": "Benoit F.", "text": "delete https://x.com/thesimaximalist/status/2129385093966033351"}])
+    faceswap.run_lab_chat_cycle()
+    assert said[0].startswith("⚠️ Not deleted (failed)") and "next in line" not in said[0]
+
+
+def test_pierre_cannot_delete_and_our_link_alone_is_a_chat_answer(clock, settings_override, monkeypatch):
+    from src.x import twitter_client
+    said = []
+    _lab(monkeypatch, said, lambda prompt: {"reply": "That one is ours: 1,200 views so far.", "action": "none"})
+    monkeypatch.setattr(twitter_client, "delete_own_post", lambda u: pytest.fail("deleted on Pierre's word"))
+    monkeypatch.setattr(faceswap.lab_chat, "poll", lambda: [
+        {"id": 9, "from": "Pierre", "text": "@RedothatAiBot delete https://x.com/thesimaximalist/status/2129385093966033351"},
+        {"id": 10, "from": "Benoit F.", "text": "how is this doing https://x.com/thesimaximalist/status/2129385093966033351"}])
+    faceswap.run_lab_chat_cycle()
+    assert said == ["That one is ours: 1,200 views so far.", "That one is ours: 1,200 views so far."]

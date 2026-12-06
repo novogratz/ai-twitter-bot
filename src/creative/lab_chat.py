@@ -20,7 +20,7 @@ import urllib.request
 import uuid
 from pathlib import Path
 
-from ..core import settings
+from ..core import account, settings
 from ..core.logger import log
 from ..core.state_store import DISPOSABLE, StateFile
 
@@ -120,12 +120,33 @@ def poll() -> list:
             row = {"id": message.get("message_id"), "from": sender.get("first_name") or sender.get("username") or "?",
                    "from_id": sender.get("id"), "text": text[:2000], "at": message.get("date")}
             data["inbox"] = (data.get("inbox", []) + [row])[-300:]
-            for link in LINK.findall(text):
-                data["requests"].append({"url": link.rstrip(").,"), "person": _person(text), "from": row["from"],
-                                         "message": row["id"], "state": "queued"})
+            # 2026-12-05, 20:20: Benoit sent our own post with "This is shit please delete": it was queued as a
+            # face swap and the bot answered "your clip is next in line". A link to one of our posts, or any link
+            # in a message asking to delete, is never a face-swap source.
+            if not DELETE.search(text):
+                for link in LINK.findall(text):
+                    if not _ours(link.rstrip(").,")):
+                        data["requests"].append({"url": link.rstrip(").,"), "person": _person(text), "from": row["from"],
+                                                 "message": row["id"], "state": "queued"})
+                        row["queued"] = row.get("queued", 0) + 1
             fresh.append(row)
         STATE.write(data)
     return fresh
+
+
+DELETE = re.compile(r"\b(delete|remove|take (?:it |this )?down|supprime|efface)\b", re.I)
+
+
+def _ours(link: str) -> str:
+    """The canonical URL when the link is a status of ours, else ""."""
+    from ..x import x_urls
+    url = x_urls.canonical_status_url(link) or ""
+    return url if url and x_urls.author(url) in account.own_handles() else ""
+
+
+def own_posts(text: str) -> list:
+    """Our own posts linked in a message, in order, each once."""
+    return list(dict.fromkeys(url for url in (_ours(link.rstrip(").,")) for link in LINK.findall(text)) if url))
 
 
 def next_request() -> dict:
