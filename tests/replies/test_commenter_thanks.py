@@ -274,3 +274,28 @@ def test_the_replies_reader_leaves_out_replies_with_our_answer_under_them(monkey
     monkeypatch.setattr(growth_pages.time, "sleep", lambda s: None)
     monkeypatch.setattr(growth_pages, "_json", lambda script, default: [{"url": u} for u in next(views, [])])
     assert growth_pages.comments(post, views=3) == [b, c, d]   # a has our answer under it
+
+
+def test_a_comment_we_answered_before_is_not_read_again(thanking, monkeypatch):
+    """2026-12-05, 20:38-20:46: after a restart a pass re-opened the comments it had answered (14 read, 1 answered):
+    X does not always draw our answer under a comment on the post's page."""
+    from src.guards import replied_store
+    answered = "https://x.com/third/status/2125590588900921734"
+    assert replied_store.claim(answered)
+    pages = {answered: {"url": answered, "text": "so good", "parent_text": "post"},
+             COMMENT: {"url": COMMENT, "text": "OMG cool!", "parent_text": "Jensen duet era"}}
+    opened = []
+    sent = _cycle(monkeypatch, pages)
+    monkeypatch.setattr(commenter_thanks.twitter_client, "read_comment", lambda url: opened.append(url) or pages[url])
+    assert commenter_thanks.run_thanks_cycle() == 1
+    assert opened == [COMMENT] and [url for url, *_ in sent] == [COMMENT] and answered in commenter_thanks._done
+
+
+def test_each_pass_says_why_comments_were_not_answered(thanking, monkeypatch, caplog):
+    other = "https://x.com/someone/status/2125590588900921733"
+    pages = {COMMENT: {"url": COMMENT, "text": "OMG cool!", "parent_text": "post"}, other: {}}
+    _cycle(monkeypatch, pages, outcome=WriteOutcome.REFUSED)
+    with caplog.at_level("INFO"):
+        commenter_thanks.run_thanks_cycle()
+    line = [r.getMessage() for r in caplog.records if "comment(s) read" in r.getMessage()][0]
+    assert "2 comment(s) read, 0 thanked" in line and "not under our post or not loaded 1" in line and "send refused 1" in line

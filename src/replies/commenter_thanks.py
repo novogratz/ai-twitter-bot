@@ -9,6 +9,7 @@ The mentions tab lists every reply to us. A comment is answered once, for ever
 that we have not answered in that thread, so nobody gets a second turn.
 """
 import time
+from collections import Counter
 from datetime import timedelta
 
 from ..core import account, engagement_log, settings, work_priority
@@ -158,7 +159,7 @@ def run_thanks_cycle():
     _forget()
     maximum_age = timedelta(hours=settings.get("THANKS_MAX_AGE_HOURS"))
     shipped = reads = hearts = closed = 0
-    seen = set()
+    seen, skipped = set(), Counter()
     for raw in _candidates(active_hours.now_local()):
         if shipped >= per_cycle or reads >= 2 * per_cycle:
             break
@@ -168,11 +169,19 @@ def run_thanks_cycle():
             continue
         seen.add(url)
         verdict = reply_admission.judge_comment(url)
+        if verdict.refusal is Refusal.ALREADY_REPLIED:
+            # We answered this comment before: it is not a follow-up to heart and there is nothing to read.
+            # 2026-12-05, 20:38-20:46: X does not always draw our answer under a comment on the post's page, so
+            # after each restart a pass re-opened the comments it had answered (14 read, 1 answered).
+            _done[url] = time.monotonic()
+            closed += 1
+            continue
         # Operator, 2026-12-04: a follow-up to one of our Replies is hearted, never answered; the
         # per-author and daily Reply limits that stop a thank-you do not stop a heart.
         may_heart = settings.get("THANKS_HEART_FOLLOW_UPS") and (
-            bool(verdict) or verdict.refusal in (Refusal.DEBATE_TURN_CAP, Refusal.DAILY_CAP, Refusal.ALREADY_REPLIED))
+            bool(verdict) or verdict.refusal in (Refusal.DEBATE_TURN_CAP, Refusal.DAILY_CAP))
         if not verdict and not may_heart:
+            skipped[verdict.refusal.name.lower()] += 1
             if verdict.refusal.definitive:
                 _done[url] = time.monotonic()
             continue
@@ -194,6 +203,7 @@ def run_thanks_cycle():
                 hearts += bool(hearted)
             continue
         if not verdict:
+            skipped[verdict.refusal.name.lower()] += 1
             if verdict.refusal.definitive:
                 _done[url] = time.monotonic()
             continue
@@ -202,6 +212,7 @@ def run_thanks_cycle():
             closed += 1
             continue
         if not page:
+            skipped["not under our post or not loaded"] += 1
             continue  # a plain mention, a deeper thread, or a page that did not load
         previous = recent()
         generation = reply_generator.generate(CALL, author=verdict.author, text=page["text"], context=page["parent_text"], fields={
@@ -209,6 +220,7 @@ def run_thanks_cycle():
             "recent": ", ".join(repr(text) for text in previous) or "none yet",
             "max_words": reply_admission.THANKS_MAX_WORDS, "max_chars": reply_admission.THANKS_MAX_CHARS})
         if generation.outcome is not Outcome.WRITTEN:
+            skipped["model " + generation.outcome.name.lower()] += 1
             if generation.outcome is Outcome.DECLINED:
                 _done[url] = time.monotonic()  # the model declined this comment: never ask again
             continue
@@ -219,9 +231,12 @@ def run_thanks_cycle():
             raise
         except Exception:
             log.exception("[THANKS] Reply failed for %s", url)
+            skipped["send error"] += 1
             continue
         if outcome or outcome.value == "unconfirmed":
             _done[url] = time.monotonic()  # a spacing refusal or a failed step is tried again later
+        if not outcome:
+            skipped["send " + outcome.value] += 1
         if outcome:
             shipped += 1
             try:
@@ -229,7 +244,8 @@ def run_thanks_cycle():
                                          provider=generation.provider, model=generation.model, parent_text=page["text"])
             except Exception:
                 log.exception("[THANKS] Engagement log failed for a shipped Reply %s", url)
-    if shipped or reads:
-        log.info("[THANKS] %d comment(s) read, %d thanked, %d already answered, %d follow-up(s) hearted.",
-                 reads, shipped, closed, hearts)
+    if shipped or reads or closed:
+        log.info("[THANKS] %d comment(s) read, %d thanked, %d already answered, %d follow-up(s) hearted%s.",
+                 reads, shipped, closed, hearts,
+                 "; not answered: " + ", ".join(f"{why} {n}" for why, n in skipped.most_common()) if skipped else "")
     return shipped
