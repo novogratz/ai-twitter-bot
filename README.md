@@ -191,6 +191,9 @@ continue, and `bin/run.sh` loads the video requirements whenever shares are on.
 **2026-11-25:** `VIDEO_SHARE_ENABLED` posts reviewed viral AI videos found on X through the video's own "Post Video"
 menu with a two to four word take, in four daily windows (`video_share_job`, `VIDEO_SHARE_WINDOWS`).
 
+**2026-12-06:** redothat.ai runs in its own background Safari tab, so a face swap never holds the tab the
+Replies use.
+
 **2026-12-06:** the lab bot also tells the group when something goes wrong, in plain words (Replies not
 going through, the keyboard not reaching Safari, macOS's out-of-memory window, Grok clips not starting, the Grok
 login, a face swap that cannot be posted), once in 45 minutes per issue. A paste that never reaches X's composer

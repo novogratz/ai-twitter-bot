@@ -91,8 +91,7 @@ def _due(job: dict, now) -> bool:
 
 def _advance(job: dict, now) -> None:
     from ..x import redothat
-    with safari._safari_lock:
-        status = redothat.status(job["id"])
+    status = redothat.status(job["id"])          # redothat's own tab: no Safari lock (2026-12-06)
     store.update(job["id"], checked=now.isoformat())
     log.info("[FACESWAP] Remake %s (%s): %s.", job["id"], job["person"], status)
     if status == "failed":
@@ -109,8 +108,7 @@ def _finish(job: dict) -> None:
     from ..x import redothat
     folder = Path(CLIPS)
     try:
-        with safari._safari_lock:
-            path = redothat.download(job["id"], folder)
+        path = redothat.download(job["id"], folder)
     except redothat.RedothatError as exc:
         log.info("[FACESWAP] Download of %s failed (%s); retried at the next check.", job["id"], exc)
         return
@@ -166,8 +164,7 @@ def _rate_on_site(job: dict) -> bool:
     been changed etc"). Tried three times at most; never blocks a post."""
     from ..x import redothat
     try:
-        with safari._safari_lock:
-            ok = redothat.rate(job["id"], job["rating"], _site_comment(job))
+        ok = redothat.rate(job["id"], job["rating"], _site_comment(job))
     except Exception as exc:
         log.info("[FACESWAP] Rating %s on redothat failed (%s).", job["id"], exc)
         ok = False
@@ -361,8 +358,7 @@ def _start(cfg) -> bool:
         leads = candidates(cfg)[:3]
     for lead in leads:
         try:
-            with safari._safari_lock:
-                started = redothat.submit(lead["url"], profile, max_seconds=settings.get("FACESWAP_MAX_SECONDS"))
+            started = redothat.submit(lead["url"], profile, max_seconds=settings.get("FACESWAP_MAX_SECONDS"))
         except redothat.RedothatError as exc:
             log.info("[FACESWAP] %s declined (%s).", lead["url"], exc)
             store.decline(lead["url"], str(exc))

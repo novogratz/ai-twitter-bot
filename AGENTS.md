@@ -1,3 +1,10 @@
+2026-12-06, 09:45, redothat in its own background tab — The `[SAFARI]` reports showed the face-swap job at 7% to
+37% of Safari's time (08:14, 08:47): a redothat Fetch held the front tab for minutes while each Reply waited one to
+three minutes for its turn. Every redothat page now opens in redothat's own tab (`redothat._open`, `_js` with
+`target_prefix`), added at the end of the front window when none is open and closed when the step is done
+(`safari.close_background_tab`, never the current tab of the front window); no redothat step takes the Safari
+lock. Posting a remake on X still does.
+
 2026-12-06, 09:30, the keyboard went to macOS's out-of-memory window; issues told on Telegram — From 07:48 to
 09:05 no Reply was published: after a short memory squeeze macOS opened its "Your system has run out of application
 memory" window (loginwindow's Force Quit list, Relaunch and Resume), which kept the keyboard while Safari stayed the
