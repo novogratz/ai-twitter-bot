@@ -119,6 +119,29 @@ def _problems() -> list:
     return value if isinstance(value, list) else []
 
 
+# What the page says when Start leads nowhere: its alerts and toasts, and any line about a limit or an error.
+_AFTER_START = r"""(() => { """ + _FORM + r"""
+  const vis = e => !!e && e.getClientRects().length > 0;
+  const alerts = [...document.querySelectorAll('[role="alert"], [role="status"], [data-sonner-toast], [class*="toast"]')]
+    .filter(vis).map(e => (e.innerText || '').trim()).filter(Boolean);
+  const lines = text.split('\n').map(l => l.trim()).filter(l => l.length < 200 &&
+    /limit|credit|quota|too many|already|try again|please wait|error|failed|couldn.t|could not|cannot|unavailable|not allowed|sign in|log in/i.test(l));
+  const step = (text.match(/Step (\d) of 3/) || [])[1] || '';
+  return JSON.stringify({path: location.pathname + location.search, step,
+    said: [...new Set([...alerts, ...lines])].map(l => l.replace(/\s+/g, ' ').slice(0, 120)).slice(0, 4)}); })()"""
+
+
+def _after_start() -> str:
+    """Why Start led to no generation page, in the page's own words (2026-12-06: thirteen starts since the
+    evening before ended "generation page did not appear" with nothing logged about why, and the home page
+    showed no remake from them)."""
+    value = _js(_AFTER_START)
+    if not isinstance(value, dict):
+        return ""
+    said = " | ".join(value.get("said") or []) or "nothing"
+    return f"still on {value.get('path') or '?'} (step {value.get('step') or '?'}), the page says: {said}"
+
+
 def _started(seconds: float = 12) -> bool:
     """The fetch is under way (or already answered) after a Fetch click."""
     deadline = time.monotonic() + seconds
@@ -237,7 +260,13 @@ def submit(link: str, profile: str, max_seconds: float = 0) -> dict:
         time.sleep(1)
         if not _click("Start"):
             raise RedothatError("Start button missing")
-        page = _wait(lambda: (p := _step().get("path", "")).startswith("/generation?id=") and p, 30, "generation page")
+        try:
+            # 60 s: the tab works in the background now (2026-12-06), and Safari slows a background page.
+            page = _wait(lambda: (p := _step().get("path", "")).startswith("/generation?id=") and p, 60,
+                         "generation page")
+        except RedothatError:
+            said = _after_start()
+            raise RedothatError("generation page did not appear" + (f"; {said}" if said else "")) from None
         ident = page.split("id=", 1)[1].split("&", 1)[0]
         if not _ID.match(ident):
             raise RedothatError("generation id unreadable")
