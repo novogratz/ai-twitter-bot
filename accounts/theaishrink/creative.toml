@@ -27,13 +27,16 @@ slots = [
   { clock = "05:00", kind = "news" },
   { clock = "05:50", kind = "saga" },
   { clock = "06:50", kind = "life" },
+  { clock = "07:15", kind = "dance" },
   { clock = "07:40", kind = "news" },
   { clock = "08:45", kind = "imagine" },
   { clock = "09:50", kind = "saga" },
   { clock = "10:45", kind = "news" },
   { clock = "11:45", kind = "dance" },
   { clock = "12:45", kind = "imagine" },
+  { clock = "13:15", kind = "saga" },
   { clock = "13:45", kind = "life" },
+  { clock = "14:15", kind = "dance" },
   { clock = "14:45", kind = "news" },
   { clock = "15:45", kind = "dance" },
   { clock = "16:45", kind = "saga" },
@@ -41,6 +44,7 @@ slots = [
   { clock = "18:45", kind = "dance" },
   { clock = "19:30", kind = "life" },
   { clock = "20:15", kind = "imagine" },
+  { clock = "20:45", kind = "saga" },
   { clock = "21:45", kind = "dance" },
   { clock = "22:30", kind = "news" },
 ]
@@ -80,7 +84,7 @@ excluded = '\b(elections?|vote|voting|ballots?|campaign|republicans?|democrats?|
 # 60fps with the SI team at the white house ... I want at least 1 per day like this". The hit
 # (status 2125946756806664523, Nov 26): a 15 s 1920x1080 clip, caption "HAPPY THANKSGIVING 🇺🇸🇺🇸❤️❤️🦃🦃
 # Made with @grok @imagine", 84 likes and 33 reposts.
-dance_brief = """THE DANCE (four times a day, on the Operator's songs): the SI team dances together, most
+dance_brief = """THE DANCE (six times a day, on the Operator's songs): the SI team dances together, most
 often at the White House (the East Room, the Rose Garden, the South Lawn at night, the Oval Office), now
 and then on another grand stage the whole world knows: a packed stadium final under the lights, Times
 Square at night, the Starbase launch pad at sunset with Starship behind them, a Mars base dome. President Donald Trump and Elon Musk of
@@ -93,7 +97,14 @@ everyone smiling and looking great. CLEAN RENDER (2026-12-06: "so many glitches"
 shot of the whole group, then at most one cut to a medium shot of Trump and Elon; slow camera moves only,
 no circling or spinning camera, no crowd close to the lens, hands empty.
 Tie it to today when there is a reason (a holiday, a big launch, Friday, a record): costumes, props and
-the caption follow it. 16:9, 30 seconds, two camera angles at most, the cut on a beat. The caption
+the caption follow it. 16:9, 30 seconds, two camera angles at most, the cut on a beat.
+BREAKDANCE BATTLE (every other dance; the Operator, 2026-12-06: "more dances videos like we discussed
+breakdances"): when the line below says so, the dance is a breakdance battle in a circle of cheering cast and
+crowd on the same kind of grand stage: President Donald Trump and Elon Musk at the front of the circle in the
+middle of the frame, hyping and doing big toprock steps on the beat, while ONE dancer at a time in the centre
+(a Tesla Optimus robot, then Elon Musk) does a few clean power moves: toprock, a smooth backspin, one big
+freeze pose that lands on the beat drop, the crowd exploding. One steady wide shot of the circle, at most one
+cut to Trump and Elon cheering; big simple moves, never a tangle of limbs. The caption
 is short and festive, in capitals when it celebrates something, with two to six emoji, like "HAPPY
 THANKSGIVING 🇺🇸🇺🇸❤️❤️🦃🦃"; the credit line is added for you."""
 
@@ -112,8 +123,9 @@ dance_tracks = [
 # Operator, 2026-12-05: "revive optimus and elon in wow world continue to do 1 grok imagine per day".
 # The series ran in October 2026 (pinned status 2107607335971463430: "POV: Elon and Optimus just
 # logged into WoW For Ever💀 Stormwind was not ready. ⚔️🦾").
-saga_brief = """TODAY'S EPISODE OF OUR SERIES "ELON & OPTIMUS IN WOW FOREVER" (three a day; the Operator,
-2026-12-05: "do Elon and optimus in fantasy worlds like world of warcraft in majestuous scenes"): Elon Musk
+saga_brief = """TODAY'S EPISODE OF OUR SERIES "ELON & OPTIMUS IN WOW FOREVER" (five a day; the Operator,
+2026-12-05: "do Elon and optimus in fantasy worlds like world of warcraft in majestuous scenes"; 2026-12-06:
+"more fantasy world of warcraft stuff"): Elon Musk
 of Tesla and SpaceX and his Tesla Optimus robot buddy adventure through majestic high-fantasy worlds in the
 style of World of Warcraft: a grand stone capital city like Stormwind with blue banners, gryphon riders over
 golden forests, dwarven forges under snowy peaks, elven towers in eternal twilight, orc war camps,
@@ -148,18 +160,24 @@ credit = "Made with @grok @imagine"
 # and a film-news clip both came back with the original face (1/10). No scene, movie or trailer queries, and
 # every search leaves film and TV posts out.
 faceswap_queries = [
-  '(speech OR monologue OR interview) filter:native_video -filter:replies min_faves:10000 -movie -film -scene -trailer -netflix -episode -series -anime',
-  '(dance OR dancing OR "dance challenge" OR choreography) filter:native_video -filter:replies min_faves:10000 -movie -film -scene -trailer -netflix -episode -series -anime',
-  '(singing OR sings OR performance OR "live performance" OR cover) filter:native_video -filter:replies min_faves:10000 -movie -film -scene -trailer -netflix -episode -series -anime',
-  '(iconic OR "this moment" OR legendary OR "crowd went crazy") filter:native_video -filter:replies min_faves:10000 -movie -film -scene -trailer -netflix -episode -series -anime',
-  '(funny OR "i can.t" OR hilarious OR reaction OR "bro said") filter:native_video -filter:replies min_faves:10000 -movie -film -scene -trailer -netflix -episode -series -anime',
-  '(podcast OR "said this" OR "hot take" OR rant) filter:native_video -filter:replies min_faves:10000 -movie -film -scene -trailer -netflix -episode -series -anime',
-  '(confidence OR aura OR "walked in" OR entrance OR "main character") filter:native_video -filter:replies min_faves:10000 -movie -film -scene -trailer -netflix -episode -series -anime',
-  '(rap OR freestyle OR karaoke OR "hit the note") filter:native_video -filter:replies min_faves:10000 -movie -film -scene -trailer -netflix -episode -series -anime',
-  '(motivation OR "never give up" OR "listen to this" OR "pay attention") filter:native_video -filter:replies min_faves:10000 -movie -film -scene -trailer -netflix -episode -series -anime',
-  '(viral OR "went viral" OR "can.t stop watching" OR "on repeat") filter:native_video -filter:replies min_faves:10000 -movie -film -scene -trailer -netflix -episode -series -anime',
+  "(speech OR monologue OR \"stand up\" OR standup OR comedian) filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(interview OR podcast OR \"street interview\" OR \"asked him\" OR \"asked her\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(dance OR dancing OR \"dance challenge\" OR choreography OR \"dance trend\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(singing OR sings OR \"hit the note\" OR vocals OR karaoke OR cover) filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(\"this guy\" OR \"this man\" OR \"this dude\" OR \"bro said\" OR \"he said\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(reaction OR \"his reaction\" OR \"face when\" OR \"me when\" OR \"when you\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(rap OR freestyle OR \"spitting bars\" OR \"rap battle\" OR verse) filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(motivation OR motivational OR \"listen to this\" OR \"pay attention\" OR \"never give up\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(confidence OR aura OR \"walked in\" OR entrance OR swag OR \"main character\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(funny OR hilarious OR \"i can't stop laughing\" OR \"im crying\" OR lmao) filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(viral OR \"went viral\" OR \"on repeat\" OR \"can't stop watching\" OR iconic) filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(pov OR selfie OR vlog OR \"talking head\" OR \"story time\" OR storytime) filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(performance OR concert OR \"live performance\" OR \"on stage\" OR crowd) filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(prank OR \"caught off guard\" OR \"his face\" OR \"the way he\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
+  "filter:native_video -filter:replies min_faves:50000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
+  "filter:native_video -filter:replies min_faves:30000 (lang:es OR lang:pt OR lang:fr) -movie -film -scene -trailer -netflix -episode -series -anime",
 ]
-faceswap_min_likes = 10000
+faceswap_min_likes = 5000
 # Whom each new remake shows, in turn. 2026-12-05: Trump's two posted swaps worked; the Operator deleted the
 # Jensen one ("this is shit Jensen doesn't look like Jensen"), and Elon's and Dario's did not pass the review
 # (0 of 3, 0 of 2): Trump three times in six, each of the others once.

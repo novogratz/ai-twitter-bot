@@ -68,7 +68,7 @@ _STEP = r"""(() => {
   """ + _FORM + r"""
   const step = (text.match(/Step (\d) of 3/) || [])[1] || '';
   const found = text.match(/(\d+) (?:person|people|persons) found/) || (/No (?:one|person|people) found/i.test(text) ? [0, 0] : null);
-  const far = text.match(/filmed from far away: ([\d.]+) s/);
+  const far = text.match(/filmed from far away:?\s*([\d.]+)\s*s/i);
   const rendered = text.match(/Rendered video: ([\d.]+) s/);
   const start = [...document.querySelectorAll('button')].filter(vis).find(b => b.innerText.trim() === 'Start');
   return JSON.stringify({host: location.hostname, path: location.pathname + location.search, step,
@@ -77,6 +77,19 @@ _STEP = r"""(() => {
     checking: /Checking the video|Wait for the video to be checked/.test(text),
     start: !!start && !start.disabled, error: /couldn.t|could not|cannot|error|unavailable/i.test(
       (document.querySelector('[role="alert"]') || {}).innerText || '')});
+})()"""
+
+
+_REPLACE = r"""(() => {
+  const vis = e => !!e && e.getClientRects().length > 0;
+  const hit = [...document.querySelectorAll('label, button, [role="radio"]')].filter(vis)
+    .filter(e => /replace them anyway/i.test(e.innerText || e.getAttribute('aria-label') || ''));
+  if (!hit.length) return 'not offered';
+  const el = hit[hit.length - 1];
+  const input = el.tagName === 'LABEL' ? (el.control || el.querySelector('input')) : null;
+  el.click();
+  if (input && !input.checked) input.click();
+  return input ? (input.checked ? 'picked' : 'not picked') : (el.getAttribute('aria-checked') === 'false' ? 'not picked' : 'picked');
 })()"""
 
 
@@ -200,18 +213,20 @@ def submit(link: str, profile: str, max_seconds: float = 0) -> dict:
         if max_seconds and state.get("seconds") and state["seconds"] > max_seconds:
             # The Operator, 2026-12-05: "only pick videos up to 30seconds max".
             raise RedothatError(f"clip is {state['seconds']:.0f} s, longer than {max_seconds:.0f} s")
-        if state.get("far"):
-            # The Operator, 2026-12-05: "click on replace them anyway".
-            _click("Replace them anyway", tags="label")
-            time.sleep(1)
+        # The Operator, 2026-12-05: "click on replace them anyway"; 2026-12-06: "always do replace them anyway".
+        # The option is picked whenever the page offers it, whatever the far-away reading says (every start of
+        # December 6 read "0.0 s far away"), and the exact-text click it used could miss a label that carries
+        # a second line.
+        state["replaced"] = _js(_REPLACE)
+        time.sleep(1)
         if not _click("Start"):
             raise RedothatError("Start button missing")
         page = _wait(lambda: (p := _step().get("path", "")).startswith("/generation?id=") and p, 30, "generation page")
         ident = page.split("id=", 1)[1].split("&", 1)[0]
         if not _ID.match(ident):
             raise RedothatError("generation id unreadable")
-        log.info("[FACESWAP] Remake %s started with %s: %d face(s), %.1f s far away of %s s.",
-                 ident, profile, faces, state.get("far") or 0, state.get("seconds"))
+        log.info("[FACESWAP] Remake %s started with %s: %d face(s), %.1f s far away of %s s; Replace them anyway: %s.",
+                 ident, profile, faces, state.get("far") or 0, state.get("seconds"), state.get("replaced"))
         return {"id": ident, "faces": faces, "far": state.get("far") or 0, "seconds": state.get("seconds")}
     finally:
         _close_tab(HOST + "/")

@@ -228,11 +228,12 @@ AUDIO_TYPES = {".mp3": "audio/mpeg", ".m4a": "audio/x-m4a", ".wav": "audio/wav",
 def sixty_fps_ask(aspect: str = "16:9") -> str:
     """The request that got a true 60 fps video out of the Agent: its own ffmpeg conversion."""
     size = {"9:16": "1080x1920", "1:1": "1080x1080", "2:3": "1080x1620", "3:2": "1620x1080"}.get(aspect, "1920x1080")
-    # 2026-12-06: the clean motion-compensation settings (aobmc, bidir, vsbmc) and scene-cut detection, so a
-    # cut is not blended into a melted frame (the Operator: "so many glitches").
+    # 2026-12-06: the heavier settings tried that morning (aobmc, bidir, vsbmc) took 64% longer (46 s against
+    # 28 s for 4 s of 1080p on this Mac), and the Agent already skipped its conversion on 3 of 8 clips; the
+    # plain settings made every 60 fps clip so far. Interpolating before the scale keeps it cheap.
     return (f"Then use ffmpeg to convert the final video to {size} at a true 60 frames per second with motion "
-            "interpolation (-vf \"minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=fdiff\", "
-            "then scale), keep the audio and every shot, and give me the final 60 fps MP4.")
+            "interpolation (-vf \"minterpolate=fps=60:mi_mode=mci\" first, then scale), keep the audio and every "
+            "shot, and give me the final 60 fps MP4.")
 
 
 

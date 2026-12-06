@@ -15,7 +15,7 @@ WATCHED = "https://x.com/elonmusk/status/2128822982592094000"
 
 @pytest.fixture
 def clock(settings_override, monkeypatch):
-    settings_override(CREATIVE_ENABLED=True, CREATIVE_IMAGINE_PER_DAY=9, CREATIVE_NEWS_PER_DAY=4, CREATIVE_WATCH_PER_DAY=8,
+    settings_override(CREATIVE_ENABLED=True, CREATIVE_IMAGINE_PER_DAY=16, CREATIVE_NEWS_PER_DAY=4, CREATIVE_WATCH_PER_DAY=8,
                       CREATIVE_MAX_POSTS_PER_DAY=22, CREATIVE_MIN_GAP_MINUTES=40, CREATIVE_IMAGINE_SECONDS=15,
                       CREATIVE_WATCH_SECONDS=10, COACH_EXTRA_POSTS_PER_DAY=3)
     now = {"at": datetime.fromisoformat("2026-12-04T08:50:00-05:00")}
@@ -27,11 +27,15 @@ def clock(settings_override, monkeypatch):
     return now
 
 
-def test_the_live_account_has_ten_grok_imagine_slots_two_dances_the_daily_episode_and_four_news_takes():
-    """2026-12-05: "do at least 2 video dance a day", "revive optimus and elon in wow world ... 1 per day"."""
+def test_the_live_account_has_six_dances_five_episodes_three_gags_and_six_news_takes():
+    """2026-12-05: "do at least 2 video dance a day", "revive optimus and elon in wow world"; 2026-12-06: "more
+    dances videos like we discussed breakdances and more fantasy world of warcraft stuff"."""
     cfg = config.load()
     kinds = [slot.kind for slot in cfg.slots]
-    assert (kinds.count("imagine"), kinds.count("dance"), kinds.count("saga"), kinds.count("news")) == (3, 4, 3, 6)
+    assert (kinds.count("imagine"), kinds.count("dance"), kinds.count("saga"), kinds.count("news")) == (3, 6, 5, 6)
+    dances = [slot for slot in cfg.slots if slot.kind == "dance"]
+    assert [studio.breakdance_slot(slot, cfg) for slot in dances] == [True, False, True, False, True, False]
+    assert "BREAKDANCE BATTLE" in cfg.dance_brief
     assert "White House" in cfg.dance_brief and cfg.credit == "Made with @grok @imagine"
     assert "60 frames per second (60 fps, not 24 or 30)" in cfg.prompt
     assert "Optimus" in cfg.saga_brief and "WoW" in cfg.saga_brief
@@ -130,6 +134,8 @@ def test_a_new_watched_original_is_answered_first_with_a_quoting_clip(clock, mon
 def test_a_news_slot_quotes_the_hottest_fresh_lead_with_a_take(clock, monkeypatch):
     monkeypatch.setattr(studio, "watch_sources", lambda cfg=None: [])
     clock["at"] = datetime.fromisoformat("2026-12-04T07:55:00-05:00")
+    # The 07:15 dance (2026-12-06) is already rendering, so the 07:40 news slot is the earliest open one.
+    monkeypatch.setattr(studio.render_store, "slots_taken", lambda now=None: {"2026-12-04/07:15/dance"})
     monkeypatch.setattr(studio, "news_leads", lambda cfg=None, reads=1: [LEAD])
     _answer(monkeypatch, {"take": "Instant tool use is the part builders will feel first."})
     posted = []
@@ -255,7 +261,7 @@ def test_three_everyday_story_slots_fill_gaps_between_studio_posts():
     assert "Bought gta6 for my sons" in cfg.life_prompt
     for slot in life:
         others = [s.minute for s in cfg.slots if s.kind != "life"]
-        assert min(abs(slot.minute - m) for m in others) >= 40
+        assert min(abs(slot.minute - m) for m in others) >= 25    # the gap, 25 minutes from 2026-12-06
 
 
 def test_a_life_slot_needs_its_prompt_file(tmp_path):
@@ -592,7 +598,7 @@ def _day_at(hour, minute=0):
 def test_the_dances_and_episodes_keep_their_place_under_the_daily_ceiling(clock, settings_override, monkeypatch):
     """2026-12-05: at 23:02 the day's ten Grok Imagine posts were used up by start-up clips of six restarts and the
     coach's extras, and the 21:45 dance never ran."""
-    settings_override(CREATIVE_IMAGINE_PER_DAY=10)
+    settings_override(CREATIVE_IMAGINE_PER_DAY=16)
     cfg = config.load()
     monkeypatch.setattr(studio.render_store, "open_renders", lambda: [])
     monkeypatch.setattr(studio.render_store, "slots_taken", lambda now=None: set())
@@ -606,9 +612,9 @@ def test_the_dances_and_episodes_keep_their_place_under_the_daily_ceiling(clock,
     evening = _day_at(20, 0)
     late = studio._held_for_slots(evening, cfg)
     assert late >= 1                                                 # the 21:45 dance is still owed
-    monkeypatch.setattr(studio.store, "count_today", lambda kind="", now=None: 10 - late)
+    monkeypatch.setattr(studio.store, "count_today", lambda kind="", now=None: 16 - late)
     assert not studio._extra_room(evening, cfg)                      # no gag clip in its place
-    monkeypatch.setattr(studio.store, "count_today", lambda kind="", now=None: 9 - late)
+    monkeypatch.setattr(studio.store, "count_today", lambda kind="", now=None: 15 - late)
     assert studio._extra_room(evening, cfg)
 
 

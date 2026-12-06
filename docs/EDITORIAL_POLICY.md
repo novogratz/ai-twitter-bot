@@ -2740,3 +2740,12 @@ on the profile from the moment the rule is on are read once at `POST_CLEANUP_HOU
 touched. "for Elon i dont want a quote retweet grok imagine, i just want a reply on his post with grok
 imagine": a watched-author clip goes out as a Reply under his post (one per post, beside any quick text Reply
 the watch already sent), never as a quote.
+
+2026-12-06, more face swaps and Grok Imagine posts — The Operator: "i want to see more face swap per day also",
+"i want redothat.ai to run all day almost", "i want to see more posts of grok imagine like more dances videos
+like we discussed breakdances and more fantasy world of warcraft stuff". Face swaps: up to 16 posts a day
+(ceiling 20, still from a 7/10 review), 5 renders at once (ceiling 6), 80 starts a day (ceiling 96); "Replace
+them anyway" on every remake ("always do replace them anyway"). Studio: fourteen Grok Imagine slots (six dances,
+every other one a breakdance battle; five WoW Forever episodes; three gags), up to 16 a day (ceiling 20), 45
+studio and face-swap posts a day at most (ceiling 50), 25 minutes apart (was 40). Every other check (60 fps,
+first-viewer, excluded topics, the 16-hour view rule) is unchanged.

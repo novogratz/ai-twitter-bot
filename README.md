@@ -7,9 +7,10 @@
   (tiny with emoji, short, warm, funny, now and then sharp), anti-repetition checks, one Reply per post for ever, one per author a day, never a
   post already answered by hand. Replies to our Replies get a heart, never a second Reply.
   The `grok` CLI is found in `~/.grok/bin` or `~/.local/bin` even when the launcher's PATH lacks them.
-- **Studio** (`CREATIVE_ENABLED`, `accounts/theaishrink/creative.toml`): ten Grok Imagine posts a day
-  (four 30 s dances on the Operator's songs, mostly at the White House, three majestic Elon & Optimus
-  episodes in WoW Forever, three funny clips: an epic scene with one absurd twist, never a cooking or studio sketch), Trump and Elon in the middle of every clip, made on grok.com/imagine in Safari and
+- **Studio** (`CREATIVE_ENABLED`, `accounts/theaishrink/creative.toml`): fourteen Grok Imagine slots a day
+  (six 30 s dances on the Operator's songs, every other one a breakdance battle, mostly at the White House;
+  five majestic Elon & Optimus episodes in WoW Forever; three funny clips: an epic scene with one cool twist,
+  never a cooking or studio sketch), Trump and Elon in the middle of every clip, made on grok.com/imagine in Safari and
   posted with Grok's own "Post to X" so X shows "Made with Grok Imagine"; six AI news takes quoting
   the hottest fresh AI post; up to three extra posts from the coach's ideas. With `CREATIVE_60FPS` each
   clip is made in Grok's Agent mode, converted by the Agent with ffmpeg to 1080p at 60 fps, and posted
@@ -18,7 +19,8 @@
 - **Face swaps** (`FACESWAP_ENABLED`, 2026-12-05): viral clips with one or two big, clear faces
   remade on redothat.ai in Safari with Elon, Trump, Jensen or Dario in turn, reviewed on sampled
   frames, then posted with the original's caption plus the name; up to `FACESWAP_PER_DAY` (6) a day.
-  Two renders run at once and a failed one is replaced by a new clip (`FACESWAP_STARTS_PER_DAY`, 24).
+  Two renders run at once and a failed one is replaced by a new clip (`FACESWAP_STARTS_PER_DAY`, 24); a new
+  start and a render check take turns, and "Replace them anyway" is picked on every remake.
   Clips of 30 s at most. Each remake is rated /10 (posted from 7) and reported with its video to the Telegram group "redothat.ai" (@RedothatAiBot), with a report every 30 minutes of every post of the day, redothat.ai's share of the views and the best three
   (`TELEGRAM_FACESWAP_TOKEN`), where links from the Operator and Pierre jump the queue.
   A remake refused at the post is set aside with its reason (a near-duplicate caption is rewritten
