@@ -297,8 +297,11 @@ def concept(kind: str, *, source: dict | None = None, leads=(), cfg=None, coach:
     # The excluded topics judge what the post is about: the caption and the premise. The long
     # storyboard is full of film language ("lands dead-center", "shooting angle") that tripped
     # them on every idea of the morning of 2026-12-05; the viewer check still reads it whole.
-    if not caption or not prompt or cfg.excluded.search(caption + " " + str(answer.get("idea") or "")):
-        log.info("[STUDIO] Idea refused (empty or excluded topic): %r", str(answer)[:200])
+    hit = cfg.excluded.search(caption + " " + str(answer.get("idea") or ""))
+    if not caption or not prompt or hit:
+        # 2026-12-06, 02:02: a castle archery idea was refused and the log did not say on which word.
+        log.info("[STUDIO] Idea refused (%s): %r", f"excluded word {hit.group(0)!r}" if hit else "empty caption or prompt",
+                 str(answer)[:200])
         return {}
     if cfg.unrecognizable.search(prompt):
         log.info("[STUDIO] Idea refused (a face Grok Imagine does not render well): %r", prompt[:200])
