@@ -573,3 +573,11 @@ def test_the_operators_clip_idea_is_made_next_and_skips_the_viewer_score(clock, 
     assert made[0][0] == "imagine" and made[0][1].startswith("operator/") and ident in made[0][1]
     assert "THE OPERATOR ASKED FOR THIS CLIP" in prompts[0] and "dragon over Stormwind" in prompts[0]
     assert lab_chat.next_idea() == {} and "Rendering your clip now" in said[0]
+
+
+def test_dead_center_is_not_a_death_topic():
+    """2026-12-05, 22:23: "stand dead center" refused the 21:45 dance as an excluded topic."""
+    cfg = config.load()
+    assert not cfg.excluded.search("Trump and Elon stand dead center and lead a Numa Numa party dance")
+    assert not cfg.excluded.search("they land dead-center on the stage, dead centre of the frame")
+    assert cfg.excluded.search("two dead in a crash") and cfg.excluded.search("the king is dead")
