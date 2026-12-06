@@ -168,9 +168,14 @@ def _recent_profiles(limit: int = 40) -> list:
     return profiles
 
 
-def is_duplicate(text: str) -> bool:
+def is_duplicate(text: str, *, frame: tuple = ()) -> bool:
     """True if `text` is a near-duplicate (or same-story rehash) of a
-    recently posted original. See the v2 signal list above."""
+    recently posted original. See the v2 signal list above.
+
+    `frame`: phrases every post of a series repeats (a face swap's "(Donald Trump version)" tag, the
+    name in it, its credit line). The exact-text check reads the whole text; the similarity checks read
+    it without them. 2026-12-06: on its frame alone an 8/10 Trump face swap was a "near-duplicate" of
+    the previous day's Trump swap and was refused 142 times overnight."""
     jaccard = settings.get("DUP_JACCARD_THRESHOLD")
     containment = settings.get("DUP_CONTAINMENT_THRESHOLD")
     shared_bigrams = settings.get("DUP_SHARED_BIGRAMS")
@@ -178,13 +183,18 @@ def is_duplicate(text: str) -> bool:
     topic_window_h = settings.get("DUP_TOPIC_WINDOW_HOURS")
     topic_shared_words = settings.get("DUP_TOPIC_SHARED_WORDS")
     p = _dup_profile(text)
-    ws = p["words"]
     # Exact normalized-text rehash is always a duplicate, even for short
     # stopword-heavy one-liners that the content-word signals can't profile.
     if p["norm"]:
         for prev in _recent_profiles():
             if prev.get("norm") and prev["norm"] == p["norm"]:
                 return True
+    if frame:
+        own = text
+        for phrase in sorted({str(f) for f in frame if f}, key=len, reverse=True):
+            own = re.sub(rf"(?<!\w){re.escape(phrase)}(?!\w)", " ", own, flags=re.I)
+        p = _dup_profile(own)
+    ws = p["words"]
     if len(ws) < 4:
         return False
     for prev in _recent_profiles():

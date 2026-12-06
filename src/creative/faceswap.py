@@ -42,11 +42,13 @@ def run_faceswap_cycle() -> None:
     if not cfg.faceswap_profiles:
         return
     now = active_hours.now_local()
-    # A reviewed remake goes out before any render check (2026-12-05: "go faster").
-    ready = store.jobs("ready")
-    if ready and not creative_store.refusal("faceswap", ready[0]["source"]):
-        _post(ready[0])
-        return
+    # A reviewed remake goes out before any render check (2026-12-05: "go faster"). One refused at the
+    # post itself is set aside and the next one goes: on 2026-12-06 an 8/10 Trump remake refused as a
+    # near-duplicate held the queue from 23:11 to 06:50 (142 tries), an 8/10 Jensen remake behind it.
+    if not creative_store.refusal("faceswap"):
+        for job in store.jobs("ready"):
+            if _post(job):
+                return
     for job in store.jobs("rendering"):
         checked = job.get("checked") or job["at"]
         if now - datetime.fromisoformat(checked) >= _CHECK_EVERY:
@@ -364,17 +366,35 @@ def with_credit(caption: str) -> str:
     return caption if "redothat.ai" in caption else f"{caption.rstrip()}\n\n{CREDIT}"
 
 
-def _post(job: dict) -> None:
+def _post(job: dict) -> bool:
+    """Post one reviewed remake. True when this turn is done with posting (sent, or a wait every remake
+    shares); False when this one was set aside or must wait, so the next ready one may go."""
     from ..x import twitter_client
     path = Path(job["path"])
     if not path.exists():
         store.update(job["id"], state="failed", reason="downloaded clip missing")
-        return
+        return False
     try:
         path = finish_video(path)
     except Exception as exc:
         log.info("[FACESWAP] Finishing %s failed (%s); retried at the next check.", job["id"], exc)
-        return
+        return False
+    why = twitter_client.faceswap_refusal(path, with_credit(job["caption"]), job["source"])
+    if why:
+        if creative_store.refusal("faceswap") or not active_hours.is_active():
+            return True             # the gap, a ceiling or the hours: no remake may go now
+        if why.startswith("near-duplicate") and not job.get("recaptioned"):
+            fresh = write_caption(job["person"], job.get("source_text", ""))
+            if fresh and fresh != job["caption"]:
+                store.update(job["id"], caption=fresh, recaptioned=True)
+                log.info("[FACESWAP] Remake %s: caption too close to a recent post, rewritten: %r", job["id"], fresh)
+                return _post({**job, "caption": fresh, "recaptioned": True})
+        store.update(job["id"], state="rejected", reason=f"not posted: {why}"[:300])
+        log.info("[FACESWAP] Remake %s set aside, not posted (%s): %r", job["id"], why, job["caption"][:120])
+        lab_chat.say(f"⛔ {job['person']} remake"
+                     f"{' (' + str(job['rating']) + '/10)' if isinstance(job.get('rating'), int) else ''}"
+                     f" not posted: {why}.\n{job['caption']}")
+        return False
     job = {**job, "caption": with_credit(job["caption"])}
     # Reply priority, as the studio's posts: at routine priority the 8/10 Trump remake waited behind
     # every feed and search read (2026-12-05).
@@ -391,6 +411,7 @@ def _post(job: dict) -> None:
         # creative_store keeps the claim: never resent.
         store.update(job["id"], state="posted", reason="uncertain send")
         lab_chat.say(f"❓ Post of '{job['caption']}' uncertain: X gave no receipt, never resent. Check the profile.")
+    return True
 
 
 def _post_url(source: str) -> str:

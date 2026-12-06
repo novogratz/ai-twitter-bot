@@ -21,6 +21,9 @@
   Two renders run at once and a failed one is replaced by a new clip (`FACESWAP_STARTS_PER_DAY`, 24).
   Clips of 30 s at most. Each remake is rated /10 (posted from 7) and reported with its video to the Telegram group "redothat.ai" (@RedothatAiBot), with a report every 30 minutes of every post of the day, redothat.ai's share of the views and the best three
   (`TELEGRAM_FACESWAP_TOKEN`), where links from the Operator and Pierre jump the queue.
+  A remake refused at the post is set aside with its reason (a near-duplicate caption is rewritten
+  once first), so it never holds the others; the duplicate check reads a caption without its
+  "(Name version)" tag, the name and the credit line.
 - **Growth** (`GROWTH_FOLLOW_ENABLED`, 2026-12-05): up to 15 relevant big AI accounts a day, spread from
   07:00 to 21:30, and up to 15 verified accounts that liked or reposted our posts: each is followed, its
   pinned post liked and answered once, and one other recent post liked.
