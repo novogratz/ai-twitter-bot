@@ -1,3 +1,9 @@
+2026-12-05, 22:35, "dead center" is not a death topic — The 21:45 dance ("On the White House South Lawn at
+night, President Donald Trump and Elon Musk ... stand dead center and lead a perfectly synced Numa Numa party
+dance") was refused as an excluded topic: the word "dead". The stars rule puts Trump and Elon in the middle,
+so Grok writes "dead center" often. `excluded` in creative.toml now skips "dead center", "dead-center" and
+"dead centre"; "dead" elsewhere is still refused. creative.toml is read at each studio turn.
+
 2026-12-05, 21:30, every commenter answered, not one Reply per person a day — The 21:21 pass answered three
 comments and refused five: their authors had a Reply from us elsewhere that day (`REPLY_INVITED_ONLY`'s
 one Reply per author a day). On Benoit's "Make sure you do reply to each and every person", an answer to a
