@@ -317,12 +317,13 @@ def candidates(cfg, *, reads: int = 6) -> list:
     then the next while none of the clips is usable (up to `reads` searches).
 
     2026-12-06: every Top search showed the same eight or nine clips, already tried, and redothat sat idle
-    from 12:53. Each round of the queries now reads X's other tab: Top, then Latest (the newest clips past
-    the like floor), and four viewports instead of three."""
+    from 12:53. Searches now take X's two tabs in turn, Top then Latest (the newest clips past the like
+    floor), each query on the other tab at the next round, four viewports instead of three."""
     queries = list(cfg.faceswap_queries)
     found = []
     for _ in range(min(reads, len(queries))):
-        tab = ("top", "live")[(_cursor["query"] // len(queries)) % 2]
+        n = _cursor["query"]
+        tab = ("top", "live")[(n + n // len(queries)) % 2]
         found = _one_search(cfg, queries[_cursor["query"] % len(queries)], tab=tab)
         _cursor["query"] += 1
         if found:

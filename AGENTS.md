@@ -5,8 +5,9 @@ one, and when none fits it logs every clickable of the page, so the label can be
 
 2026-12-06, 14:25, face-swap searches read Latest every other round — From 12:53 no remake rendered: every Top
 search of the sixteen queries showed the same eight or nine clips, already tried, and redothat declined most of
-the rest (no face, three and more, longer than 30 s). Each round of the queries now reads X's other tab, Top then
-Latest (the newest clips past the like floor), four viewports instead of three (`faceswap.candidates`).
+the rest (no face, three and more, longer than 30 s). Searches take X's two tabs in turn, Top then Latest (the
+newest clips past the like floor), each query on the other tab at the next round, four viewports instead of three
+(`faceswap.candidates`; at 15:20 they still alternated by round only, so Latest came two hours after a restart).
 
 2026-12-06, 14:00, redothat's start sheet is confirmed — The 13:40 log named the cause of the thirteen lost
 starts at its first occurrence (13:51): after Start, redothat opens a sheet at /remake?feuille=confirmer-debut,
