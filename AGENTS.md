@@ -1,4 +1,4 @@
-2026-12-06, 07:30, Elon clips as replies, cleaner clips, manual posts judged, redothat ratings — The Operator:
+2026-12-06, 07:15, Elon clips as replies, cleaner clips, manual posts judged, redothat ratings — The Operator:
 "for Elon i dont want a quote retweet grok imagine, i just want a reply on his post with grok imagine", "grok
 imagine is really shit right now the new posts ... so many glitches or its ridiculous", "you should delete even
 the manual posts if they dont meet the 1k views in 16hours", "please fill on the redothat.ai website the grade /
@@ -12,10 +12,10 @@ members close to the camera, 700-1,500 characters, and bans "ridiculous" twists 
 creatures from the sea, objects by the hundred) and the "X brought Y 😂" caption; the 60 fps request names
 ffmpeg's clean settings (`mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=fdiff`). Two Agent clips (02:22, 05:55)
 never got their 60 fps version: the Agent made only 720p cuts. With `POST_CLEANUP_MANUAL` (on locally) the
-view rule also judges the posts made by hand from 07:30 on (found on the Posts tab every half hour; Replies
+view rule also judges the posts made by hand from 07:18 on (found on the Posts tab every half hour; Replies
 and the pinned post never). Each reviewed remake gets our 0-10 rating and a comment (review, why not posted,
 what should change, our post) on its redothat page (`redothat.rate`, the page's `note` select and
-`commentaire` box); the seventeen remakes so far were rated at 07:25. redothat names remakes by itself
+`commentaire` box); the seventeen remakes so far were rated from 07:12 to 07:14. redothat names remakes by itself
 ("Trump · video from December 5", no title field), so the captions are what is unique: the person is named
 inside the sentence, never as a "(Name version)" tag, and unlike our last twelve captions.
 
