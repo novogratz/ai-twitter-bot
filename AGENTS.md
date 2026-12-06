@@ -1,3 +1,11 @@
+2026-12-06, 15:55, "Start anyway" — Read live at 15:50 on a clip the sheet had stopped (walked to the dialog in
+redothat's background tab, nothing confirmed): step 3 shows the warning "Heads-up about the start of the video"
+("Mouth movement could not be checked at the start of the video: it may stay frozen. Face at the start: 383 px,
+against 415 px at best (92%)") beside the page's own Start, and Start opens a dialog "Start anyway?" whose buttons
+are ×, "Start anyway" and "Change video". The 14:52 and 15:48 tries had clicked nothing, then the page's Start again.
+`redothat._CONFIRM_SHEET` now clicks only an "anyway" button, anywhere on the page, once; while the dialog has not
+shown it waits, and at 60 s it declines the clip naming the page's buttons.
+
 2026-12-06, 15:00, the start sheet is found by its start button — At 14:52 the sheet came back and the bot found
 only "Recipe Viggle 480 · 60 s · v2": it took the nearest block around "Heads-up" holding any button. It now takes
 the nearest block holding a start, confirm or continue button, never a recipe, buy, cancel, back, change or close
