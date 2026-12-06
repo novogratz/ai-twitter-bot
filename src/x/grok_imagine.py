@@ -77,6 +77,7 @@ _STATE = r"""(() => {
     signed_in: !!document.querySelector('button[aria-label^="Account menu"]'),
     editor: !!editor, editor_text: (editor?.innerText || '').replace(/\s+/g, ' ').trim(),
     video_mode: pressed('Video'), agent: pressed('Agent'), audio: !!button('Remove audio'), busy,
+    image: !!button('Remove image'),
     resolution: text('Video resolution'), duration: text('Video duration'),
     aspect: text('Aspect Ratio'), submit: !!button('Submit') && !button('Submit').disabled,
     videos, alerts, progress,
@@ -307,8 +308,36 @@ def _attach_audio(path) -> None:
     raise ImagineError("song not attached")
 
 
-def agent_submit(prompt: str, audio=None) -> dict:
-    """Start one clip in Agent mode, with `audio` as its soundtrack when given.
+def _attach_image(path) -> None:
+    """The opening still, through the page's image input (verified live on 2026-12-06: in Agent mode the
+    composer then shows the picture and a "Remove image" button; no macOS dialog)."""
+    import base64
+    from pathlib import Path
+    path = Path(path)
+    kind = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}.get(path.suffix.lower())
+    if not kind or not path.is_file() or path.stat().st_size > 15_000_000:
+        raise ImagineError(f"still unusable: {path.name}")
+    data = base64.b64encode(path.read_bytes()).decode()
+    if safari._run_js("window.__img = []; 'ok'", 8, log_prefix="[IMAGINE]") != "ok":
+        raise ImagineError("still upload could not start")
+    for start in range(0, len(data), 150_000):
+        safari._run_js("window.__img.push(%s); 'ok'" % json.dumps(data[start:start + 150_000]), 15, log_prefix="[IMAGINE]")
+    js = ("(() => { const b64=(window.__img||[]).join(''); window.__img=null; const bin=atob(b64);"
+          " const bytes=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);"
+          " const input=[...document.querySelectorAll('input[type=file]')].find(i=>/image/.test(i.accept||''));"
+          " if(!input) return 'no-input'; const dt=new DataTransfer(); dt.items.add(new File([bytes], %s, {type: %s}));"
+          " input.files=dt.files; input.dispatchEvent(new Event('input',{bubbles:true}));"
+          " input.dispatchEvent(new Event('change',{bubbles:true})); return 'set'; })()"
+          % (json.dumps(path.name), json.dumps(kind)))
+    answer = safari._run_js(js, 30, log_prefix="[IMAGINE]")
+    if answer != "set":
+        raise ImagineError(f"still upload refused ({answer})")
+    _wait(lambda: state().get("image"), 20, "the still in the composer")
+    log.info("[IMAGINE] Opening still %s attached.", path.name)
+
+
+def agent_submit(prompt: str, audio=None, image=None) -> dict:
+    """Start one clip in Agent mode, with `audio` as its soundtrack and `image` as its opening still when given.
 
     Returns {"post_id", "url"} as soon as the post page opens: the clip keeps rendering on Grok's
     side, the caller comes back for it with `open_post`."""
@@ -336,6 +365,8 @@ def agent_submit(prompt: str, audio=None) -> dict:
         raise ImagineError("Agent mode could not be switched on")
     if audio:
         _attach_audio(audio)
+    if image:
+        _attach_image(image)
     _type_prompt(prompt)
     _wait(lambda: state().get("submit"), 10, "Submit button")
     # The latest generations already listed: the clip's own videos are the ones that come after.

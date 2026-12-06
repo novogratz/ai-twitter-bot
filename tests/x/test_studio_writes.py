@@ -239,3 +239,28 @@ def test_a_60fps_clip_whose_page_shows_another_clip_is_never_posted(live, monkey
     outcome = twitter_client.post_creative("imagine", "The whole block showed up for this 😂", prompt="p",
                                            grok_post=video, grok_files=(video,))
     assert outcome is WriteOutcome.FAILED and not shared and store.posts()[-1]["status"] == "released"
+
+
+@pytest.mark.real_composer_check
+def test_an_ignored_cmd_return_gets_one_click_on_the_dialogs_own_post_button(monkeypatch):
+    """2026-12-06, from 07:48: X's reply dialog kept the text under an enabled Reply button after Cmd+Return, and
+    every Reply came back without a receipt."""
+    from src.x import twitter_client
+    monkeypatch.setattr(twitter_client.safari, "_run_applescript", lambda script, **kw: True)
+    monkeypatch.setattr(twitter_client.time, "sleep", lambda s: None)
+    seen = []
+
+    def page(js, timeout=10, **kw):
+        click = "if (true)" in js
+        seen.append("click" if click else "look")
+        return "clicked" if click else "open"
+    monkeypatch.setattr(twitter_client.safari, "_run_js", page)
+    assert twitter_client._submit_or_abort("REPLY")
+    assert seen.count("click") == 1 and seen.count("look") == 6
+
+    for answer in ("closed", "busy"):                   # taken or sending: never clicked, nothing sent twice
+        seen.clear()
+        monkeypatch.setattr(twitter_client.safari, "_run_js",
+                            lambda js, timeout=10, answer=answer, **kw: seen.append("click" if "if (true)" in js else "look") or answer)
+        assert twitter_client._submit_or_abort("REPLY")
+        assert seen == ["look"]

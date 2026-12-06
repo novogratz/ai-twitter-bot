@@ -16,16 +16,17 @@ opportunity: the model may skip, and no idea means no post.
 """
 import hashlib
 import json
+from pathlib import Path
 import re
 import time
 from collections import deque
 from datetime import timedelta
 
-from ..core import account, settings, work_priority
+from ..core import account, settings, state_store, work_priority
 from ..core.llm_client import CallProfile, LLMStatus, Output, Surface, error_line, resolve, run_llm
 from ..core.logger import log
 from ..guards import active_hours, creative_store as store, render_store
-from ..x import grok_imagine, safari, scraper, twitter_client, x_urls
+from ..x import chatgpt_page, grok_imagine, safari, scraper, twitter_client, x_urls
 from ..x.confirmed_write import WriteOutcome
 from . import config, ideas as coach_ideas
 
@@ -328,7 +329,7 @@ def concept(kind: str, *, source: dict | None = None, leads=(), cfg=None, coach:
           and 1 <= answer["source"] <= min(5, len(leads))):
         quote = leads[answer["source"] - 1]["url"]
     idea = {"caption": caption, "prompt": prompt, "seconds": seconds, "aspect": aspect, "quote": quote,
-            "idea": _clean(answer.get("idea"), 300)}
+            "idea": _clean(answer.get("idea"), 300), "still": _clean(answer.get("still"), 900)}
     quoted_text = source["text"] if kind == "watch" and source else next(
         (lead["text"] for lead in leads if lead["url"] == quote), "")
     if not operator and (why := viewer_refusal(idea, quoted_text, kind=kind)):  # the Operator's own idea is his call
@@ -459,12 +460,15 @@ def _post(kind: str, idea: dict, slot_key: str = "", credit: str = "") -> bool:
 # CREATIVE_RENDER_CHECK_SECONDS; the post (and its creative_store claim) happens only once the clip
 # measures 50 fps or more.
 
-def _agent_prompt(idea: dict, track) -> str:
+def _agent_prompt(idea: dict, track, still: bool = False) -> str:
     from ..core.humanizer import smart_trim
     # 2026-12-06, the Operator: "so many glitches": one or two clean shots and slow moves, not four cuts.
     head = (f"Make one {idea['seconds']} second photorealistic cinematic video, {idea['aspect']}, 1080p, from the "
             "storyboard below: one continuous shot or two shots joined by one clean cut, slow smooth camera "
             "moves, every face exactly the same from start to end, no morphing, no warping, no extra limbs. ")
+    if still:
+        head += ("Start from the attached photo as the very first frame: the same people, faces, outfits and place, "
+                 "then animate the storyboard from it. ")
     head += ("Use the attached song, unchanged, as the only soundtrack of the whole video from its first second "
              "(no other music, no voice-over), and put the cut on its beat. " if track
              else "Add fitting music and sound effects. ")
@@ -507,11 +511,14 @@ def _make(kind: str, idea: dict, slot_key: str = "", credit: str = "", track=Non
     """A Grok Imagine clip: posted at once from Video mode, or started in Agent mode for 60 fps."""
     if not settings.get("CREATIVE_60FPS"):
         return _post(kind, idea, slot_key, credit)
+    # The still is drawn in the ChatGPT tab before Safari's lock is taken: the Replies go on meanwhile.
+    still = _still(idea) if settings.get("CREATIVE_STILL_FIRST") else None
     try:
         with safari._safari_lock:
             active_hours.require_active()
             try:
-                started = grok_imagine.agent_submit(_agent_prompt(idea, track), audio=track[0] if track else None)
+                started = grok_imagine.agent_submit(_agent_prompt(idea, track, still=bool(still)),
+                                                    audio=track[0] if track else None, image=still)
             finally:
                 grok_imagine.close_tab_on("grok.com")
     except grok_imagine.ImagineError as exc:
@@ -525,6 +532,30 @@ def _make(kind: str, idea: dict, slot_key: str = "", credit: str = "", track=Non
              f" on {track[1]}" if track else "", started["url"], idea["caption"])
     _event(f"started a {label or kind} clip (renders 20-30 min): {idea['caption']}")
     return True
+
+
+_ASPECT_WORDS = {"16:9": "16:9 landscape", "9:16": "9:16 portrait", "1:1": "square 1:1"}
+STILLS = state_store.StatePath("stills")   # the latest forty ChatGPT stills, disposable
+
+
+def _still(idea: dict):
+    """The clip's opening frame drawn by ChatGPT in Safari (the Operator, 2026-12-06: "use chat gpt to generate
+    pictures first to help you", "dont forget to use chat gpt to generate photos"): a real photo of the cast
+    keeps their faces in Grok's animation. None when ChatGPT gives no picture: the clip starts from its
+    storyboard alone."""
+    scene = " ".join(str(idea.get("still") or "").split()) or " ".join(str(idea.get("prompt") or "").split())[:1400]
+    if not scene:
+        return None
+    prompt = (f"Create one photorealistic cinematic still image, {_ASPECT_WORDS.get(idea.get('aspect'), '16:9 landscape')}: "
+              f"the opening frame of a movie scene. {scene} Real skin texture, 35mm film look, shallow depth of "
+              "field, everyone's face clearly visible, no text, no watermark.")
+    try:
+        return chatgpt_page.make_still(prompt[:3700], Path(STILLS))
+    except chatgpt_page.ChatGPTError as exc:
+        log.info("[STUDIO] No ChatGPT still (%s): the clip starts from its storyboard alone.", exc)
+    except Exception:
+        log.exception("[STUDIO] ChatGPT still failed: the clip starts from its storyboard alone.")
+    return None
 
 
 # The Agent's 60 fps version arrives 20 to 28 minutes after the clip starts (2026-12-05: three clips);

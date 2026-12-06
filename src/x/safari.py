@@ -6,6 +6,7 @@ Other modules call the walled primitives (`_run_applescript`, `_run_js`,
 `_paste_text`, `open_url`) through the module (`safari.open_url(...)`),
 never through a `from` import, so the test walls patched here reach them."""
 import os
+import re
 import subprocess
 import tempfile
 import time
@@ -68,16 +69,30 @@ def _run_applescript(script: str, retries: int = 1,
 
 def _run_js(js: str, timeout_s: int = 15, *, log_prefix: str = "",
             activate: bool = False, raise_timeout: bool = False,
-            target_url: str | None = None) -> str:
+            target_url: str | None = None, target_prefix: str | None = None) -> str:
     """Run `js` in Safari's front tab and return its result, "" when the
     osascript call fails. The script goes through a temp file, so `js` needs
     no AppleScript escaping. `log_prefix` tags the failure line with the
     caller's prefix, `activate` brings Safari to the front first, and
     `raise_timeout` lets `subprocess.TimeoutExpired` reach a caller that
     retries. `target_url` confines execution to an already-open source page,
-    even when the operator selects another tab; a missing page fails closed."""
+    even when the operator selects another tab; a missing page fails closed.
+    `target_prefix` (an HTTPS origin) runs it in the first tab of any window
+    whose address starts with it, never the front tab unless it is that one,
+    and answers "__no_tab__" when none is open (2026-12-06: ChatGPT draws the
+    studio's stills in its own tab while the bot keeps the front one)."""
     require_active()
     target = "do JavaScript jsCode in current tab of front window"
+    if target_prefix is not None:
+        if not re.fullmatch(r"https://[a-z0-9.-]+/?", target_prefix):
+            raise ValueError("target_prefix must be a plain HTTPS origin")
+        origin = _escape_for_applescript(target_prefix)
+        target = f'''repeat with sourceWindow in windows
+            repeat with sourceTab in tabs of sourceWindow
+                if URL of sourceTab starts with "{origin}" then return do JavaScript jsCode in sourceTab
+            end repeat
+        end repeat
+        return "__no_tab__"'''
     if target_url is not None:
         from urllib.parse import urlsplit
         parsed = urlsplit(target_url)
@@ -157,6 +172,18 @@ def open_url(url: str) -> bool:
     tell application "Safari"
         activate
         open location "{_escape_for_applescript(url)}"
+    end tell
+    ''', timeout_s=OPEN_TIMEOUT_S)
+
+
+def open_background_tab(url: str) -> bool:
+    """Add a tab at the end of the front window without making it the current one: the bot's front tab
+    stays where it is (verified live, 2026-12-06)."""
+    return _run_applescript(f'''
+    tell application "Safari"
+        if (count of windows) > 0 then
+            tell front window to make new tab at end of tabs with properties {{URL:"{_escape_for_applescript(url)}"}}
+        end if
     end tell
     ''', timeout_s=OPEN_TIMEOUT_S)
 
