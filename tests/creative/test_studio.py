@@ -679,7 +679,8 @@ def test_a_clip_grok_will_not_start_from_the_still_starts_from_its_storyboard_an
     monkeypatch.setattr(studio.grok_imagine, "close_tab_on", lambda *hosts: True)
     monkeypatch.setattr(studio.active_hours, "require_active", lambda: None)
     monkeypatch.setattr(studio.render_store, "add", lambda **row: "r1")
-    monkeypatch.setattr(studio, "_still_off", {"until": None})
+    monkeypatch.setattr(studio, "_still_off", {"song": None, "plain": None})
+    monkeypatch.setattr(studio, "_still_fails", {"song": 0, "plain": 0})
     asked, submitted = [], []
     still = tmp_path / "still-1.jpg"
     monkeypatch.setattr(studio.chatgpt_page, "make_still", lambda prompt, folder: asked.append(prompt) or still)
@@ -695,8 +696,10 @@ def test_a_clip_grok_will_not_start_from_the_still_starts_from_its_storyboard_an
     assert studio._make("imagine", idea, "2026-12-04/08:45/imagine")
     assert [image for _, image in submitted] == [still, None]
     assert "Start from the attached photo" not in submitted[1][0]
-    assert studio._make("imagine", idea, "2026-12-04/12:45/imagine")      # stills paused: no ChatGPT turn
-    assert len(asked) == 1 and submitted[2][1] is None
+    assert studio._make("imagine", idea, "2026-12-04/12:45/imagine")      # one failure: the still is tried again
+    assert len(asked) == 2 and [image for _, image in submitted[2:]] == [still, None]
+    assert studio._make("imagine", idea, "2026-12-04/14:45/imagine")      # two in a row: stills paused
+    assert len(asked) == 2 and submitted[4][1] is None
 
 
 def test_the_operators_ending_closes_every_agent_request_even_after_a_long_storyboard():

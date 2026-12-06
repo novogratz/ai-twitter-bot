@@ -141,3 +141,39 @@ def test_the_opening_still_goes_in_through_the_image_input(monkeypatch, tmp_path
     monkeypatch.setattr(grok_imagine, "_type_prompt", lambda prompt: None)
     started = grok_imagine.agent_submit("A clip", image=still)
     assert started["post_id"] and page["image"] and any("image/jpeg" in js for js in scripts)
+
+
+def test_a_submit_ignored_while_the_photo_uploads_is_clicked_once_more(monkeypatch, tmp_path):
+    """2026-12-06: with a photo attached, five starts in nine sat 60 s on an enabled Submit, the prompt still in the
+    editor; the ones that worked reached their post page within three seconds."""
+    monkeypatch.setattr(grok_imagine, "require_active", lambda: None)
+    monkeypatch.setattr(grok_imagine.time, "sleep", lambda s: None)
+    page = {"post": "", "editor_text": "Make one clip", "submit": True}
+    clicks, waits = [], []
+
+    def wait(check, seconds, what):
+        waits.append(seconds)
+        value = check()
+        if value:
+            return value
+        raise grok_imagine.ImagineError(f"{what} not reached within {seconds} s")
+    monkeypatch.setattr(grok_imagine, "_wait", wait)
+    monkeypatch.setattr(grok_imagine, "state", lambda: dict(page))
+
+    def click(label):
+        clicks.append(label)
+        page["post"] = "2cbdaa15-7d72-47a3-9b23-65a630f12bd8"
+        return True
+    monkeypatch.setattr(grok_imagine, "_click", click)
+    assert grok_imagine._second_submit() == "2cbdaa15-7d72-47a3-9b23-65a630f12bd8"
+    assert clicks == ["Submit"] and waits == [20, 40]
+
+    clicks.clear()
+    page.update(post="", editor_text="")                # Grok took the request: no second click
+    monkeypatch.setattr(grok_imagine, "_wait", lambda check, seconds, what: (_ for _ in ()).throw(
+        grok_imagine.ImagineError("not reached")))
+    try:
+        grok_imagine._second_submit()
+    except grok_imagine.ImagineError:
+        pass
+    assert clicks == []
