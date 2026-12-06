@@ -2716,3 +2716,9 @@ ordinary Reply cards no longer allow one-word comments, open questions are about
 comment answers answer what was said and welcome the commenter. Reply lengths, pacing and every other
 Reply rule are unchanged.
 
+2026-12-05, 20:30, deletes the Operator asks for in the lab group — Benoit's "delete" with a link to one of
+our posts in the redothat.ai group deletes it through the delete chokepoint, which only takes a post the bot
+made after the view rule started; nobody else in the group can. A link to our own post never becomes a
+face-swap source. Clips made from the coach's ideas stop locally (`COACH_EXTRA_POSTS_PER_DAY=0`) after the
+Operator deleted one: "drop posting shit like this".
+

@@ -559,6 +559,25 @@ def run_lab_report_cycle() -> None:
     lab_chat.say(report_text())
 
 
+def _delete_for_operator(urls: list) -> str:
+    """Benoit's "delete <our post>" in the group (2026-12-05, 20:20: "This is shit please delete"): each post
+    goes through the delete chokepoint, which only takes a post the bot made after the view rule started."""
+    from ..guards import post_cleanup_store
+    from ..x import twitter_client
+    lines = []
+    for url in urls[:3]:
+        with work_priority.scope(work_priority.REPLY):
+            outcome = twitter_client.delete_own_post(url)
+        if outcome:
+            post_cleanup_store._note(url, decision="deleted", by="operator")
+            lines.append(f"🗑 Deleted: {url}")
+        else:
+            lines.append(f"⚠️ Not deleted ({outcome.name.lower()}): {url}. It may already be gone, or it is not a "
+                         "post the bot made; delete it from the profile.")
+        log.info("[LAB] Operator delete of %s: %s", url, outcome.name)
+    return "\n".join(lines)
+
+
 def run_lab_chat_cycle() -> None:
     """Read the lab group: links become the next remakes, "status" gets a summary, the rest is kept."""
     if not lab_chat.enabled():
@@ -572,14 +591,19 @@ def run_lab_chat_cycle() -> None:
                      "'report' for today's best 5 posts (also every 30 min).")
     for message in messages:
         text = message["text"]
-        if lab_chat.LINK.search(text):
+        ours = lab_chat.own_posts(text)
+        if ours and lab_chat.is_operator(message) and lab_chat.DELETE.search(text):
+            lab_chat.say(_delete_for_operator(ours))
+        elif message.get("queued"):
             lab_chat.say(f"👍 Got it {message['from']}, your clip is next in line.")
         elif re.match(r"^\s*/?status\b", text, re.I):
             lab_chat.say(status_text())
         elif re.match(r"^\s*/?(report|top|best)\b", text, re.I):
             lab_chat.say(report_text())
         elif lab_chat.is_operator(message) or re.search(r"@redothat", text, re.I):
-            lab_chat.say(_lab_answer(message))
+            answer = _lab_answer(message)
+            log.info("[LAB] Answer to %s: %s", message.get("from"), answer[:300].replace("\n", " "))
+            lab_chat.say(answer)
         # Pierre's and anyone's other talk is kept in the inbox for the operator's session.
 
 
