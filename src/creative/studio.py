@@ -512,13 +512,23 @@ def _make(kind: str, idea: dict, slot_key: str = "", credit: str = "", track=Non
     if not settings.get("CREATIVE_60FPS"):
         return _post(kind, idea, slot_key, credit)
     # The still is drawn in the ChatGPT tab before Safari's lock is taken: the Replies go on meanwhile.
-    still = _still(idea) if settings.get("CREATIVE_STILL_FIRST") else None
+    still = _still(idea) if settings.get("CREATIVE_STILL_FIRST") and not _stills_paused() else None
     try:
         with safari._safari_lock:
             active_hours.require_active()
             try:
-                started = grok_imagine.agent_submit(_agent_prompt(idea, track, still=bool(still)),
-                                                    audio=track[0] if track else None, image=still)
+                try:
+                    started = grok_imagine.agent_submit(_agent_prompt(idea, track, still=bool(still)),
+                                                        audio=track[0] if track else None, image=still)
+                except grok_imagine.ImagineError as exc:
+                    if not still:
+                        raise
+                    _still_off["until"] = active_hours.now_local() + timedelta(hours=_STILL_PAUSE_HOURS)
+                    log.warning("[STUDIO] Grok did not start the clip from the ChatGPT still (%s): starting it from "
+                                "the storyboard alone; stills paused for %d h.", exc, _STILL_PAUSE_HOURS)
+                    grok_imagine.close_tab_on("grok.com")
+                    started = grok_imagine.agent_submit(_agent_prompt(idea, track, still=False),
+                                                        audio=track[0] if track else None)
             finally:
                 grok_imagine.close_tab_on("grok.com")
     except grok_imagine.ImagineError as exc:
@@ -536,6 +546,17 @@ def _make(kind: str, idea: dict, slot_key: str = "", credit: str = "", track=Non
 
 _ASPECT_WORDS = {"16:9": "16:9 landscape", "9:16": "9:16 portrait", "1:1": "square 1:1"}
 STILLS = state_store.StatePath("stills")   # the latest forty ChatGPT stills, disposable
+
+
+# 2026-12-06, 08:38-08:56: with the ChatGPT still attached, Grok's Submit started nothing three times in a row.
+# One such failure pauses the stills for six hours; the clip starts again at once from its storyboard alone.
+_STILL_PAUSE_HOURS = 6
+_still_off = {"until": None}
+
+
+def _stills_paused() -> bool:
+    until = _still_off["until"]
+    return bool(until and active_hours.now_local() < until)
 
 
 def _still(idea: dict):

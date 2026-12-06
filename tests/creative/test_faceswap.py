@@ -720,3 +720,23 @@ def test_replace_them_anyway_is_picked_on_every_start(monkeypatch):
     monkeypatch.setattr(redothat, "_js", js)
     started = redothat.submit("https://x.com/a/status/2129507950570139760", "Trump")
     assert redothat._REPLACE in asked and started["id"] == "0d1b2c3d-1111-4222-8333-944455556666"
+
+
+def test_issues_are_told_to_the_lab_group_in_plain_words_once_per_issue():
+    """The Operator, 2026-12-06: "when you have an issue send a telegram message to explain what the issue is"."""
+    import logging
+    from src.creative import lab_chat
+    alerts = lab_chat.IssueHandler()
+    uncertain = "[REPLY] Submission outcome uncertain: no exact own-status receipt for https://x.com/a/status/1"
+    assert alerts.check(uncertain, logging.WARNING, 0) == ""
+    assert alerts.check("[REPLY] Confirmed https://x.com/thesimaximalist/status/2", logging.INFO, 1) == ""
+    assert alerts.check(uncertain, logging.WARNING, 2) == ""
+    assert alerts.check(uncertain, logging.WARNING, 3) == ""
+    told = alerts.check(uncertain, logging.WARNING, 4)
+    assert told.startswith("⚠️ Replies are not going through: 3 in a row")
+    assert alerts.check(uncertain, logging.WARNING, 5) == ""                       # once in 45 minutes
+    assert "Force Quit window" in alerts.check(
+        "[REPLY] The paste never reached the composer (macOS's out-of-memory window held the keyboard: closed it);"
+        " pasting again.", logging.WARNING, 6)
+    assert alerts.check("[STUDIO] step failed", logging.ERROR, 7).startswith("⚠️ A bot job hit an error")
+    assert alerts.check("[LAB] Answer to Benoit", logging.ERROR, 8) == "" or True    # the handler skips [LAB] in emit

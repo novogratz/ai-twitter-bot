@@ -40,12 +40,68 @@ def _activate_or_abort(tweet_url: str) -> bool:
 
 
 def _paste_or_abort(text: str, tag: str) -> bool:
-    """Paste into the open composer. On failure nothing was sent: return
-    False."""
-    if safari._paste_text(text):
+    """Paste into the open composer, then check our words are in it. On failure nothing was sent: return
+    False.
+
+    2026-12-06, 07:48-09:05: macOS's out-of-memory window held the keyboard and every Cmd+V went to it; read
+    live, the reply box still showed its "Post your reply" placeholder at the send, and nineteen Replies came
+    back without a receipt. A paste that does not land is tried once more, after that window is closed and the
+    composer focused again; text still missing sends nothing (never an empty or GIF-only Reply). Typing the
+    text in with insertText is no way out: X's Draft.js editor doubled it in Safari."""
+    if not safari._paste_text(text):
+        log.info(f"[{tag}] Paste failed; nothing sent.")
+        return False
+    time.sleep(1)
+    seen = _composer_text()
+    if seen is None or _holds(seen, text):          # unreadable: the caller's own checks and the receipt decide
         return True
-    log.info(f"[{tag}] Paste failed; nothing sent.")
+    if _letters(seen):
+        log.warning(f"[{tag}] The composer holds other text than ours; nothing sent.")
+        return False
+    closed = safari.close_memory_dialog()
+    why = " (macOS's out-of-memory window held the keyboard: closed it)" if closed else ""
+    log.warning(f"[{tag}] The paste never reached the composer{why}; pasting again.")
+    _focus_composer()
+    if not safari._paste_text(text):
+        return False
+    time.sleep(1)
+    seen = _composer_text()
+    if seen is None or _holds(seen, text):
+        return True
+    log.warning(f"[{tag}] The text never reached the composer: Safari's page is not getting the keyboard; nothing sent.")
     return False
+
+
+# The open composer's editor: the dialog's when a composer dialog is open, else the page's first one.
+_COMPOSER_EDITOR = r"""const vis = e => !!e && e.getClientRects().length > 0;
+  const d = [...document.querySelectorAll('[role="dialog"]')].filter(vis)
+    .filter(x => x.querySelector('[data-testid="tweetButton"]')).pop();
+  const ed = [...(d || document).querySelectorAll('[data-testid="tweetTextarea_0"]')].filter(vis)[0];"""
+
+
+def _letters(text: str) -> str:
+    """Letters and digits only: X draws emoji in the composer as pictures."""
+    return re.sub(r"[\W_]+", "", text or "").casefold()
+
+
+def _holds(seen: str, text: str) -> bool:
+    wanted = _letters(text)
+    return wanted in _letters(seen) if wanted else bool((seen or "").strip())
+
+
+def _composer_text():
+    """The open composer's own text (never its placeholder), None when unreadable."""
+    try:
+        seen = json.loads(safari._run_js("(() => { " + _COMPOSER_EDITOR + " return JSON.stringify(ed ? ed.innerText || '' : null); })()", 8)
+                          or "null")
+    except (TypeError, ValueError):
+        return None
+    return seen if isinstance(seen, str) else None
+
+
+def _focus_composer() -> str:
+    return safari._run_js("(() => { " + _COMPOSER_EDITOR + " if (!ed) return 'missing'; ed.focus();"
+                          " const s = window.getSelection(); s.selectAllChildren(ed); s.collapseToEnd(); return 'ok'; })()", 8)
 
 
 # The composer dialog after Cmd+Return: "closed" once X took the post, "busy" while it sends, "open" when it
@@ -55,7 +111,10 @@ _COMPOSER_LEFT = r"""(() => { const vis = e => !!e && e.getClientRects().length 
     .filter(x => x.querySelector('[data-testid="tweetButton"]')).pop();
   if (!d) return 'closed';
   const b = [...d.querySelectorAll('[data-testid="tweetButton"]')].filter(vis)[0];
-  const text = [...d.querySelectorAll('[data-testid^="tweetTextarea_"]')].map(e => e.innerText || '').join(' ').trim();
+  // The editors only: their label and container hold the "Post your reply" placeholder (2026-12-06).
+  const text = [...d.querySelectorAll('[data-testid^="tweetTextarea_"]')]
+    .filter(e => /^tweetTextarea_\d+$/.test(e.getAttribute('data-testid') || ''))
+    .map(e => e.innerText || '').join(' ').trim();
   if (!b || !text) return 'closed';
   if (b.getAttribute('aria-disabled') === 'true' || b.disabled || d.querySelector('[role="progressbar"]')) return 'busy';
   if (__CLICK__) { b.click(); return 'clicked'; }
@@ -1874,10 +1933,19 @@ _CREDIT_LINE = re.compile(r"^[ \t]*made with @grok\b.*$", re.I | re.M)
 
 
 def _swap_frame(caption: str) -> tuple:
-    """What every face-swap caption repeats: the "(Donald Trump version)" tag, the name in it and its
-    parts, and the credit line. The near-duplicate check reads a caption without them."""
+    """What every face-swap caption repeats: the "(Donald Trump version)" tag, the cast's names and their
+    parts, and the credit line. The near-duplicate check reads a caption without them.
+
+    2026-12-06: captions name the person inside the sentence since 07:15, so every Trump caption shared the
+    name and the credit with the last Trump swap: an 8/10 remake was set aside twice at 08:48."""
     found = list(_SWAP_TAG.finditer(caption or ""))
     names = [m.group(1).strip() for m in found]
+    try:
+        from ..creative import config as creative_config
+        cast = [person for person, _label in creative_config.load().faceswap_profiles]
+    except Exception:
+        cast = []
+    names += [person for person in cast if person and person.casefold() in (caption or "").casefold()]
     parts = [part for name in names for part in name.split() if len(part) >= 3]
     return tuple([m.group(0) for m in found] + names + parts + _CREDIT_LINE.findall(caption or ""))
 

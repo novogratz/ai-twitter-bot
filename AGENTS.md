@@ -1,3 +1,22 @@
+2026-12-06, 09:30, the keyboard went to macOS's out-of-memory window; issues told on Telegram — From 07:48 to
+09:05 no Reply was published: after a short memory squeeze macOS opened its "Your system has run out of application
+memory" window (loginwindow's Force Quit list, Relaunch and Resume), which kept the keyboard while Safari stayed the
+frontmost app. A recorder in the page saw no key event at all, and the reply box still showed its "Post your
+reply" placeholder at every send: nineteen Replies and one comment answer unconfirmed, none resent. The 08:25 fix
+had read that placeholder as text. `_paste_or_abort` now reads the composer's own editor after Cmd+V: our words
+missing, it closes that window (`safari.close_memory_dialog`, its close button only) and pastes once more; still
+missing, nothing is sent. The Post click after an ignored Cmd+Return reads the editors only. Typing with
+insertText is no way out: X's Draft.js editor doubled the text in Safari (tried in a background tab, nothing
+posted). Grok would not start a clip with the ChatGPT still attached (08:38, 08:51, 08:56: Submit started
+nothing): such a clip starts at once from its storyboard and the stills pause for six hours. Face-swap captions
+name the person since 07:15, so every Trump caption was a near-duplicate of the last Trump swap by its name and
+credit: the check now also reads a caption without the cast's names (`faceswap_profiles`); the 8/10 Trump remake
+set aside at 08:48 is queued again. The Operator: "when you have an issue send a telegram message to explain
+what the issue is": `lab_chat.IssueHandler` reads the bot's log and tells the lab group in plain words (three
+uncertain Replies in a row, the keyboard, the memory window, stills, clips not starting, the Grok login, a face
+swap that cannot be posted, a job error), once in 45 minutes per issue. "prioritize responding to replies on our
+own posts": `THANKS_POST_SCAN_MINUTES=8` locally (15).
+
 2026-12-06, 08:25, no Reply published from 07:48: X ignored Cmd+Return — From 07:48 every Reply came back
 "Submission outcome uncertain: no exact own-status receipt" (seven in a row) while the Operator's own answers
 from the phone went out. Read live six seconds after a send: the reply dialog still open at /compose/post, the

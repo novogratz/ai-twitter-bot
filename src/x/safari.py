@@ -188,6 +188,41 @@ def open_background_tab(url: str) -> bool:
     ''', timeout_s=OPEN_TIMEOUT_S)
 
 
+def _applescript_output(script: str, timeout_s: float = 15) -> str:
+    """Run an AppleScript and return what it answers, "" on failure."""
+    try:
+        done = subprocess.run(["osascript", "-e", script], capture_output=True, text=True, timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        return ""
+    return done.stdout.strip() if done.returncode == 0 else ""
+
+
+_MEMORY_DIALOG = """tell application "System Events"
+  tell process "loginwindow"
+    repeat with w in windows
+      try
+        if ((value of every static text of w) as text) contains "run out of application memory" then
+          click (first button of w whose description is "close button")
+          return "closed"
+        end if
+      end try
+    end repeat
+  end tell
+end tell
+return "none"
+"""
+
+
+def close_memory_dialog() -> bool:
+    """Close macOS's "Your system has run out of application memory" window when it is open; True when it was.
+
+    2026-12-06, 07:48-09:05: after a short memory squeeze macOS opened that window (loginwindow's Force Quit
+    list) and it kept the keyboard for over an hour: every Cmd+V and Cmd+Return of the bot went to it while
+    Safari stayed the frontmost app, and nineteen Replies went out empty and unconfirmed. Only its close
+    button is clicked: it quits, relaunches and resumes nothing."""
+    return _applescript_output(_MEMORY_DIALOG) == "closed"
+
+
 def _paste_text(text: str) -> bool:
     """Copy text to clipboard and paste it. Handles accented characters correctly.
     Returns True when the AppleScript ran."""
