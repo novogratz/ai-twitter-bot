@@ -373,10 +373,34 @@ def agent_submit(prompt: str, audio=None, image=None) -> dict:
     before = sorted({v["id"] for v in state().get("videos", []) if v.get("id")})
     if not _click("Submit"):
         raise ImagineError("Submit could not be clicked")
-    post_id = _wait(lambda: state().get("post"), 60, "Imagine post page")
+    if not image:
+        post_id = _wait(lambda: state().get("post"), 60, "Imagine post page")
+    else:
+        post_id = _second_submit()
     log.info("[IMAGINE] Agent clip %s started%s: %s", post_id, f" with {getattr(audio, 'name', audio)}" if audio else "",
              prompt[:140])
     return {"post_id": post_id, "url": f"{PAGE}/post/{post_id}", "before": before}
+
+
+def _second_submit() -> str:
+    """The post page after a Submit with a photo attached, Submit clicked once more if Grok ignored the first.
+
+    2026-12-06: with a ChatGPT photo attached, five starts in nine sat 60 s on an enabled Submit, the prompt
+    still in the editor, while the ones that worked reached their post page within three seconds: the click
+    came while the photo was still uploading. Grok clears its editor when it takes a request, so a prompt
+    still there under an enabled Submit 20 s later means nothing started, and one more click is safe."""
+    try:
+        return _wait(lambda: state().get("post"), 20, "Imagine post page")
+    except ImagineError:
+        now = state()
+        if now.get("post"):
+            return now["post"]
+        if not (now.get("editor_text") and now.get("submit")):
+            return _wait(lambda: state().get("post"), 40, "Imagine post page")
+        log.info("[IMAGINE] Submit ignored with the photo attached; clicking it once more.")
+        if not _click("Submit"):
+            raise ImagineError("Submit could not be clicked again")
+        return _wait(lambda: state().get("post"), 40, "Imagine post page")
 
 
 def open_post(post_id: str, *, settle: int = 25) -> dict:

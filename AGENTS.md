@@ -1,3 +1,12 @@
+2026-12-06, 12:10, a Submit ignored while the photo uploads is clicked once more — With a ChatGPT still attached,
+five Agent starts in nine sat 60 s on an enabled Submit with the prompt still in the editor (08:38, 08:49, 08:55,
+10:07, 12:00; every clip with a song among them), while 10:26 and 11:29 reached their post page within three
+seconds: the click came while the photo was still uploading. Grok clears its editor when it takes a request, so
+`grok_imagine._second_submit` clicks Submit once more when the prompt is still there under an enabled Submit 20 s
+later. A clip that still does not start goes at once from its storyboard alone, and the stills pause for six hours
+only after two such failures in a row, counted apart for clips with a song and without one (the pause of 10:07
+stopped the stills that worked; a restart also reset it).
+
 2026-12-06, 10:15, dynamic energetic clips; the Operator's ending on every Grok request — In the lab group, on
 the 09:22 clip: "This one is not bad but we could have more dynamic dance it feels a bit slow…. Let's give dynamic
 energetic clips", then "Please always add this to your grok prompt at the end of / Ok now please put it full 1080p

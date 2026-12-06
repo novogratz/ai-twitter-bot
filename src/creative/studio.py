@@ -524,7 +524,8 @@ def _make(kind: str, idea: dict, slot_key: str = "", credit: str = "", track=Non
     if not settings.get("CREATIVE_60FPS"):
         return _post(kind, idea, slot_key, credit)
     # The still is drawn in the ChatGPT tab before Safari's lock is taken: the Replies go on meanwhile.
-    still = _still(idea) if settings.get("CREATIVE_STILL_FIRST") and not _stills_paused() else None
+    mode = "song" if track else "plain"
+    still = _still(idea) if settings.get("CREATIVE_STILL_FIRST") and not _stills_paused(mode) else None
     try:
         with safari._safari_lock:
             active_hours.require_active()
@@ -532,12 +533,19 @@ def _make(kind: str, idea: dict, slot_key: str = "", credit: str = "", track=Non
                 try:
                     started = grok_imagine.agent_submit(_agent_prompt(idea, track, still=bool(still)),
                                                         audio=track[0] if track else None, image=still)
+                    if still:
+                        _still_fails[mode] = 0
                 except grok_imagine.ImagineError as exc:
                     if not still:
                         raise
-                    _still_off["until"] = active_hours.now_local() + timedelta(hours=_STILL_PAUSE_HOURS)
+                    _still_fails[mode] += 1
+                    paused = ""
+                    if _still_fails[mode] >= 2:
+                        _still_off[mode] = active_hours.now_local() + timedelta(hours=_STILL_PAUSE_HOURS)
+                        _still_fails[mode] = 0
+                        paused = f"; stills paused for {_STILL_PAUSE_HOURS} h for clips {'with' if track else 'without'} a song"
                     log.warning("[STUDIO] Grok did not start the clip from the ChatGPT still (%s): starting it from "
-                                "the storyboard alone; stills paused for %d h.", exc, _STILL_PAUSE_HOURS)
+                                "the storyboard alone%s.", exc, paused)
                     grok_imagine.close_tab_on("grok.com")
                     started = grok_imagine.agent_submit(_agent_prompt(idea, track, still=False),
                                                         audio=track[0] if track else None)
@@ -560,14 +568,17 @@ _ASPECT_WORDS = {"16:9": "16:9 landscape", "9:16": "9:16 portrait", "1:1": "squa
 STILLS = state_store.StatePath("stills")   # the latest forty ChatGPT stills, disposable
 
 
-# 2026-12-06, 08:38-08:56: with the ChatGPT still attached, Grok's Submit started nothing three times in a row.
-# One such failure pauses the stills for six hours; the clip starts again at once from its storyboard alone.
+# 2026-12-06: with the ChatGPT still attached Grok's Submit sometimes started nothing (08:38-08:56, 10:07, 12:00;
+# every clip with a song among them), while 10:26 and 11:29 started from their still at once. A clip Grok will not
+# start from its still starts at once from its storyboard alone; two such failures in a row pause the stills for
+# six hours, counted apart for clips with a song and without one.
 _STILL_PAUSE_HOURS = 6
-_still_off = {"until": None}
+_still_off = {"song": None, "plain": None}
+_still_fails = {"song": 0, "plain": 0}
 
 
-def _stills_paused() -> bool:
-    until = _still_off["until"]
+def _stills_paused(mode: str) -> bool:
+    until = _still_off.get(mode)
     return bool(until and active_hours.now_local() < until)
 
 
