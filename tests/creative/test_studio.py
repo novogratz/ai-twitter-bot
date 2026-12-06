@@ -581,3 +581,46 @@ def test_dead_center_is_not_a_death_topic():
     assert not cfg.excluded.search("Trump and Elon stand dead center and lead a Numa Numa party dance")
     assert not cfg.excluded.search("they land dead-center on the stage, dead centre of the frame")
     assert cfg.excluded.search("two dead in a crash") and cfg.excluded.search("the king is dead")
+
+
+def _day_at(hour, minute=0):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    return datetime(2026, 12, 6, hour, minute, tzinfo=ZoneInfo("America/Toronto"))
+
+
+def test_the_dances_and_episodes_keep_their_place_under_the_daily_ceiling(clock, settings_override, monkeypatch):
+    """2026-12-05: at 23:02 the day's ten Grok Imagine posts were used up by start-up clips of six restarts and the
+    coach's extras, and the 21:45 dance never ran."""
+    settings_override(CREATIVE_IMAGINE_PER_DAY=10)
+    cfg = config.load()
+    monkeypatch.setattr(studio.render_store, "open_renders", lambda: [])
+    monkeypatch.setattr(studio.render_store, "slots_taken", lambda now=None: set())
+    monkeypatch.setattr(studio.store, "slots_done", lambda now=None: set())
+    owed = sum(1 for s in cfg.slots if s.kind in ("dance", "saga"))
+    assert studio._held_for_slots(_day_at(4, 0), cfg) == owed
+    assert studio._held_for_slots(_day_at(23, 59), cfg) == 0
+    morning = _day_at(7, 0)
+    monkeypatch.setattr(studio.store, "count_today", lambda kind="", now=None: 0)
+    assert studio._extra_room(morning, cfg)                          # a start-up clip in the morning: yes
+    evening = _day_at(20, 0)
+    late = studio._held_for_slots(evening, cfg)
+    assert late >= 1                                                 # the 21:45 dance is still owed
+    monkeypatch.setattr(studio.store, "count_today", lambda kind="", now=None: 10 - late)
+    assert not studio._extra_room(evening, cfg)                      # no gag clip in its place
+    monkeypatch.setattr(studio.store, "count_today", lambda kind="", now=None: 9 - late)
+    assert studio._extra_room(evening, cfg)
+
+
+def test_one_start_up_clip_a_day_however_often_the_bot_restarts(clock, settings_override, monkeypatch):
+    settings_override(CREATIVE_ENABLED=True, CREATIVE_STARTUP_IMAGINE=True)
+    monkeypatch.setattr(studio, "_startup", {"key": ""})
+    monkeypatch.setattr(studio, "_attempts", {})
+    monkeypatch.setattr(studio, "watch_sources", lambda cfg: [])
+    monkeypatch.setattr(studio, "due_slot", lambda now, cfg=None: None)
+    monkeypatch.setattr(studio, "_coach_extra", lambda now, cfg: 0)
+    monkeypatch.setattr(studio, "_extra_room", lambda now, cfg: True)
+    today = studio.active_hours.now_local().date().isoformat()
+    monkeypatch.setattr(studio.store, "slots_done", lambda now=None: {f"startup/{today}/0702"})
+    monkeypatch.setattr(studio, "concept", lambda kind, **k: pytest.fail("a second start-up clip the same day"))
+    assert studio.run_studio_cycle() == 0

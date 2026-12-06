@@ -66,6 +66,37 @@ def due_slot(now, cfg=None, kinds=()):
     return None
 
 
+_FIRST_KINDS = ("dance", "saga")  # the Operator's own asks: his songs, and Elon & Optimus in WoW Forever
+
+
+def _held_for_slots(now, cfg) -> int:
+    """Grok Imagine posts today's dance and episode slots still need, open or to come.
+
+    2026-12-05: at 23:02 the day's ten Grok Imagine posts were used up (start-up clips of six restarts and the
+    coach's extras among them) and the 21:45 dance never ran. The Operator asked for "music dance stuff with
+    the music I shared with you" and "Elon and optimus in fantasy worlds" first; a gag clip, a start-up clip
+    or a coach extra never takes their place under the daily ceiling."""
+    done, rendering = store.slots_done(now), render_store.slots_taken(now)
+    minute = now.hour * 60 + now.minute
+    held = 0
+    for slot in cfg.slots:
+        if slot.kind not in _FIRST_KINDS:
+            continue
+        key = f"{now.date().isoformat()}/{slot.clock}/{slot.kind}"
+        if key in done or key in rendering:
+            continue
+        if minute < slot.minute + _stable_shift(key, cfg.slot_jitter_minutes) + cfg.slot_grace_minutes:
+            held += 1
+    return held
+
+
+def _extra_room(now, cfg) -> bool:
+    """A gag clip, a start-up clip or a coach extra may start without taking a dance's or an episode's place."""
+    rows = [row for row in render_store.open_renders() if row.get("kind") != "watch"]
+    used = store.count_today("imagine", now) + len(rows)
+    return used + _held_for_slots(now, cfg) < settings.get("CREATIVE_IMAGINE_PER_DAY")
+
+
 _events = deque(maxlen=12)
 
 
@@ -625,15 +656,19 @@ def run_studio_cycle():
     # 2. The earliest open slot of the day.
     due = due_slot(now, cfg)
     if not due and settings.get("CREATIVE_STARTUP_IMAGINE"):
-        # The Operator, 2026-12-05: "1 grok imagine ... directly when we start". One per process,
-        # three tries ten minutes apart; daily ceilings and spacing still decide.
+        # The Operator, 2026-12-05: "1 grok imagine ... directly when we start". One a day (each restart of
+        # December 5 made one, and they used up the day's Grok Imagine posts), three tries ten minutes apart;
+        # daily ceilings, spacing and the dance and episode slots still decide.
         _startup["key"] = _startup["key"] or f"startup/{now.date().isoformat()}/{now:%H%M}"
-        if (_startup["key"] not in store.slots_done(now) and _startup["key"] not in render_store.slots_taken(now)
-                and _may_try(_startup["key"], 3, 600)):
+        day = "startup/" + now.date().isoformat()
+        made = {k for k in store.slots_done(now) | render_store.slots_taken(now) if k.startswith(day)}
+        if not made and _extra_room(now, cfg) and _may_try(_startup["key"], 3, 600):
             due = (config.Slot(clock=f"{now:%H:%M}", kind="imagine"), _startup["key"])
     if not due:
         return _coach_extra(now, cfg)
     slot, key = due
+    if slot.kind == "imagine" and not key.startswith("startup/") and not _extra_room(now, cfg):
+        return _coach_extra(now, cfg)    # a gag clip waits: the day's dances and episodes keep their place
     kind = _STORE_KIND.get(slot.kind, "imagine")
     if kind != "imagine" and settings.get("CREATIVE_60FPS") and "apart" in store.refusal(kind):
         # A news take or story waits for the gap; a clip slot behind it renders meanwhile (2026-12-05: the
@@ -718,7 +753,7 @@ def _coach_extra(now, cfg) -> int:
     """Between slots, one of the coach's fresh ideas may become an extra Grok Imagine post."""
     fresh = coach_ideas.unused()
     limit = settings.get("COACH_EXTRA_POSTS_PER_DAY")
-    if not fresh or not limit or _start_refusal("imagine"):
+    if not fresh or not limit or _start_refusal("imagine") or not _extra_room(now, cfg):
         return 0
     prefix = f"coach/{now.date().isoformat()}/"
     taken = sum(1 for slot in store.slots_done(now) if slot.startswith(prefix))
