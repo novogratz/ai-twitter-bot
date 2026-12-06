@@ -1,3 +1,29 @@
+2026-12-06, 08:25, no Reply published from 07:48: X ignored Cmd+Return — From 07:48 every Reply came back
+"Submission outcome uncertain: no exact own-status receipt" (seven in a row) while the Operator's own answers
+from the phone went out. Read live six seconds after a send: the reply dialog still open at /compose/post, the
+text in it, its Reply button enabled, Safari frontmost: X's dialog ignored the Cmd+Return keystroke. Our Reply
+was not under the parent (checked on @miniii_codes' post). `_submit_or_abort` now reads the dialog after the
+keystroke (`_composer_left`): still open with its text under an enabled Post button three seconds later, it
+gets one click on that button; a dialog sending (button disabled, progress bar) or gone is left alone, so
+nothing is sent twice. Every write through the keystroke (posts, Replies, comment answers, shares) has it.
+The browser-layer write tests stub that check (`tests/x/conftest.py`); one test marked `real_composer_check`
+runs it.
+
+2026-12-06, 08:15, ChatGPT draws the opening still — The Operator: "for new grok imagine, you can use chat gpt
+to generate pictures first to help you, its open on safari", then "dont forget to use chat gpt to generate
+photos". With `CREATIVE_STILL_FIRST` (on locally) each Grok Imagine Agent clip first gets its opening frame from
+ChatGPT in Safari (`chatgpt_page.make_still`): a new chat in the ChatGPT tab, the prompt typed with insertText,
+Send, the "Generated image" read back from its blob in base64 slices, saved as JPEG in `state/<account>/stills/`
+(the latest forty). The concept now returns `still`, the first frame described as one photo; the Agent gets the
+picture through the page's image input (`grok_imagine._attach_image`, "Remove image" shows it attached) and is
+told to start from it as the very first frame. Verified live: a White House dance still and a WoW Forever still
+in about 30 seconds each, Trump, Elon and Optimus recognizable. All of it runs in the ChatGPT tab found by its
+address (`safari._run_js(target_prefix=...)`; a missing tab is added at the end of the front window by
+`safari.open_background_tab`, which never becomes the current tab): the bot's front tab never moves, and the
+still is drawn before Safari's lock is taken. A clip whose still fails (a refusal, a limit) starts from its
+storyboard alone. A Grok render was not tried from a second tab: the studio counts any new 60 fps file as its
+own render's.
+
 2026-12-06, 07:55, more face swaps, redothat busy all day, more dances and WoW — The Operator: "always do
 replace them anyway", "i want to see more face swap per day also", "i want redothat.ai to run all day almost",
 "i want to see more posts of grok imagine like more dances videos like we discussed breakdances and more
@@ -2735,6 +2761,7 @@ Account.
 | Studio (2026-12-04): slots, news leads, Grok Imagine concepts, the daily dance, coach ideas, watched-author responses | `src/creative/studio.py`, `src/creative/config.py`; the Account's `creative.toml` and prompt files |
 | Face swaps (2026-12-05): viral clips remade on redothat.ai with the cast, reviewed and posted | `src/creative/faceswap.py`, `src/x/redothat.py`, `twitter_client.post_faceswap`; jobs in `src/guards/faceswap_store.py` |
 | Growth (2026-12-05): follow relevant big accounts and big accounts that engage, like and answer their pinned post, like one other post | `src/replies/growth.py`, `src/x/growth_pages.py`, `twitter_client.like_courtesy_post`; picks in `src/guards/growth_store.py`; exact-status lifts in `src/core/courtesy.py` |
+| ChatGPT stills (2026-12-06): the opening frame of a Grok Imagine clip drawn in the ChatGPT tab, never the front tab | `src/x/chatgpt_page.py`, `studio._still`; `safari._run_js(target_prefix=)`, `safari.open_background_tab` |
 | Grok Imagine in Safari: generate a clip, hand it to X with Grok's own Post to X; the studio write chokepoint | `src/x/grok_imagine.py`, `twitter_client.post_creative`; claims in `src/guards/creative_store.py` |
 | Agent clips at 60 fps (2026-12-05): start in Agent mode with a song and the ffmpeg 60 fps request, measure each video's frame rate, post the 60 fps one | `grok_imagine.agent_submit`, `sixty_fps_ask`, `ask_agent`, `clip_facts`; `studio._make`, `_check_render`, `_advance_renders`; waiting list in `src/guards/render_store.py` |
 | Coach: read the Grok coach's half-hourly report, answer its picks, pass its ideas to the studio | `src/replies/coach.py`, `src/x/coach_page.py`, `src/core/coach_picks.py`, `src/creative/ideas.py` |

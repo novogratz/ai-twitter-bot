@@ -604,6 +604,7 @@ Safari restart, and nothing writes over the file:
 | `creative_renders.json` | Grok Imagine Agent clips still rendering or converting to 60 fps, the videos measured, the one ready to post; disposable |
 | `faceswap_jobs.json` | Face-swap remakes on redothat.ai: source, person, generation id, state, caption; declined sources |
 | `faceswap_clips/` | Downloaded face-swap remakes awaiting review or post |
+| `stills/` | Opening stills ChatGPT drew for Grok Imagine clips (the latest forty; disposable) |
 | `faceswap_lab_chat.json` | The Telegram lab group: its chat id, update offset, the group's messages and the links it sent |
 | `post_cleanup.json` | The 16-hour view rule: when it started and, per new post, its views and whether it was kept or deleted |
 | `growth_follows.json` | The growth routine's picks (relevant or engaged), the steps done for each, handles passed over, when each of our posts' likes and quotes lists was read, and the quotes of our posts with their like and Reply; disposable |

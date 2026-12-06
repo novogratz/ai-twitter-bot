@@ -48,9 +48,10 @@ def test_nested_complaint_is_recorded_before_reply_selection(mode):
 
 def test_public_search_covers_latest_and_top_with_one_reply_budget(mode, monkeypatch, memory_ledger):
     reads, sends = [], []
+    row = source()      # one status on both tabs (a fresh source() per read could straddle a clock tick)
     def read(query, **kwargs):
         reads.append((query, kwargs))
-        return [source()]
+        return [dict(row)]
     def run(job, candidates, cycle, **kwargs):
         sends.append((candidates, kwargs))
         return 1

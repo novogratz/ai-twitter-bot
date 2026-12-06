@@ -13,7 +13,8 @@
   never a cooking or studio sketch), Trump and Elon in the middle of every clip, made on grok.com/imagine in Safari and
   posted with Grok's own "Post to X" so X shows "Made with Grok Imagine"; six AI news takes quoting
   the hottest fresh AI post; up to three extra posts from the coach's ideas. With `CREATIVE_60FPS` each
-  clip is made in Grok's Agent mode, converted by the Agent with ffmpeg to 1080p at 60 fps, and posted
+  clip is made in Grok's Agent mode (with `CREATIVE_STILL_FIRST`, from an opening still ChatGPT draws in its
+  own Safari tab), converted by the Agent with ffmpeg to 1080p at 60 fps, and posted
   only once its frame rate measures 50 fps or more. The songs stay in `accounts/<account>/dance_music/`,
   out of git.
 - **Face swaps** (`FACESWAP_ENABLED`, 2026-12-05): viral clips with one or two big, clear faces

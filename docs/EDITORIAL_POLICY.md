@@ -2749,3 +2749,8 @@ them anyway" on every remake ("always do replace them anyway"). Studio: fourteen
 every other one a breakdance battle; five WoW Forever episodes; three gags), up to 16 a day (ceiling 20), 45
 studio and face-swap posts a day at most (ceiling 50), 25 minutes apart (was 40). Every other check (60 fps,
 first-viewer, excluded topics, the 16-hour view rule) is unchanged.
+
+2026-12-06, ChatGPT stills — The Operator: "use chat gpt to generate pictures first to help you", "dont forget to
+use chat gpt to generate photos". With `CREATIVE_STILL_FIRST` a Grok Imagine clip starts from an opening still
+ChatGPT draws in Safari; nothing is published by ChatGPT, the post is still Grok's own clip through Post to X,
+under every check of the studio.

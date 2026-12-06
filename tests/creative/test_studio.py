@@ -328,7 +328,7 @@ def agent(clock, settings_override, monkeypatch, tmp_path):
     monkeypatch.setattr(studio.active_hours, "require_active", lambda: None)
     fake = {"submitted": [], "asked": [], "pages": {}, "facts": {}, "posted": []}
     monkeypatch.setattr(studio.grok_imagine, "agent_submit",
-                        lambda prompt, audio=None: fake["submitted"].append((prompt, audio))
+                        lambda prompt, audio=None, image=None: fake["submitted"].append((prompt, audio))
                         or {"post_id": P1, "url": "u/" + P1, "before": [T0, T1]})
     monkeypatch.setattr(studio.grok_imagine, "open_post", lambda post: dict(fake["pages"][post], post=post))
     monkeypatch.setattr(studio.grok_imagine, "clip_facts", lambda video: fake["facts"].get(video, {}))
@@ -641,3 +641,30 @@ def test_a_refused_idea_says_which_word_refused_it(clock, monkeypatch, caplog):
     with caplog.at_level("INFO"):
         assert studio.concept("imagine", cfg=config.load()) == {}
     assert any("excluded word 'Shooting'" in r.getMessage() for r in caplog.records)
+
+
+def test_a_clip_starts_from_a_chatgpt_still_and_without_it_when_chatgpt_fails(clock, settings_override, monkeypatch, tmp_path):
+    """Operator, 2026-12-06: "use chat gpt to generate pictures first to help you", "dont forget to use chat gpt to
+    generate photos"."""
+    from contextlib import nullcontext
+    settings_override(CREATIVE_60FPS=True, CREATIVE_STILL_FIRST=True)
+    monkeypatch.setattr(studio.safari, "_safari_lock", nullcontext())
+    monkeypatch.setattr(studio.grok_imagine, "close_tab_on", lambda *hosts: True)
+    monkeypatch.setattr(studio.active_hours, "require_active", lambda: None)
+    monkeypatch.setattr(studio.render_store, "add", lambda **row: "r1")
+    asked, submitted = [], []
+    still = tmp_path / "still-1.jpg"
+    monkeypatch.setattr(studio.chatgpt_page, "make_still", lambda prompt, folder: asked.append(prompt) or still)
+    monkeypatch.setattr(studio.grok_imagine, "agent_submit", lambda prompt, audio=None, image=None:
+                        submitted.append((prompt, image)) or {"post_id": "p", "url": "u", "before": []})
+    idea = {"caption": "c", "prompt": "PREMISE: a scene.", "seconds": 10, "aspect": "16:9", "quote": "",
+            "idea": "i", "still": "Donald Trump and Elon Musk side by side in the East Room."}
+    assert studio._make("imagine", idea, "2026-12-04/08:45/imagine")
+    assert "East Room" in asked[0] and "16:9 landscape" in asked[0]
+    assert submitted[0][1] == still and "Start from the attached photo" in submitted[0][0]
+
+    def refuse(prompt, folder):
+        raise studio.chatgpt_page.ChatGPTError("no image: I can't help with that")
+    monkeypatch.setattr(studio.chatgpt_page, "make_still", refuse)
+    assert studio._make("imagine", idea, "2026-12-04/12:45/imagine")
+    assert submitted[1][1] is None and "Start from the attached photo" not in submitted[1][0]

@@ -48,14 +48,44 @@ def _paste_or_abort(text: str, tag: str) -> bool:
     return False
 
 
+# The composer dialog after Cmd+Return: "closed" once X took the post, "busy" while it sends, "open" when it
+# still holds text under an enabled Post button.
+_COMPOSER_LEFT = r"""(() => { const vis = e => !!e && e.getClientRects().length > 0;
+  const d = [...document.querySelectorAll('[role="dialog"]')].filter(vis)
+    .filter(x => x.querySelector('[data-testid="tweetButton"]')).pop();
+  if (!d) return 'closed';
+  const b = [...d.querySelectorAll('[data-testid="tweetButton"]')].filter(vis)[0];
+  const text = [...d.querySelectorAll('[data-testid^="tweetTextarea_"]')].map(e => e.innerText || '').join(' ').trim();
+  if (!b || !text) return 'closed';
+  if (b.getAttribute('aria-disabled') === 'true' || b.disabled || d.querySelector('[role="progressbar"]')) return 'busy';
+  if (__CLICK__) { b.click(); return 'clicked'; }
+  return 'open'; })()"""
+
+
 def _submit_or_abort(tag: str, target: str = "") -> bool:
     """Press Cmd+Return in the open composer. On failure the outcome is
-    unknown: return False, and the write is UNCONFIRMED."""
-    if safari._run_applescript(_SUBMIT_KEYSTROKE, timeout_s=safari.KEYSTROKE_TIMEOUT_S):
-        return True
-    log.warning(f"[{tag}] Submit keystroke failed; outcome unknown"
-                f"{': ' + target if target else '.'}")
-    return False
+    unknown: return False, and the write is UNCONFIRMED.
+
+    2026-12-06, from 07:48: X's reply dialog ignored Cmd+Return (the text stayed under an enabled Reply button,
+    seen live six seconds after the keystroke) and every Reply came back without a receipt. A dialog still
+    open with its text and an enabled button three seconds after the keystroke gets one click on its own
+    Post button; one that is sending or gone is left alone, so nothing is sent twice."""
+    if not safari._run_applescript(_SUBMIT_KEYSTROKE, timeout_s=safari.KEYSTROKE_TIMEOUT_S):
+        log.warning(f"[{tag}] Submit keystroke failed; outcome unknown"
+                    f"{': ' + target if target else '.'}")
+        return False
+    for _ in range(6):
+        time.sleep(0.5)
+        if _composer_left(click=False) != "open":
+            return True
+    clicked = _composer_left(click=True)
+    log.info(f"[{tag}] Cmd+Return left the composer open; its Post button: {clicked or 'unreadable'}.")
+    return True
+
+
+def _composer_left(*, click: bool) -> str:
+    """The composer dialog's state after Cmd+Return; with `click`, one click on its enabled Post button."""
+    return safari._run_js(_COMPOSER_LEFT.replace("__CLICK__", "true" if click else "false"), 5)
 
 
 def _scrub_metadata_leaks(text: str) -> str:

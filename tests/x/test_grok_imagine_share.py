@@ -111,3 +111,33 @@ def test_a_clip_reply_opens_xs_reply_composer_under_the_post_with_the_clip(monke
     with pytest.raises(grok_imagine.ImagineError, match="as a reply to @elonmusk"):
         grok_imagine.reply_with_clip("ac587dd1-599d-4884-8475-c7c801ed2a3c",
                                      "https://x.com/elonmusk/status/2129509012643238270", "thesimaximalist", timeout=0)
+
+
+def test_the_opening_still_goes_in_through_the_image_input(monkeypatch, tmp_path):
+    """Verified live on 2026-12-06: in Agent mode the page's image input takes the still, and the composer then
+    shows a "Remove image" button."""
+    still = tmp_path / "still-1.jpg"
+    still.write_bytes(b"\xff\xd8 fake jpeg" * 100)
+    monkeypatch.setattr(grok_imagine, "require_active", lambda: None)
+    monkeypatch.setattr(grok_imagine.time, "sleep", lambda s: None)
+    monkeypatch.setattr(grok_imagine.safari, "open_url", lambda url: True)
+    page = {"host": "grok.com", "editor": True, "signed_in": True, "agent": True, "submit": True, "post": "", "image": False}
+    scripts = []
+
+    def run_js(js, timeout=10, **kw):
+        scripts.append(js)
+        if "input[type=file]" in js and "/image/" in js:
+            page["image"] = True
+            return "set"
+        return "ok"
+    monkeypatch.setattr(grok_imagine.safari, "_run_js", run_js)
+
+    def click(label):
+        if label == "Submit":
+            page["post"] = "2cbdaa15-7d72-47a3-9b23-65a630f12bd8"
+        return True
+    monkeypatch.setattr(grok_imagine, "_click", click)
+    monkeypatch.setattr(grok_imagine, "state", lambda: dict(page))
+    monkeypatch.setattr(grok_imagine, "_type_prompt", lambda prompt: None)
+    started = grok_imagine.agent_submit("A clip", image=still)
+    assert started["post_id"] and page["image"] and any("image/jpeg" in js for js in scripts)

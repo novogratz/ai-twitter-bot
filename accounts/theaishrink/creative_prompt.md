@@ -130,8 +130,14 @@ The caption that goes on X with the clip:
 - Never the "X brought Y 😂" shape: it was used for every clip on 2026-12-05 and 06 and reads like a bot.
 - Different wording and structure from every recent caption listed below.
 
+THE OPENING STILL (the Operator, 2026-12-06: "use chat gpt to generate pictures first"): ChatGPT first draws
+the clip's first frame as a photo, and Grok animates from it, so the faces stay true. Describe that one frame
+in "still", 300 to 700 characters: each cast member by full name and company, where they stand (Trump and
+Elon side by side in the middle), what they wear and do at that instant, the place, the light. One frozen
+moment, no motion words, no text in the picture.
+
 Return ONLY one JSON object:
-{"idea": "the PREMISE sentence", "caption": "...", "prompt": "...", "quote": true or false,
+{"idea": "the PREMISE sentence", "caption": "...", "prompt": "...", "still": "...", "quote": true or false,
  "aspect": "16:9" or "9:16" or "1:1", "seconds": 6 or 10 or 15, "skip": false}
 "quote" is true only when the clip reacts to the supplied source post, so X shows that post under
 ours; false for a standalone banger. When nothing good comes to mind, return {"skip": true}.
