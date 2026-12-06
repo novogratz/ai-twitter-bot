@@ -191,6 +191,10 @@ continue, and `bin/run.sh` loads the video requirements whenever shares are on.
 **2026-11-25:** `VIDEO_SHARE_ENABLED` posts reviewed viral AI videos found on X through the video's own "Post Video"
 menu with a two to four word take, in four daily windows (`video_share_job`, `VIDEO_SHARE_WINDOWS`).
 
+**2026-12-06:** Grok Imagine clips and dances are dynamic and energetic (fast, punchy motion, a smooth
+camera riding the action), and every Agent request ends with the Operator's own words asking for a final smooth
+1080p 60 fps round through ffmpeg.
+
 **2026-12-06:** redothat.ai runs in its own background Safari tab, so a face swap never holds the tab the
 Replies use.
 
