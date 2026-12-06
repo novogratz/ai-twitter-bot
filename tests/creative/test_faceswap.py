@@ -793,3 +793,12 @@ def test_a_render_check_takes_no_safari_lock(clock, monkeypatch):
            "at": faceswap.active_hours.now_local().isoformat()}
     monkeypatch.setattr(faceswap.store, "update", lambda ident, **fields: None)
     faceswap._advance(job, faceswap.active_hours.now_local())
+
+
+def test_the_swap_review_refuses_a_clip_where_the_person_is_laughed_at():
+    """2026-12-06: a TV guest laughed at by the audience for naming Elon Musk the top visionary, remade with Donald
+    Trump's face, was rated 8/10 and set aside by hand: the review judged the frames only, never the clip's story."""
+    import inspect
+    source = inspect.getsource(faceswap.review)
+    assert "never the butt of the joke" in source and "laughs at, boos or mocks" in source
+    assert "Judge only what the frames show" not in source
