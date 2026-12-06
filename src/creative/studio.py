@@ -128,9 +128,10 @@ def _since(hours: int) -> str:
     return (active_hours.now_local() - timedelta(hours=hours)).date().isoformat()
 
 
-def _search(query: str, *, max_tweets=20):
+def _search(query: str, *, max_tweets=20, tab: str = "top", scroll_passes: int = 2):
     try:
-        return scraper.scrape_x_search(query, max_tweets=max_tweets, tab="top", text_limit=1200) or []
+        return scraper.scrape_x_search(query, max_tweets=max_tweets, tab=tab, text_limit=1200,
+                                       scroll_passes=scroll_passes) or []
     except (active_hours.OutsideActiveHours,):
         raise
     except Exception:

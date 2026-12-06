@@ -282,7 +282,7 @@ def test_an_empty_search_moves_on_to_the_next_query(monkeypatch):
     seen = []
     monkeypatch.setattr(faceswap, "_cursor", {"query": 0})
 
-    def search(query, max_tweets=20):
+    def search(query, max_tweets=20, **kwargs):
         seen.append(query)
         return [] if len(seen) < 2 else [{"url": "https://x.com/someone/status/2129000000000000001", "text": "iconic",
                                          "likes": 50000}]
@@ -848,3 +848,15 @@ def test_the_start_sheet_script_prefers_an_anyway_button_and_never_cancels():
     from src.x import redothat
     script = redothat._CONFIRM_SHEET
     assert "feuille=confirmer" in script and "/anyway/i" in script and "cancel|back|change|close" in script
+
+
+
+def test_each_round_of_searches_reads_the_other_tab(monkeypatch):
+    """2026-12-06: every Top search showed the same clips, already tried, and redothat sat idle from 12:53."""
+    from src.creative import studio
+    cfg = config.load()
+    tabs = []
+    monkeypatch.setattr(studio, "_search", lambda query, **k: tabs.append((k.get("tab"), k.get("scroll_passes"))) or [])
+    monkeypatch.setattr(faceswap, "_cursor", {"query": len(cfg.faceswap_queries) - 1})
+    faceswap.candidates(cfg, reads=2)                 # the last query of a Top round, then the first of a Latest one
+    assert tabs == [("top", 3), ("live", 3)]
