@@ -93,10 +93,11 @@ def _advance(job: dict, now) -> None:
     from ..x import redothat
     status = redothat.status(job["id"])          # redothat's own tab: no Safari lock (2026-12-06)
     store.update(job["id"], checked=now.isoformat())
-    log.info("[FACESWAP] Remake %s (%s): %s.", job["id"], job["person"], status)
+    why = redothat.failure_reason(job["id"]) if status == "failed" else ""
+    log.info("[FACESWAP] Remake %s (%s): %s%s.", job["id"], job["person"], status, f" ({why.rstrip('.')})" if why else "")
     if status == "failed":
-        store.update(job["id"], state="failed", reason="redothat reported a failed render")
-        lab_chat.say(f"❌ Render failed on redothat ({job['person']}): {job['source']}\n"
+        store.update(job["id"], state="failed", reason=f"redothat: {why}" if why else "redothat reported a failed render")
+        lab_chat.say(f"❌ Render failed on redothat ({job['person']}){': ' + why if why else ''}\n{job['source']}\n"
                      "Not redone (Benoit's rule): the next clip starts now.")
     elif status == "done":
         _finish(job)

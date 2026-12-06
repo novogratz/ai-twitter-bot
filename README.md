@@ -192,6 +192,7 @@ continue, and `bin/run.sh` loads the video requirements whenever shares are on.
 menu with a two to four word take, in four daily windows (`video_share_job`, `VIDEO_SHARE_WINDOWS`).
 
 **2026-12-06:** face-swap searches alternate X's Top and Latest tabs, four viewports each.
+A render redothat fails is logged and told to the lab group with redothat's own reason.
 
 **2026-12-06:** a redothat Start that leads to no generation page waits 60 s, then logs what the page says.
 When redothat asks "Start anyway?" (its heads-up about the start of the video), the bot clicks "Start anyway",
