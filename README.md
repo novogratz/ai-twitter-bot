@@ -191,7 +191,7 @@ continue, and `bin/run.sh` loads the video requirements whenever shares are on.
 **2026-11-25:** `VIDEO_SHARE_ENABLED` posts reviewed viral AI videos found on X through the video's own "Post Video"
 menu with a two to four word take, in four daily windows (`video_share_job`, `VIDEO_SHARE_WINDOWS`).
 
-**2026-12-06:** face-swap searches alternate X's Top and Latest tabs by round, four viewports each.
+**2026-12-06:** face-swap searches alternate X's Top and Latest tabs, four viewports each.
 
 **2026-12-06:** a redothat Start that leads to no generation page waits 60 s, then logs what the page says.
 When redothat asks to confirm the start ("Heads-up about the start of the video"), the bot confirms it, an "anyway"

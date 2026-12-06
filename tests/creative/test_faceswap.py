@@ -859,6 +859,11 @@ def test_each_round_of_searches_reads_the_other_tab(monkeypatch):
     cfg = config.load()
     tabs = []
     monkeypatch.setattr(studio, "_search", lambda query, **k: tabs.append((k.get("tab"), k.get("scroll_passes"))) or [])
-    monkeypatch.setattr(faceswap, "_cursor", {"query": len(cfg.faceswap_queries) - 1})
-    faceswap.candidates(cfg, reads=2)                 # the last query of a Top round, then the first of a Latest one
-    assert tabs == [("top", 3), ("live", 3)]
+    n = len(cfg.faceswap_queries)
+    monkeypatch.setattr(faceswap, "_cursor", {"query": 0})
+    faceswap.candidates(cfg, reads=3)                 # Top and Latest in turn from the first search
+    assert tabs == [("top", 3), ("live", 3), ("top", 3)]
+    tabs.clear()
+    monkeypatch.setattr(faceswap, "_cursor", {"query": n})
+    faceswap.candidates(cfg, reads=1)                 # the next round reads the first query on the other tab
+    assert tabs == [("live" if n % 2 == 0 else "top", 3)]
