@@ -1,3 +1,9 @@
+2026-12-05, 21:00, comment answers skip the comments we answered — From 20:38 to 20:46 a pass opened 14
+comments under our posts and answered one: X does not always draw our answer under a comment on the post's
+page, so after each restart (six tonight) the pass re-opened comments it had answered, only to look for a
+follow-up to heart. A comment in the Replied store is now closed without a read (we never answer a
+follow-up, so it is not one), and each pass logs why the others went unanswered ("not answered: ...").
+
 2026-12-05, 20:45, no film or TV clips for face swaps; a report for Pierre — Benoit in the group: "pierre ...
 cares about ReDoThat.ai give him a report", then "give some tips on what to improve? And how?". Of the day's
 12 remakes, 3 posted (Trump 8 and 7, Jensen 8, later deleted by Benoit), three came back "Done" with the
