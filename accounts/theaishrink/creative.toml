@@ -151,8 +151,9 @@ faceswap_queries = [
   '(viral OR "went viral" OR "can.t stop watching" OR "on repeat") filter:native_video -filter:replies min_faves:10000',
 ]
 faceswap_min_likes = 10000
-# Whom each new remake shows, in turn (2026-12-05: Trump's and Jensen's swaps passed the review, 2 of 2 and
-# 1 of 1; Elon's and Dario's did not, 0 of 3 and 0 of 2): Trump and Jensen twice in six.
-faceswap_rotation = ["Donald Trump", "Jensen Huang", "Elon Musk", "Donald Trump", "Jensen Huang", "Dario Amodei"]
+# Whom each new remake shows, in turn. 2026-12-05: Trump's two posted swaps worked; the Operator deleted the
+# Jensen one ("this is shit Jensen doesn't look like Jensen"), and Elon's and Dario's did not pass the review
+# (0 of 3, 0 of 2): Trump three times in six, each of the others once.
+faceswap_rotation = ["Donald Trump", "Elon Musk", "Donald Trump", "Jensen Huang", "Donald Trump", "Dario Amodei"]
 # The person named in the caption, and the profile label on redothat.ai.
 faceswap_profiles = { "Elon Musk" = "Elon true", "Donald Trump" = "Trump", "Jensen Huang" = "Jensen Huang", "Dario Amodei" = "Dario" }

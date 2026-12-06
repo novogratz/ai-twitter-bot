@@ -1,3 +1,18 @@
+2026-12-05, 19:50, the lab bot answers Benoit and makes his clips; replies per his tips — The Operator:
+"please have bot respond to benoit in channel and do what benoit asks". In the redothat.ai group the bot now
+answers every message of Benoit's (first name "Benoit", `lab_chat.is_operator`) and any message naming
+@RedothatAiBot with a Grok answer built on live facts (`faceswap._live_status`: replies today, studio posts,
+clips rendering, next slots, the studio's recent events, face swaps); a clip idea of Benoit's is queued
+(`lab_chat.add_idea`) and the studio makes it next among the clips, after a watched-author clip, under the
+ceilings and the 40-minute spacing, without the viewer score (his idea is his call; the excluded topics and
+faces still apply). Anything else is passed to the operator's session, which reads the inbox. The 30-minute
+report opens on the top 3 posts of the last 48 hours with their source (one X search of our originals), as
+he asked at 16:46. His tips at 19:26 ("Reply with substance ... instead of one-word comments", "Ask better
+questions ... that invite personal experiences and opinions", "Be consistent with your community"): the quick
+card (12%, was 26%) must add something, open questions are 12% (was 2%), thank-yous answer what was said and
+make people feel welcome instead of two-to-six-word thanks. Face swaps: Trump three times in six (he deleted
+the Jensen swap: "Jensen doesn't look like Jensen").
+
 2026-12-05, 18:20, comment answers read our commented posts; "Bill Gates", not castle gates — The
 Operator: "bot is not replying to all the replies we got", after "there are so many replies on my posts
 that are not answered by bot like literally the top post that is close to 200k today". The mentions tab is
@@ -14,7 +29,10 @@ Face swaps: from 13:00 to 18:30 only three remakes started; most clips were decl
 two-to-three-minute Fetch (0 or 4-6 faces, or 60 s long). The X search now reads each card's video length
 badge (`scraper.video_seconds`), and a clip it shows longer than `FACESWAP_MAX_SECONDS` never reaches
 redothat; an unknown length still goes to redothat's own check. Each comment page is read at Reply priority: at routine
-priority the first pass answered three comments in thirteen minutes on a post with 197 replies.
+priority the first pass answered three comments in thirteen minutes on a post with 197 replies. A reply
+X draws with one of ours right under it is already answered and is not opened (19:16-19:27, a pass opened
+twenty answered replies and answered none); the post page is scrolled eight viewports to reach the newer
+ones, and each pass logs how many comments it found already answered.
 
 2026-12-05, 18:00, dances, majestic fantasy and epic gags; more face swaps; redothat tabs closed — The
 Operator, on a pancake-flip clip: "wtf are those stupid post trump and elon cooking ... I said make music

@@ -29,8 +29,9 @@ Your post: "{original_tweet}"
 Their comment (from @{author}): "{tweet_text}"
 
 {thanks_style}
-- Two to six words, one line, at most {max_words} words and {max_chars} characters. One emoji that fits their mood, at the end.
-- Answer what THEY said: thank a compliment, share the laugh, answer a simple question about the post in a few words.
+- One short line, at most {max_words} words and {max_chars} characters, that answers what THEY said and adds something
+  (never just "thanks"): a compliment gets a warm thank-you with a detail, a joke gets the laugh back, a simple
+  question about the post gets a few-word answer. Make them feel welcome. One emoji that fits their mood, at the end.
 - Your last thank-yous were: {recent}. Do not reuse one of them; "Thanks" with a different emoji is not a new line.
 - No link, no @mention, no hashtag, no question that asks for engagement, no invented personal detail
   (where you live, family, plans), no claim about anything you cannot see in the two texts above.
@@ -156,7 +157,7 @@ def run_thanks_cycle():
     per_cycle = 10 if fresh else settings.get("THANKS_PER_CYCLE")
     _forget()
     maximum_age = timedelta(hours=settings.get("THANKS_MAX_AGE_HOURS"))
-    shipped = reads = hearts = 0
+    shipped = reads = hearts = closed = 0
     seen = set()
     for raw in _candidates(active_hours.now_local()):
         if shipped >= per_cycle or reads >= 2 * per_cycle:
@@ -198,6 +199,7 @@ def run_thanks_cycle():
             continue
         if page.get("already_replied") or (page and not page.get("text", "").strip()):
             _done[url] = time.monotonic()
+            closed += 1
             continue
         if not page:
             continue  # a plain mention, a deeper thread, or a page that did not load
@@ -228,5 +230,6 @@ def run_thanks_cycle():
             except Exception:
                 log.exception("[THANKS] Engagement log failed for a shipped Reply %s", url)
     if shipped or reads:
-        log.info("[THANKS] %d comment(s) read, %d thanked, %d follow-up(s) hearted.", reads, shipped, hearts)
+        log.info("[THANKS] %d comment(s) read, %d thanked, %d already answered, %d follow-up(s) hearted.",
+                 reads, shipped, closed, hearts)
     return shipped

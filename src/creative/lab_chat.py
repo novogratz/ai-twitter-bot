@@ -13,6 +13,7 @@ The bot (TELEGRAM_FACESWAP_TOKEN) posts to the first group it is added to; the c
 """
 import json
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -23,7 +24,8 @@ from ..core import settings
 from ..core.logger import log
 from ..core.state_store import DISPOSABLE, StateFile
 
-STATE = StateFile("faceswap_lab_chat.json", {"chat": None, "offset": 0, "inbox": [], "requests": []}, DISPOSABLE)
+STATE = StateFile("faceswap_lab_chat.json", {"chat": None, "offset": 0, "inbox": [], "requests": [], "ideas": []},
+                  DISPOSABLE)
 API = "https://api.telegram.org/bot{token}/{method}"
 LINK = re.compile(r"https?://(?:www\.|m\.|vm\.|vt\.)?(?:x\.com|twitter\.com|tiktok\.com|instagram\.com)/\S+", re.I)
 PEOPLE = {"elon": "Elon Musk", "musk": "Elon Musk", "trump": "Donald Trump", "jensen": "Jensen Huang",
@@ -116,7 +118,7 @@ def poll() -> list:
                 continue
             sender = message.get("from") or {}
             row = {"id": message.get("message_id"), "from": sender.get("first_name") or sender.get("username") or "?",
-                   "text": text[:2000], "at": message.get("date")}
+                   "from_id": sender.get("id"), "text": text[:2000], "at": message.get("date")}
             data["inbox"] = (data.get("inbox", []) + [row])[-300:]
             for link in LINK.findall(text):
                 data["requests"].append({"url": link.rstrip(").,"), "person": _person(text), "from": row["from"],
@@ -138,3 +140,38 @@ def settle_request(url: str, state: str) -> None:
             if row["url"] == url and row.get("state") == "queued":
                 row["state"] = state
         STATE.write(data)
+
+
+# The Operator, 2026-12-05: "please have bot respond to benoit in channel and do what benoit asks". The group
+# holds only him, Pierre and the bot; he shows as "Benoit F.".
+OPERATOR = "benoit"
+
+
+def is_operator(row: dict) -> bool:
+    return str(row.get("from", "")).strip().lower().startswith(OPERATOR)
+
+
+def add_idea(text: str, by: str) -> str:
+    """A Grok Imagine clip the Operator asked for in the group: the studio makes it next."""
+    ident = uuid.uuid4().hex[:8]
+    with STATE._lock:
+        data = STATE.read()
+        data["ideas"] = (data.get("ideas", []) + [{"id": ident, "text": text[:1500], "from": by, "state": "queued",
+                                                    "at": time.time()}])[-50:]
+        STATE.write(data)
+    return ident
+
+
+def next_idea() -> dict:
+    """The oldest clip idea of the Operator's not made yet."""
+    return next((row for row in STATE.read().get("ideas", []) if row.get("state") == "queued"), {})
+
+
+def settle_idea(ident: str, state: str) -> None:
+    with STATE._lock:
+        data = STATE.read()
+        for row in data.get("ideas", []):
+            if row.get("id") == ident and row.get("state") == "queued":
+                row["state"] = state
+        STATE.write(data)
+

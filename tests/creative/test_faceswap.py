@@ -45,10 +45,11 @@ def test_the_cast_takes_turns(clock):
     assert faceswap._next_person(cfg) == ("Donald Trump", "Trump")
 
 
-def test_the_live_account_shows_trump_and_jensen_twice_in_six(clock):
+def test_the_live_account_shows_trump_three_times_in_six(clock):
     cfg = config.load()
     assert [faceswap._next_person(cfg)[0]] == ["Donald Trump"]
-    assert sorted(cfg.faceswap_rotation).count("Donald Trump") == 2 and cfg.faceswap_rotation.count("Jensen Huang") == 2
+    assert cfg.faceswap_rotation.count("Donald Trump") == 3
+    assert all(cfg.faceswap_rotation.count(name) == 1 for name in ("Elon Musk", "Jensen Huang", "Dario Amodei"))
 
 
 def test_face_swaps_share_the_studio_spacing_and_have_their_own_daily_ceiling(clock, settings_override):
@@ -453,3 +454,62 @@ def test_a_clip_the_search_shows_as_too_long_never_reaches_redothat(monkeypatch,
 def test_video_length_badge(badge, seconds):
     from src.x import scraper
     assert scraper.video_seconds(badge) == seconds
+
+
+def _lab(monkeypatch, said, answer):
+    from src.creative import studio
+    monkeypatch.setattr(faceswap.lab_chat, "enabled", lambda: True)
+    monkeypatch.setattr(faceswap.lab_chat, "chat_id", lambda: 42)
+    monkeypatch.setattr(faceswap.lab_chat, "say", lambda text: said.append(text) or True)
+    monkeypatch.setattr(faceswap, "_live_status", lambda now=None: "Now: 19:40. Clips rendering now: none.")
+    monkeypatch.setattr(studio, "_ask", lambda prompt, label: answer(prompt))
+
+
+def test_benoit_gets_an_answer_and_his_clip_idea_is_queued_for_the_studio(clock, monkeypatch):
+    """The Operator, 2026-12-05: "please have bot respond to benoit in channel and do what benoit asks"."""
+    said, prompts = [], []
+    _lab(monkeypatch, said, lambda prompt: prompts.append(prompt) or {
+        "reply": "On it: Elon and Optimus riding a dragon over Stormwind, next clip.", "action": "clip",
+        "idea": "Elon and Optimus ride a dragon over Stormwind at sunrise."})
+    monkeypatch.setattr(faceswap.lab_chat, "poll", lambda: [{"id": 1, "from": "Benoit F.", "text": "make a clip of elon riding a dragon"}])
+    faceswap.run_lab_chat_cycle()
+    assert "next clip" in said[0] and "Queued as the next Grok Imagine clip" in said[0]
+    assert faceswap.lab_chat.next_idea()["text"] == "Elon and Optimus ride a dragon over Stormwind at sunrise."
+    assert "Live facts:" in prompts[0] and "(Benoit, the Operator)" in prompts[0]
+
+
+def test_only_benoit_queues_clips_and_the_groups_own_talk_gets_no_answer(clock, monkeypatch):
+    said = []
+    _lab(monkeypatch, said, lambda prompt: {"reply": "Sure!", "action": "clip", "idea": "a clip"})
+    monkeypatch.setattr(faceswap.lab_chat, "poll", lambda: [
+        {"id": 2, "from": "Pierre", "text": "@RedothatAiBot make a clip of a cat"},
+        {"id": 3, "from": "Pierre", "text": "benoit did you see the new render?"}])
+    faceswap.run_lab_chat_cycle()
+    assert said == ["Sure!"] and not faceswap.lab_chat.next_idea()
+
+
+def test_a_failed_answer_still_acknowledges_the_message(clock, monkeypatch):
+    said = []
+    _lab(monkeypatch, said, lambda prompt: {})
+    monkeypatch.setattr(faceswap.lab_chat, "poll", lambda: [{"id": 4, "from": "Benoit F.", "text": "what's up?"}])
+    faceswap.run_lab_chat_cycle()
+    assert said and said[0].startswith("📝 Noted Benoit F.")
+
+
+def test_the_report_opens_on_the_48_hour_top_three_with_sources(clock, monkeypatch):
+    """The Operator, 2026-12-05: "please show last 48h ranking top 3 posts as well at the top and source of post"."""
+    from datetime import datetime
+    from src.creative import studio
+    from src.x import reply_metrics
+    now = datetime.fromisoformat("2026-12-05T19:40:00-05:00")
+    viral = "https://x.com/thesimaximalist/status/2129066796330426854"
+    other = "https://x.com/thesimaximalist/status/2129234418913161512"
+    monkeypatch.setattr(studio, "_search", lambda query, **k: [
+        {"url": other, "views": 900, "likes": 30, "replies": 4},
+        {"url": viral, "views": 190000, "likes": 2500, "replies": 198},
+        {"url": "https://x.com/someone/status/2129234418913161599", "views": 10 ** 7, "likes": 1, "replies": 1}])
+    monkeypatch.setattr(reply_metrics, "own_posts_today", lambda **k: [])
+    text = faceswap.report_text(now)
+    top = text.split("🏆 Top 3, last 48 h:")[1]
+    assert top.index(viral) < top.index(other) and "someone" not in top and "👁 190,000" in top
+    assert text.index("🏆 Top 3, last 48 h:") < text.index("No post of ours read today yet.")

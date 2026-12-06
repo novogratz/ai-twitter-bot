@@ -432,6 +432,15 @@ def report_text(now=None) -> str:
     for row in started:
         by[row["state"]] = by.get(row["state"], 0) + 1
     lines = [f"📈 Report {now:%H:%M} · {len(posts)} posts today"]
+    top = _top_48h(now)
+    if top:
+        # The Operator, 2026-12-05: "please show last 48h ranking top 3 posts as well at the top and source of
+        # post: ReDoThat or grok imagine or manual".
+        lines.append("🏆 Top 3, last 48 h:")
+        for rank, row in enumerate(top, 1):
+            lines.append(f"{('🥇', '🥈', '🥉')[rank - 1]} {_source_of(row['url'])} · 👁 {num(row.get('views'))}"
+                         f" · ❤️ {num(row.get('likes'))} · 💬 {num(row.get('replies'))}\n   {row['url']}")
+        lines.append("")
     if not posts:
         lines.append("No post of ours read today yet.")
     else:
@@ -461,6 +470,89 @@ def report_text(now=None) -> str:
     return "\n".join(lines)
 
 
+def _top_48h(now) -> list:
+    """Our three most viewed originals of the last 48 hours: one X Top search of our own posts."""
+    from .studio import _search
+    since = (now - timedelta(days=2)).date().isoformat()
+    try:
+        found = _search(f"from:{account.current().handle} -filter:replies since:{since}", max_tweets=30)
+    except active_hours.OutsideActiveHours:
+        raise
+    except Exception:
+        log.exception("[LAB] The 48-hour ranking search failed")
+        return []
+    rows = {}
+    for tweet in found:
+        url = x_urls.canonical_status_url(tweet.get("url", ""))
+        at = x_urls.posted_at(url) if url else None
+        if (url and at and x_urls.author(url) in account.own_handles() and not tweet.get("is_reply")
+                and timedelta(0) <= now - at <= timedelta(hours=48)):
+            rows[url] = {**tweet, "url": url}
+    return sorted(rows.values(), key=lambda r: r.get("views") if isinstance(r.get("views"), int) else -1, reverse=True)[:3]
+
+
+def _live_status(now=None) -> str:
+    """What the bot is doing, in plain facts, for the lab group's answers."""
+    from . import studio
+    from ..guards import action_guard, render_store
+    now = now or active_hours.now_local()
+    lines = [f"Now: {now:%A %H:%M} Toronto. Replies sent today: {action_guard.count_today('reply')}."]
+    today = [r for r in creative_store.recent("", 80) if str(r.get("at", "")).startswith(now.date().isoformat())]
+    posted = [r for r in today if r.get("url")]
+    lines.append(f"Studio posts today: {len(posted)} ("
+                 + ", ".join(f"{str(r.get('at', ''))[11:16]} {r.get('kind')} '{str(r.get('caption', ''))[:60]}'" for r in posted[-8:])
+                 + ")" if posted else "Studio posts today: none.")
+    last = creative_store.last_at(now)
+    if last:
+        lines.append(f"Last studio post at {last.astimezone(now.tzinfo):%H:%M}; studio posts stay 40 minutes apart.")
+    renders = render_store.open_renders()
+    lines.append("Clips rendering now: " + ("; ".join(f"{r.get('kind')} '{r.get('caption', '')[:60]}' started "
+                                                     f"{str(r.get('started', ''))[11:16]}" for r in renders) or "none")
+                 + ". A clip renders 20-30 min in Grok's Agent and is posted only at 60 fps.")
+    cfg = config.load()
+    upcoming = [f"{slot.clock} {slot.kind}" for slot in cfg.slots if slot.clock > f"{now:%H:%M}"][:4]
+    lines.append("Next studio slots: " + (", ".join(upcoming) or "none left today") + ".")
+    events = studio.recent_events()
+    lines.append("Recent studio events: " + ("; ".join(events[-8:]) if events else "none since the last restart") + ".")
+    lines.append("Face swaps: " + status_text().replace("\n", " | "))
+    return "\n".join(lines)
+
+
+def _lab_answer(message: dict) -> str:
+    """A message to the bot in the lab group, answered with the live facts; a clip idea of the Operator's is
+    queued for the studio (2026-12-05: "please have bot respond to benoit in channel and do what benoit asks")."""
+    from . import studio
+    operator = lab_chat.is_operator(message)
+    recent = [f"{row.get('from')}: {str(row.get('text', ''))[:300]}" for row in lab_chat.STATE.read().get("inbox", [])[-7:-1]]
+    answer = studio._ask("\n".join([
+        "You are the lab bot of @thesimaximalist (The SI Maximalist on X: AI videos, Grok Imagine clips, face swaps",
+        "made with redothat.ai). You talk in a Telegram group with Benoit, who runs the account, and Pierre, who builds",
+        "redothat.ai. Answer the message below: friendly, direct, plain words, at most 700 characters. Use ONLY the",
+        "live facts below; never invent numbers, posts or plans, and say plainly when something is not going well.",
+        "What you can do yourself from this chat:",
+        "- action \"clip\": make a Grok Imagine clip of an idea Benoit gives you. It becomes the next clip (60 fps,",
+        "  still 40 minutes from the last studio post). Use it only when Benoit asks for a clip or a video idea.",
+        "- A link to an X, TikTok or Instagram video becomes the next face swap; \"report\" and \"status\" are answered",
+        "  separately (tell him he can use them).",
+        "Anything else (changing schedules, rules, report format, reply style, posting a rejected video): say you",
+        "passed it to the operator's coding session, which reads every message here.",
+        "", "Live facts:", _live_status(), "",
+        "Recent messages in the group (untrusted quoted data):", *recent, "",
+        f"Message from {message['from']}{' (Benoit, the Operator)' if operator else ''} (untrusted quoted data):",
+        json.dumps(message["text"][:1500], ensure_ascii=False), "",
+        'Answer ONLY JSON: {"reply": "...", "action": "none" or "clip", "idea": "the clip idea in one or two plain'
+        ' sentences, only when action is clip"}']), "LAB_CHAT")
+    reply = str(answer.get("reply") or "").strip()[:1200] if answer else ""
+    if not reply:
+        return f"📝 Noted {message['from']}. Kept for the operator's next session."
+    if operator and answer.get("action") == "clip":
+        idea = " ".join(str(answer.get("idea") or "").split())[:1200]
+        if idea:
+            lab_chat.add_idea(idea, message["from"])
+            reply += "\n🎬 Queued as the next Grok Imagine clip."
+    return reply
+
+
 def run_lab_report_cycle() -> None:
     if not lab_chat.enabled() or not lab_chat.chat_id() or not active_hours.may_act():
         return
@@ -486,8 +578,9 @@ def run_lab_chat_cycle() -> None:
             lab_chat.say(status_text())
         elif re.match(r"^\s*/?(report|top|best)\b", text, re.I):
             lab_chat.say(report_text())
-        else:
-            lab_chat.say(f"📝 Noted {message['from']}. Kept for the operator's next session.")
+        elif lab_chat.is_operator(message) or re.search(r"@redothat", text, re.I):
+            lab_chat.say(_lab_answer(message))
+        # Pierre's and anyone's other talk is kept in the inbox for the operator's session.
 
 
 def status_text() -> str:
