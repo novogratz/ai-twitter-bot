@@ -313,23 +313,28 @@ def _next_person(cfg) -> tuple:
 
 
 def candidates(cfg, *, reads: int = 6) -> list:
-    """Fresh viral clips from X Top searches, most-liked first, never tried before: the next query
-    in turn, then the next while none of the clips is usable (up to `reads` searches)."""
+    """Fresh viral clips from X searches, most-liked first, never tried before: the next query in turn,
+    then the next while none of the clips is usable (up to `reads` searches).
+
+    2026-12-06: every Top search showed the same eight or nine clips, already tried, and redothat sat idle
+    from 12:53. Each round of the queries now reads X's other tab: Top, then Latest (the newest clips past
+    the like floor), and four viewports instead of three."""
     queries = list(cfg.faceswap_queries)
     found = []
     for _ in range(min(reads, len(queries))):
-        found = _one_search(cfg, queries[_cursor["query"] % len(queries)])
+        tab = ("top", "live")[(_cursor["query"] // len(queries)) % 2]
+        found = _one_search(cfg, queries[_cursor["query"] % len(queries)], tab=tab)
         _cursor["query"] += 1
         if found:
             break
     return found
 
 
-def _one_search(cfg, query: str) -> list:
+def _one_search(cfg, query: str, *, tab: str = "top") -> list:
     from .studio import _search
     since = (active_hours.now_local() - timedelta(days=_SEARCH_DAYS)).date().isoformat()
     found, dropped = [], {}
-    for tweet in _search(f"{query} since:{since}", max_tweets=30):
+    for tweet in _search(f"{query} since:{since}", max_tweets=40, tab=tab, scroll_passes=3):
         url = x_urls.canonical_status_url(tweet.get("url", ""))
         text = " ".join((tweet.get("text") or "").split())
         likes = tweet.get("likes")
@@ -343,7 +348,8 @@ def _one_search(cfg, query: str) -> list:
             dropped[why] = dropped.get(why, 0) + 1
             continue
         found.append({"url": url, "text": text, "likes": likes})
-    log.info("[FACESWAP] Search found %d usable clip(s); dropped %s.", len(found), dropped or "none")
+    log.info("[FACESWAP] Search (%s) found %d usable clip(s); dropped %s.", "Latest" if tab == "live" else "Top",
+             len(found), dropped or "none")
     return sorted(found, key=lambda row: row["likes"], reverse=True)
 
 
