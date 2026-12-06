@@ -299,3 +299,19 @@ def test_each_pass_says_why_comments_were_not_answered(thanking, monkeypatch, ca
         commenter_thanks.run_thanks_cycle()
     line = [r.getMessage() for r in caplog.records if "comment(s) read" in r.getMessage()][0]
     assert "2 comment(s) read, 0 thanked" in line and "not under our post or not loaded 1" in line and "send refused 1" in line
+
+
+def test_a_commenter_we_replied_to_elsewhere_today_is_still_answered(thanking, monkeypatch, settings_override):
+    """2026-12-05, Benoit: "Make sure you do reply to each and every person": five of eight comments in the 21:21
+    pass were refused because their authors had a Reply from us elsewhere that day."""
+    from src.guards import action_guard, reply_budget
+    settings_override(REPLY_INVITED_ONLY=True)
+    monkeypatch.setattr(reply_budget, "used_today", lambda author="": 1 if author else 0)
+    monkeypatch.setattr(reply_budget, "ceiling", lambda: 1400)
+    assert reply_admission.judge_comment(COMMENT)
+    assert "already received a Reply" in reply_budget.refusal(COMMENT)          # ordinary Replies: unchanged
+    monkeypatch.setattr(reply_budget, "ceiling", lambda: 0)
+    assert reply_admission.judge_comment(COMMENT).refusal is reply_admission.Refusal.DAILY_CAP   # the ceiling holds
+    monkeypatch.setattr(reply_budget, "ceiling", lambda: 1400)
+    monkeypatch.setattr(action_guard, "can_debate_turn", lambda author: (False, "debate turn cap reached (4/day)"))
+    assert reply_admission.judge_comment(COMMENT).refusal is reply_admission.Refusal.DEBATE_TURN_CAP

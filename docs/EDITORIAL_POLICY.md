@@ -2722,3 +2722,8 @@ made after the view rule started; nobody else in the group can. A link to our ow
 face-swap source. Clips made from the coach's ideas stop locally (`COACH_EXTRA_POSTS_PER_DAY=0`) after the
 Operator deleted one: "drop posting shit like this".
 
+2026-12-05, 21:30, every commenter answered — On the Operator's "Make sure you do reply to each and every
+person", an answer to a first-level comment on one of our posts is no longer refused because its author had
+another Reply from us that day. One answer per comment for ever, at most four answers per person a day, the
+daily Reply ceiling, spacing and the text rules still apply; ordinary Replies keep one per author a day.
+

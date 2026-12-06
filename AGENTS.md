@@ -1,3 +1,10 @@
+2026-12-05, 21:30, every commenter answered, not one Reply per person a day — The 21:21 pass answered three
+comments and refused five: their authors had a Reply from us elsewhere that day (`REPLY_INVITED_ONLY`'s
+one Reply per author a day). On Benoit's "Make sure you do reply to each and every person", an answer to a
+first-level comment on our own post is no longer stopped by that rule (`reply_budget.refusal(comment=True)`,
+`begin(thanks=True)`); the daily ceiling and the per-person turn cap (`DEBATE_MAX_TURNS_PER_AUTHOR_PER_DAY`,
+4) still apply, and ordinary Replies keep one per author a day.
+
 2026-12-05, 21:00, comment answers skip the comments we answered — From 20:38 to 20:46 a pass opened 14
 comments under our posts and answered one: X does not always draw our answer under a comment on the post's
 page, so after each restart (six tonight) the pass re-opened comments it had answered, only to look for a

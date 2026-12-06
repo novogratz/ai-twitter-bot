@@ -158,7 +158,7 @@ def judge_comment(url: str) -> Verdict:
     if not ok:
         return Verdict(Refusal.DEBATE_TURN_CAP, why, author)
     from . import reply_budget
-    if why := reply_budget.refusal(url):
+    if why := reply_budget.refusal(url, comment=True):
         return Verdict(Refusal.DAILY_CAP, why, author)
     return Verdict(None, author=author)
 

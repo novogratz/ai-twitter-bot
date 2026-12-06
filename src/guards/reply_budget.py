@@ -93,7 +93,12 @@ def ceiling() -> int:
     return daily_plan()["automatic_cap"]
 
 
-def refusal(url: str = "") -> str:
+def refusal(url: str = "", *, comment: bool = False) -> str:
+    """Why a Reply to `url` may not go out now, or "". `comment`: an answer to a first-level comment on our own
+    post, which the one-Reply-per-author-a-day rule does not stop (2026-12-05, Benoit: "Make sure you do reply
+    to each and every person"; five of eight comments in the 21:21 pass were refused on it). The daily
+    ceiling still applies, and the per-person turn cap (DEBATE_MAX_TURNS_PER_AUTHOR_PER_DAY) still limits how
+    many comments of one person are answered a day."""
     used, cap = used_today(), ceiling()
     if used >= cap:
         return f"daily Reply cap reached including submissions ({used}/{cap})"
@@ -113,7 +118,7 @@ def refusal(url: str = "") -> str:
             spacing = "six-hour" if gap == 21600 else f"{gap}-second"
             return f"watched-author Replies require {spacing} spacing"
         return ""
-    if settings.get("REPLY_INVITED_ONLY") and url and used_today(x_urls.author(url)):
+    if settings.get("REPLY_INVITED_ONLY") and url and not comment and used_today(x_urls.author(url)):
         from ..core import coach_picks, courtesy
         # 2026-12-05: "Bring what he suggest as new ... reply": a coach pick, and the pinned post of an
         # account the growth routine follows, are answered even when the author got a Reply today.
@@ -151,7 +156,7 @@ def begin(url: str, text: str = "", *, thanks: bool = False) -> str:
         data = entries()
         if sid in data:
             return "Reply already submitted"
-        if why := refusal(url):
+        if why := refusal(url, comment=thanks):
             return why
         # 2026-11-25: a thank-you to a commenter was judged by judge_thanks; the
         # ordinary Reply text rules (hearts only on artist posts) stopped the first one.
@@ -159,7 +164,7 @@ def begin(url: str, text: str = "", *, thanks: bool = False) -> str:
             from . import reply_selection
             if why := reply_selection.text_refusal(x_urls.author(url), text, url=url):
                 return why
-        ok, why = guard.can_post(guard.REPLY, target=url)
+        ok, why = guard.can_post(guard.REPLY, target="" if thanks else url)
         if not ok:
             return why
         data[sid] = dict(target=url, status="pending", submitted_at=active_hours.now_local().isoformat())
