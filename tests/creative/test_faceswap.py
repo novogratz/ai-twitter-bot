@@ -839,8 +839,9 @@ def test_redothat_start_sheet_is_confirmed_then_the_generation_page_is_read(monk
 
     monkeypatch.setattr(redothat, "_step", lambda: {"path": "/remake?feuille=confirmer-debut"})
     monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: {
-        "open": True, "clicked": "", "buttons": ["Cancel", "Trim"], "said": "Heads-up"})
-    with pytest.raises(redothat.RedothatError, match="no confirm button among Cancel, Trim"):
+        "open": True, "clicked": "", "buttons": ["Cancel", "Trim"], "said": "Heads-up",
+        "page": ["button:Recipe Viggle 480 · 60 s · v2", "button:Cancel"]})
+    with pytest.raises(redothat.RedothatError, match="no confirm button among Cancel, Trim; the page shows button:Recipe"):
         redothat._generation_page(60)
 
 
@@ -848,6 +849,7 @@ def test_the_start_sheet_script_prefers_an_anyway_button_and_never_cancels():
     from src.x import redothat
     script = redothat._CONFIRM_SHEET
     assert "feuille=confirmer" in script and "/anyway/i" in script and "cancel|back|change|close" in script
+    assert "recipe" in script          # 2026-12-06, 14:52: the recipe button is never the confirm button
 
 
 

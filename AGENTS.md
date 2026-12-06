@@ -1,3 +1,8 @@
+2026-12-06, 15:00, the start sheet is found by its start button — At 14:52 the sheet came back and the bot found
+only "Recipe Viggle 480 · 60 s · v2": it took the nearest block around "Heads-up" holding any button. It now takes
+the nearest block holding a start, confirm or continue button, never a recipe, buy, cancel, back, change or close
+one, and when none fits it logs every clickable of the page, so the label can be read at the next miss.
+
 2026-12-06, 14:25, face-swap searches read Latest every other round — From 12:53 no remake rendered: every Top
 search of the sixteen queries showed the same eight or nine clips, already tried, and redothat declined most of
 the rest (no face, three and more, longer than 30 s). Each round of the queries now reads X's other tab, Top then
