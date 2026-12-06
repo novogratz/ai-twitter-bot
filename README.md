@@ -192,6 +192,8 @@ continue, and `bin/run.sh` loads the video requirements whenever shares are on.
 menu with a two to four word take, in four daily windows (`video_share_job`, `VIDEO_SHARE_WINDOWS`).
 
 **2026-12-06:** a redothat Start that leads to no generation page waits 60 s, then logs what the page says.
+When redothat asks to confirm the start ("Heads-up about the start of the video"), the bot confirms it, an "anyway"
+button first.
 
 **2026-12-06:** the face-swap review also reads the original clip's caption: a remake where an audience laughs
 at, boos or mocks the person on screen is never posted (Trump and Elon are never the butt of the joke).
