@@ -6,8 +6,30 @@ from datetime import datetime, timedelta
 from ..core import settings
 from ..core.logger import log
 from ..guards import active_hours
+from ..guards import post_cleanup_store
 from ..guards.post_cleanup_store import MAX_READS, _PER_RUN, _data, _note, _ours, start
 from ..x import x_urls
+
+_MANUAL_READ = {"at": None}
+_MANUAL_EVERY = timedelta(minutes=30)
+
+
+def _find_manual(now) -> None:
+    """Record the posts made by hand on the profile since the manual rule began (Operator, 2026-12-06:
+    "you should delete even the manual posts if they dont meet the 1k views in 16hours"). Read every
+    half hour: three viewports of the Posts tab; the pinned post and the bot's own posts are left out."""
+    from ..guards import creative_store
+    from ..x import reply_metrics
+    if _MANUAL_READ["at"] and now - _MANUAL_READ["at"] < _MANUAL_EVERY:
+        return
+    _MANUAL_READ["at"] = now
+    since = post_cleanup_store.manual_start()
+    ours = {x_urls.canonical_status_url(row.get("url", "")) for row in creative_store.posts() if row.get("url")}
+    for row in reply_metrics.own_posts(max_views=3, today=False):
+        if row.get("pinned") or row["url"] in ours or row["at"] < since:
+            continue
+        if post_cleanup_store.add_manual(row["url"], row["at"], row.get("text", "")):
+            log.info("[CLEANUP] Manual post %s found; judged at %d h.", row["url"], settings.get("POST_CLEANUP_HOURS"))
 
 
 def run_post_cleanup_cycle() -> None:
@@ -17,6 +39,8 @@ def run_post_cleanup_cycle() -> None:
         return
     since = start()
     now = active_hours.now_local()
+    if settings.get("POST_CLEANUP_MANUAL"):
+        _find_manual(now)
     due = now - timedelta(hours=settings.get("POST_CLEANUP_HOURS"))
     floor = settings.get("POST_CLEANUP_MIN_VIEWS")
     judged = _data()["posts"]

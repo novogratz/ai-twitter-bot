@@ -233,6 +233,55 @@ def status(ident: str) -> str:
         _close_tab(f"{HOST}/generation?id={ident}")
 
 
+_RATE_FILL = r"""(() => {
+  const note = document.querySelector('select[name="note"]');
+  const box = document.querySelector('textarea[name="commentaire"]');
+  const save = [...document.querySelectorAll('button')].find(b => b.getClientRects().length
+    && (b.innerText || '').trim() === 'Save my rating');
+  if (!note || !box || !save) return JSON.stringify('form missing');
+  const set = (el, proto, value) => { Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value);
+    el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); };
+  set(note, HTMLSelectElement.prototype, __NOTE__);
+  set(box, HTMLTextAreaElement.prototype, __TEXT__);
+  return JSON.stringify(note.value === __NOTE__ && box.value === __TEXT__ ? 'filled' : 'not filled');
+})()"""
+
+_RATINGS = r"""(() => { const t = document.body.innerText; const i = t.indexOf('Ratings');
+  return JSON.stringify(i < 0 ? '' : t.slice(i, i + 600)); })()"""
+
+
+def rate(ident: str, rating: int, comment: str) -> bool:
+    """Our rating from 0 to 10 and our comment on the remake's own page (Operator, 2026-12-06: "when you
+    get the redothat, please fill on the redothat.ai website the grade / note and put comments on why it
+    was good or bad and what should have been changed"). True once the page shows the saved rating."""
+    if not _ID.match(ident) or type(rating) is not int or not 0 <= rating <= 10:
+        return False
+    require_active()
+    if not safari.open_url(f"{HOST}/generation?id={ident}"):
+        return False
+    try:
+        _wait(lambda: _js("JSON.stringify(!!document.querySelector('select[name=\"note\"]'))") is True, 25, "the rating form")
+        comment = " ".join(str(comment).split())[:900]
+        filled = _js(_RATE_FILL.replace("__NOTE__", json.dumps(str(rating))).replace("__TEXT__", json.dumps(comment)))
+        if filled != "filled":
+            log.info("[FACESWAP] Rating form of %s: %s.", ident, filled)
+            return False
+        time.sleep(0.8)
+        if not _click("Save my rating"):
+            return False
+        words = comment.split()[:4]
+        saved = None
+        for _ in range(8):
+            time.sleep(1.5)
+            saved = _js(_RATINGS)
+            if isinstance(saved, str) and "No ratings yet" not in saved and all(w in saved for w in words):
+                return True
+        log.info("[FACESWAP] Rating of %s not shown after Save: %r", ident, str(saved)[:200])
+        return False
+    finally:
+        _close_tab(f"{HOST}/generation?id={ident}")
+
+
 _FETCH = """(() => { window.__rdb=null; window.__rde=null;
  fetch('/api/generations/telecharger?id=' + %s, {credentials: 'include'})
   .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })

@@ -1802,11 +1802,12 @@ def _unlinked(words: list) -> list:
     return [w for w in words if w.casefold() not in ("https", "http")]
 
 
-def _studio_receipt(caption: str, since, *, quote: str = "", video: bool = False) -> str:
+def _studio_receipt(caption: str, since, *, quote: str = "", video: bool = False, replies: bool = False) -> str:
     """Our newest own post carrying exactly the caption's words, posted since `since`.
 
     The caption's words lead the post's text: X hides the quoted status link when it turns the
-    post into a quote, and draws emoji as images, so only letters and digits are compared."""
+    post into a quote, and draws emoji as images, so only letters and digits are compared. A reply
+    (`replies`) is looked for on the profile's Replies tab."""
     from datetime import datetime, timedelta
     from ..core import account
     from . import grok_imagine
@@ -1814,7 +1815,8 @@ def _studio_receipt(caption: str, since, *, quote: str = "", video: bool = False
     for attempt in range(5):
         require_active()
         if attempt in (0, 2):
-            safari._run_js("location.href=" + json.dumps(config.BOT_PROFILE_URL) + "; 'studio-receipt';", 8)
+            page = config.BOT_PROFILE_URL.rstrip("/") + ("/with_replies" if replies else "")
+            safari._run_js("location.href=" + json.dumps(page) + "; 'studio-receipt';", 8)
             time.sleep(6)
         try:
             rows = json.loads(safari._run_js(_STUDIO_POSTS, 10, log_prefix="[STUDIO]") or "[]")
@@ -1982,7 +1984,10 @@ def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 1
     credit = " ".join(str(credit or "").split()) if imagine else ""
     # The credit line ("Made with @grok @imagine") follows the caption on its own line, and the
     # quoted status URL comes last so X shows that post under ours.
-    text = caption + ("\n" + credit if credit else "") + (" " + quote if imagine and quote else "")
+    # The watched author's clip is a reply to his post, never a quote (Operator, 2026-12-06: "for Elon i dont
+    # want a quote retweet grok imagine, i just want a reply on his post with grok imagine").
+    reply_to = quote if kind == "watch" else ""
+    text = caption + ("\n" + credit if credit else "") + (" " + quote if imagine and quote and not reply_to else "")
     state = {"ident": "", "sent": False, "grok": "", "url": ""}
 
     def admit():
@@ -2031,7 +2036,10 @@ def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 1
         state["grok"] = clip["url"]
         creative_store.note_grok(state["ident"], clip["url"])
         try:
-            if grok_post:
+            if reply_to:
+                grok_imagine.reply_with_clip(grok_post or clip["post_id"], reply_to, account.current().handle,
+                                             files=tuple(grok_files) if grok_post else ())
+            elif grok_post:
                 grok_imagine.share_to_x(clip["post_id"], account.current().handle, files=tuple(grok_files))
             else:
                 grok_imagine.share_to_x(clip["post_id"], account.current().handle)
@@ -2053,7 +2061,8 @@ def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 1
             log.info("[STUDIO] Post button unavailable; nothing posted.")
             return WriteOutcome.FAILED
         time.sleep(5)
-        state["url"] = _studio_receipt(caption, since, quote=quote, video=True)
+        state["url"] = (_studio_receipt(caption, since, video=True, replies=True) if reply_to
+                        else _studio_receipt(caption, since, quote=quote, video=True))
         return WriteOutcome.SHIPPED if state["url"] else WriteOutcome.UNCONFIRMED
 
     def news_steps():

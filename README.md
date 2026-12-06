@@ -23,7 +23,8 @@
   (`TELEGRAM_FACESWAP_TOKEN`), where links from the Operator and Pierre jump the queue.
   A remake refused at the post is set aside with its reason (a near-duplicate caption is rewritten
   once first), so it never holds the others; the duplicate check reads a caption without its
-  "(Name version)" tag, the name and the credit line.
+  "(Name version)" tag, the name and the credit line. Captions name the person inside the sentence and
+  differ from our last twelve. Each reviewed remake gets our 0-10 rating and a comment on its redothat page.
 - **Growth** (`GROWTH_FOLLOW_ENABLED`, 2026-12-05): up to 15 relevant big AI accounts a day, spread from
   07:00 to 21:30, and up to 15 verified accounts that liked or reposted our posts: each is followed, its
   pinned post liked and answered once, and one other recent post liked.
@@ -34,7 +35,8 @@
 - **Everyday stories**: three short funny posts a day in the persona's voice (`CREATIVE_LIFE_PER_DAY`),
   typed in X's composer; six news takes a day (six news slots).
 - New studio and face-swap posts with fewer than 1,000 views after 16 hours are deleted
-  (`POST_CLEANUP_ENABLED`); Replies and older posts are never touched.
+  (`POST_CLEANUP_ENABLED`); Replies and older posts are never touched. With `POST_CLEANUP_MANUAL`
+  (2026-12-06) the posts made by hand from then on are judged the same way; the pinned post never.
 - **Elon**: every new original liked and reposted at once, and answered with a Grok Imagine clip
   that quotes it.
 - **Coach** (`COACH_CHAT_URL`): the Grok coach's half-hourly report is read every 15 minutes; its

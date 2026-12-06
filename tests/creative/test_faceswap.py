@@ -641,3 +641,22 @@ def test_a_shared_wait_keeps_every_ready_remake(clock, monkeypatch, tmp_path):
     monkeypatch.setattr(faceswap, "_start", lambda cfg: None)
     faceswap.run_faceswap_cycle()
     assert faceswap_store.jobs()[0]["state"] == "ready"
+
+
+def test_a_reviewed_remake_is_rated_on_redothat_with_why_and_what_to_change(clock, monkeypatch, tmp_path):
+    """Operator, 2026-12-06: "please fill on the redothat.ai website the grade / note and put comments on why
+    it was good or bad and what should have been changed"."""
+    from src.x import redothat
+    faceswap_store.add("10ff6226-d1cd-4607-b6a7-54c6e04a26e3", CLIP, "Donald Trump", "Trump", "Iconic 🎬")
+    clip = tmp_path / "x.mp4"
+    clip.write_bytes(b"0")
+    monkeypatch.setattr(redothat, "download", lambda ident, folder: clip)
+    monkeypatch.setattr(faceswap, "review", lambda *a: {"rating": 6, "notes": "Face slips at 4 s.", "post": False,
+                                                         "why": "rated 6/10, below 7", "suggestion": "Pick a frontal close-up."})
+    monkeypatch.setattr(faceswap.lab_chat, "show", lambda path, caption: True)
+    rated = []
+    monkeypatch.setattr(redothat, "rate", lambda ident, rating, comment: rated.append((ident, rating, comment)) or True)
+    faceswap._finish(faceswap_store.jobs()[0])
+    assert rated[0][:2] == ("10ff6226-d1cd-4607-b6a7-54c6e04a26e3", 6)
+    assert "Face slips at 4 s" in rated[0][2] and "Not posted: rated 6/10" in rated[0][2] and "Pick a frontal" in rated[0][2]
+    assert faceswap_store.jobs()[0]["site_rated"] and not faceswap.unrated()

@@ -37,15 +37,34 @@ def _imagine(monkeypatch, *, words, clicked=True, receipt="https://x.com/thesima
     monkeypatch.setattr(grok_imagine, "focus_editor", lambda: True)
     monkeypatch.setattr(grok_imagine, "composer", lambda: {"words": words, "media_ready": True, "uploading": False})
     monkeypatch.setattr(grok_imagine, "click_post", lambda: clicked)
-    monkeypatch.setattr(twitter_client, "_studio_receipt", lambda caption, since, quote="", video=False: receipt)
+    monkeypatch.setattr(twitter_client, "_studio_receipt", lambda caption, since, quote="", video=False, replies=False: receipt)
 
 
 def test_a_quoting_clip_ships_with_the_caption_credit_and_source_and_is_recorded(live, monkeypatch):
     text = "Like this? 🤣\nMade with @grok @imagine " + SOURCE
     _imagine(monkeypatch, words=grok_imagine.words(text))
-    outcome = twitter_client.post_creative("watch", "Like this? 🤣", prompt="Elon at a hearing, 1080p 60fps", seconds=10,
+    outcome = twitter_client.post_creative("imagine", "Like this? 🤣", prompt="Elon at a hearing, 1080p 60fps", seconds=10,
                                            quote_url=SOURCE, credit="Made with @grok @imagine")
     assert outcome is WriteOutcome.SHIPPED
+    row = store.posts()[-1]
+    assert row["status"] == "confirmed" and row["source"] == SOURCE and row["grok"].startswith("https://grok.com/imagine/post/")
+    assert store.used(SOURCE)
+
+
+def test_the_watched_authors_clip_is_a_reply_to_his_post_never_a_quote(live, monkeypatch):
+    """Operator, 2026-12-06: "for Elon i dont want a quote retweet grok imagine, i just want a reply on his
+    post with grok imagine"."""
+    _imagine(monkeypatch, words=grok_imagine.words("Like this? 🤣"))
+    monkeypatch.setattr(grok_imagine, "share_to_x", lambda *a, **k: pytest.fail("a quote composer"))
+    replies, receipts = [], []
+    monkeypatch.setattr(grok_imagine, "reply_with_clip",
+                        lambda post_id, status, handle, files=(): replies.append((post_id, status, files)) or {"ready": True})
+    monkeypatch.setattr(twitter_client, "_studio_receipt", lambda caption, since, quote="", video=False, replies=False:
+                        receipts.append((quote, replies)) or "https://x.com/thesimaximalist/status/2129000000000000002")
+    outcome = twitter_client.post_creative("watch", "Like this? 🤣", prompt="Elon at a hearing", seconds=10,
+                                           quote_url=SOURCE)
+    assert outcome is WriteOutcome.SHIPPED
+    assert replies == [("5e9e83ac-0872-43c3-84ba-6261d64e778f", SOURCE, ())] and receipts == [("", True)]
     row = store.posts()[-1]
     assert row["status"] == "confirmed" and row["source"] == SOURCE and row["grok"].startswith("https://grok.com/imagine/post/")
     assert store.used(SOURCE)

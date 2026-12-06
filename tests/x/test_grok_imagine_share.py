@@ -90,3 +90,24 @@ def test_agent_mode_is_clicked_again_when_the_first_click_is_lost(monkeypatch):
     monkeypatch.setattr(grok_imagine, "_click", lambda label: True)              # never switches: no clip starts
     with pytest.raises(grok_imagine.ImagineError, match="Agent mode could not be switched on"):
         grok_imagine.agent_submit("A clip")
+
+
+def test_a_clip_reply_opens_xs_reply_composer_under_the_post_with_the_clip(monkeypatch):
+    """2026-12-06, verified live without posting: x.com/intent/post with in_reply_to and externalMedia opens
+    "Replying to @elonmusk" with "<id>.mp4: Ready" and "Made with AI"."""
+    monkeypatch.setattr(grok_imagine, "require_active", lambda: None)
+    monkeypatch.setattr(grok_imagine.time, "sleep", lambda s: None)
+    opened = []
+    monkeypatch.setattr(grok_imagine.safari, "open_url", lambda url: opened.append(url) or True)
+    ready = {"dialogs": 1, "editor": True, "files": ["ac587dd1.mp4"], "media_ready": True, "uploading": False,
+             "post_enabled": True, "account": "/thesimaximalist", "replying": ["elonmusk", "tetsuoai"]}
+    monkeypatch.setattr(grok_imagine, "composer", lambda: ready)
+    view = grok_imagine.reply_with_clip("ac587dd1-599d-4884-8475-c7c801ed2a3c",
+                                        "https://x.com/elonmusk/status/2129509012643238270", "thesimaximalist", timeout=5)
+    assert view is ready
+    assert opened == ["https://x.com/intent/post?in_reply_to=2129509012643238270&externalMedia="
+                      "https%3A%2F%2Fgrok.com%2Fimagine%2Fpost%2Fac587dd1-599d-4884-8475-c7c801ed2a3c"]
+    monkeypatch.setattr(grok_imagine, "composer", lambda: {**ready, "replying": []})
+    with pytest.raises(grok_imagine.ImagineError, match="as a reply to @elonmusk"):
+        grok_imagine.reply_with_clip("ac587dd1-599d-4884-8475-c7c801ed2a3c",
+                                     "https://x.com/elonmusk/status/2129509012643238270", "thesimaximalist", timeout=0)

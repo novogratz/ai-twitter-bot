@@ -6,6 +6,10 @@ the rule started (`since`, stamped on the first run) is read once POST_CLEANUP_H
 out: under POST_CLEANUP_MIN_VIEWS it is deleted, otherwise kept for ever. Replies, older posts and
 the pinned post are never touched. A count that cannot be read is tried again (six times at
 most), then the post is kept: a missing number is never read as zero.
+
+Operator, 2026-12-06: "you should delete even the manual posts if they dont meet the 1k views in
+16hours". With POST_CLEANUP_MANUAL, the posts made by hand on the profile are judged the same way
+from the moment that rule began (`manual_since`); the job finds them on the Posts tab (`manual`).
 """
 from datetime import datetime, timedelta
 
@@ -15,7 +19,7 @@ from ..core.state_store import GUARDED, StateFile
 from . import active_hours, creative_store
 from ..x import x_urls
 
-STATE = StateFile("post_cleanup.json", {"since": "", "posts": {}}, GUARDED)
+STATE = StateFile("post_cleanup.json", {"since": "", "posts": {}, "manual_since": "", "manual": {}}, GUARDED)
 MAX_READS = 6
 _PER_RUN = 3
 
@@ -24,6 +28,8 @@ def _data() -> dict:
     data = STATE.read()
     data.setdefault("since", "")
     data.setdefault("posts", {})
+    data.setdefault("manual_since", "")
+    data.setdefault("manual", {})
     return data
 
 
@@ -44,10 +50,41 @@ def start() -> datetime:
         return datetime.fromisoformat(data["since"])
 
 
+def manual_start() -> datetime:
+    """Stamp the moment the rule began for the posts made by hand; earlier ones are never judged."""
+    with STATE._lock:
+        data = _data()
+        if not data["manual_since"]:
+            data["manual_since"] = active_hours.now_local().isoformat()
+            STATE.write(data)
+            log.info("[CLEANUP] Manual posts from %s on are judged at %d h too.", data["manual_since"],
+                     settings.get("POST_CLEANUP_HOURS"))
+        return datetime.fromisoformat(data["manual_since"])
+
+
+def add_manual(url: str, at: datetime, text: str) -> bool:
+    """Record a post made by hand after the manual rule began; False when it is older or known."""
+    url = x_urls.canonical_status_url(url)
+    with STATE._lock:
+        data = _data()
+        since = datetime.fromisoformat(data["manual_since"]) if data["manual_since"] else None
+        if not url or not since or at < since or url in data["manual"]:
+            return False
+        data["manual"][url] = {"at": at.isoformat(), "caption": (text or "")[:200]}
+        STATE.write(data)
+    return True
+
+
 def _ours(since) -> list:
-    return [row for row in creative_store.posts()
-            if row["status"] == "confirmed" and x_urls.canonical_status_url(row.get("url", ""))
-            and datetime.fromisoformat(row["at"]) >= since]
+    """The posts the rule judges: the bot's confirmed posts since `since`, then those made by hand."""
+    bot = [row for row in creative_store.posts()
+           if row["status"] == "confirmed" and x_urls.canonical_status_url(row.get("url", ""))
+           and datetime.fromisoformat(row["at"]) >= since]
+    known = {x_urls.canonical_status_url(row["url"]) for row in bot}
+    manual = [{"url": url, "at": row["at"], "kind": "manual", "caption": row.get("caption", "")}
+              for url, row in _data()["manual"].items()
+              if url not in known and settings.get("POST_CLEANUP_MANUAL")]
+    return bot + manual
 
 
 def eligible(url: str) -> bool:

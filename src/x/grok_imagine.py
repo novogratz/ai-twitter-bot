@@ -18,10 +18,11 @@ Every function here runs under the Safari lock its caller holds.
 import json
 import re
 import time
+import urllib.parse
 
 from ..core.logger import log
 from ..guards.active_hours import require_active
-from . import safari
+from . import safari, x_urls
 
 PAGE = "https://grok.com/imagine"
 DURATIONS = (6, 10, 15)
@@ -227,9 +228,11 @@ AUDIO_TYPES = {".mp3": "audio/mpeg", ".m4a": "audio/x-m4a", ".wav": "audio/wav",
 def sixty_fps_ask(aspect: str = "16:9") -> str:
     """The request that got a true 60 fps video out of the Agent: its own ffmpeg conversion."""
     size = {"9:16": "1080x1920", "1:1": "1080x1080", "2:3": "1080x1620", "3:2": "1620x1080"}.get(aspect, "1920x1080")
-    return (f"Then use ffmpeg to convert the final video to {size} at a true 60 frames "
-            "per second with motion interpolation (minterpolate fps=60, mi_mode=mci), keep the audio and every shot, "
-            "and give me the final 60 fps MP4.")
+    # 2026-12-06: the clean motion-compensation settings (aobmc, bidir, vsbmc) and scene-cut detection, so a
+    # cut is not blended into a melted frame (the Operator: "so many glitches").
+    return (f"Then use ffmpeg to convert the final video to {size} at a true 60 frames per second with motion "
+            "interpolation (-vf \"minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=fdiff\", "
+            "then scale), keep the audio and every shot, and give me the final 60 fps MP4.")
 
 
 
@@ -457,6 +460,8 @@ _COMPOSER = r"""(() => {
     dialogs: dialogs.length, editor: !!editor,
     words: ((editor?.innerText || '').match(/[\p{L}\p{N}_]+/gu) || []),
     files: (text.match(/[0-9a-f]{8}\.mp4/g) || []), ready_label: /\.mp4:\s*Ready/i.test(text),
+    replying: ((text.match(/(?:Replying to|En réponse à)([^\n]*)/i) || ['', ''])[1].match(/@[A-Za-z0-9_]+/g) || [])
+      .map(h => h.slice(1).toLowerCase()),
     uploading, video: !!v, media_ready: !!v && v.readyState >= 2 && !v.error,
     post_enabled: button.length === 1 && !button[0].disabled && button[0].getAttribute('aria-disabled') !== 'true',
     error: (d?.querySelector('[role="alert"]')?.innerText || '').trim().slice(0, 200)});
@@ -491,6 +496,30 @@ def share_to_x(post_id: str, handle: str, *, timeout: int = 180, files=()) -> di
         if not _click("Post to X"):
             raise ImagineError("Post to X button missing")
     _wait(lambda: front_url().startswith(("https://x.com/compose/", "https://twitter.com/compose/")), 25, "X composer tab")
+    return _ready_composer(post_id, handle, timeout=timeout, files=files)
+
+
+def reply_with_clip(post_id: str, status_url: str, handle: str, *, timeout: int = 180, files=()) -> dict:
+    """Open X's reply composer under `status_url` with this Grok clip attached, and wait until it is ready.
+
+    The Operator, 2026-12-06: "for Elon i dont want a quote retweet grok imagine, i just want a reply on his
+    post with grok imagine". X's intent page takes the clip from the Grok post, as Grok's own Post to X
+    does (`externalMedia`, the address that button opens), and the post to answer (`in_reply_to`).
+    Verified live without posting: "Replying to @elonmusk", "<id>.mp4: Ready", "Made with AI".
+    """
+    require_active()
+    sid, author = x_urls.status_id(status_url), x_urls.author(status_url)
+    if not sid or not author:
+        raise ImagineError("the post to answer is not an exact status URL")
+    url = "https://x.com/intent/post?" + urllib.parse.urlencode({"in_reply_to": sid, "externalMedia": f"{PAGE}/post/{post_id}"})
+    if not safari.open_url(url):
+        raise ImagineError("X reply composer did not open")
+    return _ready_composer(post_id, handle, timeout=timeout, files=files, replying=author)
+
+
+def _ready_composer(post_id: str, handle: str, *, timeout: int, files=(), replying: str = "") -> dict:
+    """Wait until the front tab holds one ready X composer of our account with exactly this clip (and,
+    with `replying`, answering that handle's post)."""
     # An Agent clip's file is named after its video, not its post (2026-12-05): with `files`, only the
     # measured video itself may be posted, never the page's other cut.
     markers = {ident[:8] + ".mp4" for ident in (files or (post_id,)) if ident}
@@ -509,10 +538,11 @@ def share_to_x(post_id: str, handle: str, *, timeout: int = 180, files=()) -> di
             raise ImagineError("X composer reported an attachment error: " + view["error"][:120])
         if (view.get("dialogs") == 1 and view.get("editor") and markers & set(view.get("files", []))
                 and len(set(view.get("files", []))) == 1 and view.get("media_ready")
-                and not view.get("uploading") and view.get("post_enabled")):
+                and not view.get("uploading") and view.get("post_enabled")
+                and (not replying or replying.casefold() in view.get("replying", []))):
             return view
         time.sleep(2)
-    raise ImagineError("X composer never held this clip ready")
+    raise ImagineError("X composer never held this clip ready" + (f" as a reply to @{replying}" if replying else ""))
 
 
 def focus_editor() -> bool:

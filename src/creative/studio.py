@@ -459,10 +459,13 @@ def _post(kind: str, idea: dict, slot_key: str = "", credit: str = "") -> bool:
 
 def _agent_prompt(idea: dict, track) -> str:
     from ..core.humanizer import smart_trim
+    # 2026-12-06, the Operator: "so many glitches": one or two clean shots and slow moves, not four cuts.
     head = (f"Make one {idea['seconds']} second photorealistic cinematic video, {idea['aspect']}, 1080p, from the "
-            "storyboard below: several shots with camera moves and zooms, every face consistent from start to end. ")
-    head += ("Use the attached song as the soundtrack of the whole video from its first second, and cut the shots "
-             "on its beat. " if track else "Add fitting music and sound effects. ")
+            "storyboard below: one continuous shot or two shots joined by one clean cut, slow smooth camera "
+            "moves, every face exactly the same from start to end, no morphing, no warping, no extra limbs. ")
+    head += ("Use the attached song, unchanged, as the only soundtrack of the whole video from its first second "
+             "(no other music, no voice-over), and put the cut on its beat. " if track
+             else "Add fitting music and sound effects. ")
     # The request that got a true 60 fps video out of the Agent (2026-12-05), before the storyboard so a long
     # storyboard can never cut it off.
     head += grok_imagine.sixty_fps_ask(idea["aspect"]) + " "
