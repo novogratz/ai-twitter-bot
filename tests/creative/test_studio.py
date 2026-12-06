@@ -697,3 +697,13 @@ def test_a_clip_grok_will_not_start_from_the_still_starts_from_its_storyboard_an
     assert "Start from the attached photo" not in submitted[1][0]
     assert studio._make("imagine", idea, "2026-12-04/12:45/imagine")      # stills paused: no ChatGPT turn
     assert len(asked) == 1 and submitted[2][1] is None
+
+
+def test_the_operators_ending_closes_every_agent_request_even_after_a_long_storyboard():
+    """The Operator, 2026-12-06: "Please always add this to your grok prompt at the end ... Ask for ffmpeg smooth
+    1080p up scaling and 60 frames per seconds 60fps during entire video", and "Let's give dynamic energetic clips"."""
+    idea = {"seconds": 10, "aspect": "16:9", "prompt": "PREMISE: Trump and Elon dance. " + "Beat. " * 900}
+    asked = studio._agent_prompt(idea, None)
+    assert asked.endswith(studio._OPERATOR_ENDING) and len(asked) <= 3950
+    assert "60 fps) during the entire video" in asked and "one final round" in asked
+    assert "dynamic and energetic" in asked and "slow smooth camera" not in asked

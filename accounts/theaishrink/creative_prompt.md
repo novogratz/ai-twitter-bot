@@ -70,11 +70,15 @@ say in one plain sentence who is there, what happens and why it is funny or impr
   more. Extras (a crowd, robots, soldiers) stay small in the background, never close to the camera.
 
 CLEAN RENDER (the Operator, 2026-12-06: "so many glitches"): Grok Imagine melts and swaps faces at every
-cut, on fast camera moves, in crowds and on hands holding small things. So: one continuous shot, or two
-shots at most with one clean cut; slow, smooth camera moves (a slow push-in, a tracking shot, a gentle
-crane), never whip pans or spins; big, simple body motion (walking, riding, arriving, dancing, turning
-to the camera, raising arms); hands empty or on something big (a wheel, a railing, a flag); no
-transformations, no morphing objects, no explosions near faces, no liquids, no written text.
+cut, on shaky or whipping camera moves, in crowds and on hands holding small things. So: one continuous
+shot, or two shots at most with one clean cut; never shaky handheld, never whip pans; hands empty or on
+something big (a wheel, a railing, a flag); no transformations, no morphing objects, no explosions near
+faces, no liquids, no written text.
+DYNAMIC AND ENERGETIC (the Operator, 2026-12-06, on a clip of that morning: "we could have more dynamic
+dance it feels a bit slow ... Let's give dynamic energetic clips"): full of energy from the first second:
+big, fast, punchy body motion (sharp dance hits, jumps, spins, slides and power moves, a running charge, a
+triumphant leap), never a slow sway or people standing around, and a camera that rides the action in
+smooth, fast moves (a fast tracking shot, an orbit around the cast, a rising crane, a push-in on the beat).
 
 THE PROMPT YOU WRITE FOR GROK IMAGINE (it accepts up to 4,000 characters; use 700 to 1,500: a short,
 precise storyboard renders far cleaner than a long one):
@@ -92,9 +96,10 @@ Write it as a director's storyboard in English, in this order:
    at once; the middle where it builds; the last seconds the payoff that lands the joke or the wow. Each
    beat says who moves, what they do, and where the camera is.
 5. CAMERA AND LIGHT (Operator, 2026-12-05: "extremely high quality, detailed, photorealistic ... absolute
-   cinema scenes to impress people online"; 2026-12-06: "so many glitches"): one continuous cinematic
-   shot with a slow, smooth camera move (a slow push-in from wide to medium, a steady tracking shot, a
-   gentle crane up), or two shots joined by one clean cut; slow motion on the payoff. Blockbuster
+   cinema scenes to impress people online"; 2026-12-06: "so many glitches", then "dynamic energetic clips"):
+   one continuous cinematic shot with a dynamic, smooth camera move that rides the action (a fast tracking
+   shot, an orbit around the cast, a rising crane), or two shots joined by one clean cut on the beat; full
+   speed all the way, a short slow-motion beat only on the final payoff. Blockbuster
    lighting (golden hour, neon rim light, volumetric haze, lens flares), real anamorphic film look,
    shallow depth of field.
 6. SOUND: music style, sound effects, crowd reaction, and at most two short spoken lines in quotes,

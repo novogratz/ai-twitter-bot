@@ -460,12 +460,23 @@ def _post(kind: str, idea: dict, slot_key: str = "", credit: str = "") -> bool:
 # CREATIVE_RENDER_CHECK_SECONDS; the post (and its creative_store claim) happens only once the clip
 # measures 50 fps or more.
 
+# The Operator in the lab group, 2026-12-06: "Please always add this to your grok prompt at the end of / Ok now
+# please put it full 1080p and 60 frames per seconds some scenes are not that smooth 60 frames per seconds fps
+# please update it one final round / Ask for ffmpeg smooth 1080p up scaling and 60 frames per seconds 60fps
+# during entire video".
+_OPERATOR_ENDING = ("Ok now please put it full 1080p and 60 frames per second: some scenes are not that smooth at 60 "
+                    "frames per second, so update it one final round. Use ffmpeg for a smooth 1080p upscale and 60 "
+                    "frames per second (60 fps) during the entire video.")
+
+
 def _agent_prompt(idea: dict, track, still: bool = False) -> str:
     from ..core.humanizer import smart_trim
-    # 2026-12-06, the Operator: "so many glitches": one or two clean shots and slow moves, not four cuts.
+    # 2026-12-06, the Operator: "so many glitches": one or two clean shots, not four cuts; then "we could have
+    # more dynamic dance it feels a bit slow ... Let's give dynamic energetic clips".
     head = (f"Make one {idea['seconds']} second photorealistic cinematic video, {idea['aspect']}, 1080p, from the "
-            "storyboard below: one continuous shot or two shots joined by one clean cut, slow smooth camera "
-            "moves, every face exactly the same from start to end, no morphing, no warping, no extra limbs. ")
+            "storyboard below: one continuous shot or two shots joined by one clean cut, dynamic and energetic "
+            "(fast, punchy motion and a smooth camera that rides the action, never shaky, never a whip pan), "
+            "every face exactly the same from start to end, no morphing, no warping, no extra limbs. ")
     if still:
         head += ("Start from the attached photo as the very first frame: the same people, faces, outfits and place, "
                  "then animate the storyboard from it. ")
@@ -476,7 +487,8 @@ def _agent_prompt(idea: dict, track, still: bool = False) -> str:
     # storyboard can never cut it off.
     head += grok_imagine.sixty_fps_ask(idea["aspect"]) + " "
     head += "Do it all now, without asking questions. Storyboard: "
-    return smart_trim(head + idea["prompt"], 3950)
+    # The Operator's ending always comes last: a long storyboard is trimmed to leave it room.
+    return smart_trim(head + idea["prompt"], 3950 - len(_OPERATOR_ENDING) - 1) + " " + _OPERATOR_ENDING
 
 
 def breakdance_slot(slot, cfg) -> bool:

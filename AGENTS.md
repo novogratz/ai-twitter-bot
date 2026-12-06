@@ -1,3 +1,14 @@
+2026-12-06, 10:15, dynamic energetic clips; the Operator's ending on every Grok request — In the lab group, on
+the 09:22 clip: "This one is not bad but we could have more dynamic dance it feels a bit slow…. Let's give dynamic
+energetic clips", then "Please always add this to your grok prompt at the end of / Ok now please put it full 1080p
+and 60 frames per seconds some scenes are not that smooth ... please update it one final round / Ask for ffmpeg
+smooth 1080p up scaling and 60 frames per seconds 60fps during entire video". The morning's anti-glitch rules had
+asked for slow camera moves: creative_prompt.md, the dance and saga briefs and the Agent request now ask for fast,
+punchy, energetic motion and a smooth camera that rides the action, still one or two shots, never shaky or
+whipping. Every Agent request ends with the Operator's words (`studio._OPERATOR_ENDING`); a long storyboard is
+trimmed to leave them room. At 10:07 Grok again refused to start from the ChatGPT still; the clip started from its
+storyboard nine seconds later, as designed.
+
 2026-12-06, 09:45, redothat in its own background tab — The `[SAFARI]` reports showed the face-swap job at 7% to
 37% of Safari's time (08:14, 08:47): a redothat Fetch held the front tab for minutes while each Reply waited one to
 three minutes for its turn. Every redothat page now opens in redothat's own tab (`redothat._open`, `_js` with
