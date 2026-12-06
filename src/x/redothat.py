@@ -131,6 +131,54 @@ _AFTER_START = r"""(() => { """ + _FORM + r"""
     said: [...new Set([...alerts, ...lines])].map(l => l.replace(/\s+/g, ' ').slice(0, 120)).slice(0, 4)}); })()"""
 
 
+# After Start, redothat may first open a sheet asking to confirm the start, at /remake?feuille=confirmer-debut
+# (2026-12-06, 13:51, read live: "Heads-up about the start of the video: At the start of the video, the face is
+# smaller than later on (person further away ...", with the credits it costs); the remake starts only once it is
+# confirmed. Thirteen starts since the evening before were lost on it. The Operator, 2026-12-06: "always do
+# replace them anyway": the sheet is confirmed, an "anyway" button first.
+_CONFIRM_SHEET = r"""(() => {
+  const vis = e => !!e && e.getClientRects().length > 0;
+  const open = /feuille=confirmer/.test(location.search) || /Heads-up about the start/i.test(document.body.innerText);
+  if (!open) return JSON.stringify({open: false});
+  const marks = [...document.querySelectorAll('h1, h2, h3, h4, p, div, span, strong')].filter(vis)
+    .filter(e => /Heads-up about the start/i.test(e.innerText || ''));
+  let box = marks.length ? marks[marks.length - 1] : null;
+  while (box && ![...box.querySelectorAll('button, a[role="button"]')].some(vis)) box = box.parentElement;
+  const buttons = [...(box || document).querySelectorAll('button, a[role="button"]')].filter(vis);
+  const name = b => (b.innerText || b.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+  const no = /cancel|back|change|close|edit|not now|no thanks|annuler|retour/i;
+  const pick = buttons.find(b => /anyway/i.test(name(b)) && !no.test(name(b)))
+    || buttons.find(b => /\b(start|confirm|continue|launch|go ahead|yes|ok)\b/i.test(name(b)) && !no.test(name(b)));
+  const said = ((box || document.body).innerText || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (pick) pick.click();
+  return JSON.stringify({open: true, clicked: pick ? name(pick) : '', buttons: buttons.map(name), said});
+})()"""
+
+
+def _generation_page(seconds: float = 60) -> str:
+    """The generation page's path after Start, through redothat's start sheet when it opens one."""
+    deadline = time.monotonic() + seconds
+    confirmed = False
+    while time.monotonic() < deadline:
+        require_active()
+        path = _step().get("path", "")
+        if path.startswith("/generation?id="):
+            return path
+        if not confirmed:
+            sheet = _js(_CONFIRM_SHEET)
+            if isinstance(sheet, dict) and sheet.get("open"):
+                buttons = ", ".join(sheet.get("buttons") or []) or "none"
+                if not sheet.get("clicked"):
+                    raise RedothatError(f"start sheet not confirmed: no confirm button among {buttons}")
+                log.info("[FACESWAP] redothat asked to confirm the start (%s): clicked %r among %s.",
+                         str(sheet.get("said") or "")[:160], sheet["clicked"], buttons)
+                confirmed = True
+                deadline = time.monotonic() + seconds
+        time.sleep(1.5)
+    said = _after_start()
+    raise RedothatError("generation page did not appear" + (f"; {said}" if said else ""))
+
+
 def _after_start() -> str:
     """Why Start led to no generation page, in the page's own words (2026-12-06: thirteen starts since the
     evening before ended "generation page did not appear" with nothing logged about why, and the home page
@@ -260,13 +308,8 @@ def submit(link: str, profile: str, max_seconds: float = 0) -> dict:
         time.sleep(1)
         if not _click("Start"):
             raise RedothatError("Start button missing")
-        try:
-            # 60 s: the tab works in the background now (2026-12-06), and Safari slows a background page.
-            page = _wait(lambda: (p := _step().get("path", "")).startswith("/generation?id=") and p, 60,
-                         "generation page")
-        except RedothatError:
-            said = _after_start()
-            raise RedothatError("generation page did not appear" + (f"; {said}" if said else "")) from None
+        # 60 s: the tab works in the background now (2026-12-06), and Safari slows a background page.
+        page = _generation_page(60)
         ident = page.split("id=", 1)[1].split("&", 1)[0]
         if not _ID.match(ident):
             raise RedothatError("generation id unreadable")

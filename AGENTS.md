@@ -1,3 +1,11 @@
+2026-12-06, 14:00, redothat's start sheet is confirmed — The 13:40 log named the cause of the thirteen lost
+starts at its first occurrence (13:51): after Start, redothat opens a sheet at /remake?feuille=confirmer-debut,
+"Heads-up about the start of the video: At the start of the video, the face is smaller than later on (person
+further away ...", with the credits the remake costs, and starts nothing until it is confirmed. The sheet only
+shows during a live start (its address alone opens step 1), so its button labels were not read:
+`redothat._generation_page` clicks the sheet's "anyway" button, else its start, confirm or continue button, never
+cancel, back, change or close, once, logs the buttons it found, and declines the clip naming them when none fits.
+
 2026-12-06, 13:40, a Start that leads nowhere says why — Thirteen face-swap starts since the evening before
 ended "generation page did not appear" (21:54 to 13:36, before and after redothat moved to its background tab),
 with nothing logged about why; redothat's home page showed none of them as a remake (one Elon remake there is not

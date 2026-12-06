@@ -814,3 +814,37 @@ def test_a_start_that_leads_nowhere_says_what_the_page_shows(monkeypatch):
     assert "still on /remake (step 3)" in said and "4 remakes in progress" in said
     monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: None)
     assert redothat._after_start() == ""
+
+
+
+def test_redothat_start_sheet_is_confirmed_then_the_generation_page_is_read(monkeypatch):
+    """2026-12-06, 13:51: after Start redothat opened a sheet, "Heads-up about the start of the video ...", at
+    /remake?feuille=confirmer-debut, and the remake never started: thirteen starts were lost on it."""
+    from src.x import redothat
+    monkeypatch.setattr(redothat.time, "sleep", lambda s: None)
+    monkeypatch.setattr(redothat, "require_active", lambda: None)
+    paths = iter(["/remake?feuille=confirmer-debut", "/remake?feuille=confirmer-debut",
+                  "/generation?id=0f9c1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b"])
+    monkeypatch.setattr(redothat, "_step", lambda: {"path": next(paths)})
+    clicks = []
+
+    def js(script, timeout=12):
+        assert script == redothat._CONFIRM_SHEET
+        clicks.append(1)
+        return {"open": True, "clicked": "Start anyway", "buttons": ["Cancel", "Start anyway"],
+                "said": "Heads-up about the start of the video"}
+    monkeypatch.setattr(redothat, "_js", js)
+    assert redothat._generation_page(60) == "/generation?id=0f9c1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b"
+    assert clicks == [1]                      # confirmed once, never clicked twice
+
+    monkeypatch.setattr(redothat, "_step", lambda: {"path": "/remake?feuille=confirmer-debut"})
+    monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: {
+        "open": True, "clicked": "", "buttons": ["Cancel", "Trim"], "said": "Heads-up"})
+    with pytest.raises(redothat.RedothatError, match="no confirm button among Cancel, Trim"):
+        redothat._generation_page(60)
+
+
+def test_the_start_sheet_script_prefers_an_anyway_button_and_never_cancels():
+    from src.x import redothat
+    script = redothat._CONFIRM_SHEET
+    assert "feuille=confirmer" in script and "/anyway/i" in script and "cancel|back|change|close" in script
