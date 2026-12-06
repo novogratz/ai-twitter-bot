@@ -624,3 +624,14 @@ def test_one_start_up_clip_a_day_however_often_the_bot_restarts(clock, settings_
     monkeypatch.setattr(studio.store, "slots_done", lambda now=None: {f"startup/{today}/0702"})
     monkeypatch.setattr(studio, "concept", lambda kind, **k: pytest.fail("a second start-up clip the same day"))
     assert studio.run_studio_cycle() == 0
+
+
+def test_a_refused_idea_says_which_word_refused_it(clock, monkeypatch, caplog):
+    """2026-12-06, 02:02: a castle archery idea was refused and the log did not say on which word."""
+    monkeypatch.setattr(studio, "_ask", lambda prompt, label: {
+        "idea": "Trump and Elon win the archery final at a medieval castle", "caption": "Shooting like that 😂",
+        "prompt": "x" * 2000, "quote": False, "aspect": "16:9", "seconds": 10})
+    monkeypatch.setattr(studio, "trends", lambda cfg: [])
+    with caplog.at_level("INFO"):
+        assert studio.concept("imagine", cfg=config.load()) == {}
+    assert any("excluded word 'Shooting'" in r.getMessage() for r in caplog.records)

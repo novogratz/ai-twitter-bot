@@ -1,3 +1,8 @@
+2026-12-06, 02:05, the login refresh worked; refused ideas name their word — At 02:00:29 Grok's login lapsed
+again; the bot ran `grok models` at the first failed call, the CLI logged "auth.refresh.success", and a Reply
+shipped at 02:02:41 (two minutes lost, against 42 at 19:17). At 02:02 a castle archery idea was refused as an
+excluded topic and the log did not say on which word: a refused idea now names it ("excluded word ...").
+
 2026-12-05, 23:50, dances and episodes keep their place; one start-up clip a day — At 23:02 the day's ten Grok
 Imagine posts (`CREATIVE_IMAGINE_PER_DAY`) were used up: the start-up clip of each of the day's restarts and the
 coach's extras had taken them, and the 21:45 dance never ran. A gag clip, a start-up clip or a coach extra now
