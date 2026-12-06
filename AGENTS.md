@@ -1,3 +1,10 @@
+2026-12-06, 12:45, the swap review reads the clip's story — An 8/10 Trump remake was ready to post with the
+caption "Donald Trump gets called the top visionary and the audience laughs 😂": its original is a German TV
+interview whose audience laughs at the guest for naming Elon Musk the top visionary, so with Trump's face it was the
+audience laughing at Trump and Elon. Set aside by hand at 12:44 and told to the lab. The review prompt judged "only
+what the frames show"; it now also reads the original caption for what the clip is about, and `flattering` is false
+when an audience laughs at, boos or mocks the person on screen or the caption makes fun of them.
+
 2026-12-06, 12:10, a Submit ignored while the photo uploads is clicked once more — With a ChatGPT still attached,
 five Agent starts in nine sat 60 s on an enabled Submit with the prompt still in the editor (08:38, 08:49, 08:55,
 10:07, 12:00; every clip with a song among them), while 10:26 and 11:29 reached their post page within three
