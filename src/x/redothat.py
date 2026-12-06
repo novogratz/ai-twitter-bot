@@ -326,8 +326,14 @@ def submit(link: str, profile: str, max_seconds: float = 0) -> dict:
         _close_tab(HOST + "/")
 
 
+# redothat's own words for a failed render, by generation id (2026-12-06: three in a row failed with "The painted
+# face exceeds 110% of the source face width.", which the bot logged as a bare "failed").
+_reasons: dict = {}
+
+
 def status(ident: str) -> str:
-    """queued, in progress, done, failed or unknown: read on the generation's own page."""
+    """queued, in progress, done, failed or unknown: read on the generation's own page. A failed render's reason
+    (the line after "Failure" on that page) is kept for `failure_reason`."""
     if not _ID.match(ident):
         return "unknown"
     require_active()
@@ -336,10 +342,19 @@ def status(ident: str) -> str:
     try:
         time.sleep(5)
         value = _js("(() => { const t=document.body.innerText; const m=t.match(/video from [^\\n]*\\n(Queued|In progress|Done|Failed)/);"
-                    " return JSON.stringify(m ? m[1].toLowerCase() : 'unknown'); })()")
-        return value if value in ("queued", "in progress", "done", "failed") else "unknown"
+                    " const f=t.match(/\\nFailure\\n([^\\n]+)/);"
+                    " return JSON.stringify([m ? m[1].toLowerCase() : 'unknown', f ? f[1].trim().slice(0, 200) : '']); })()")
+        state, why = value if isinstance(value, list) and len(value) == 2 else ("unknown", "")
+        if state == "failed" and why:
+            _reasons[ident] = str(why)
+        return state if state in ("queued", "in progress", "done", "failed") else "unknown"
     finally:
         _close_tab(f"{HOST}/generation?id={ident}")
+
+
+def failure_reason(ident: str) -> str:
+    """redothat's own words for a failed render, as its page showed them at the last status read; "" when none."""
+    return _reasons.get(ident, "")
 
 
 _RATE_FILL = r"""(() => {

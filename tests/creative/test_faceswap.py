@@ -870,3 +870,27 @@ def test_each_round_of_searches_reads_the_other_tab(monkeypatch):
     monkeypatch.setattr(faceswap, "_cursor", {"query": n})
     faceswap.candidates(cfg, reads=1)                 # the next round reads the first query on the other tab
     assert tabs == [("live" if n % 2 == 0 else "top", 3)]
+
+
+
+def test_a_failed_render_says_why_in_redothats_own_words(clock, monkeypatch):
+    """2026-12-06: three remakes in a row failed with "The painted face exceeds 110% of the source face width.",
+    logged as a bare "failed"; the generation page shows the reason on the line after "Failure"."""
+    from src.x import redothat
+    ident = "25dbf4b4-ae9a-4e8a-8fe6-39671004e111"
+    monkeypatch.setattr(redothat, "_open", lambda url: True)
+    monkeypatch.setattr(redothat, "_close_tab", lambda prefix: True)
+    monkeypatch.setattr(redothat, "require_active", lambda: None)
+    monkeypatch.setattr(redothat.time, "sleep", lambda s: None)
+    monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: [
+        "failed", "The painted face exceeds 110% of the source face width."])
+    assert redothat.status(ident) == "failed"
+    assert redothat.failure_reason(ident) == "The painted face exceeds 110% of the source face width."
+
+    faceswap_store.add(ident, CLIP, "Donald Trump", "Trump", "")
+    monkeypatch.setattr(redothat, "status", lambda i: "failed")
+    said = []
+    monkeypatch.setattr(faceswap.lab_chat, "say", lambda text: said.append(text) or True)
+    faceswap._advance(faceswap_store.jobs()[0], faceswap.active_hours.now_local())
+    job = faceswap_store.jobs()[0]
+    assert job["state"] == "failed" and "110%" in job["reason"] and "110%" in said[0]

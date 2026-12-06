@@ -1,3 +1,9 @@
+2026-12-06, 17:00, a failed render says why — Three remakes in a row failed at 16:34, 16:38 and 16:50, logged as a
+bare "failed"; redothat's home page showed "The painted face exceeds 110% of the source face width." for each (five
+today, Trump, Jensen and Elon alike, told to the lab group by hand at 16:55). The generation page shows the reason
+on the line after "Failure": `redothat.status` now keeps it (`failure_reason`), and the log line, the job's reason
+and the lab group's "Render failed" message carry it.
+
 2026-12-06, 15:55, "Start anyway" — Read live at 15:50 on a clip the sheet had stopped (walked to the dialog in
 redothat's background tab, nothing confirmed): step 3 shows the warning "Heads-up about the start of the video"
 ("Mouth movement could not be checked at the start of the video: it may stay frozen. Face at the start: 383 px,
