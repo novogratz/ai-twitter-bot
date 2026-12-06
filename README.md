@@ -183,6 +183,10 @@ continue, and `bin/run.sh` loads the video requirements whenever shares are on.
 **2026-11-25:** `VIDEO_SHARE_ENABLED` posts reviewed viral AI videos found on X through the video's own "Post Video"
 menu with a two to four word take, in four daily windows (`video_share_job`, `VIDEO_SHARE_WINDOWS`).
 
+**2026-12-05:** in the redothat.ai Telegram group the lab bot answers Benoit with live facts and makes the
+Grok Imagine clips he asks for next; the 30-minute report opens on the top 3 posts of the last 48 hours.
+Ordinary Replies add something (no one-word comments) and ask more open questions.
+
 **2026-12-05:** comment answers first read the replies under our most commented posts (one X search every
 half hour, each post's replies at most every 15 minutes), then the mentions tab.
 

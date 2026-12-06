@@ -553,3 +553,23 @@ def test_the_viewer_check_knows_the_series_and_the_dances(monkeypatch):
     assert "does not need a joke" in asked[-1]
     studio.viewer_refusal(dict(idea, caption="He brought his own pack 😂"))
     assert "World of Warcraft" not in asked[-1] and "does not need a joke" not in asked[-1]
+
+
+def test_the_operators_clip_idea_is_made_next_and_skips_the_viewer_score(clock, monkeypatch, settings_override):
+    """2026-12-05: "do what benoit asks": a clip idea from the lab group becomes the next clip."""
+    from src.creative import lab_chat
+    settings_override(CREATIVE_60FPS=True)
+    said, made, prompts = [], [], []
+    ident = lab_chat.add_idea("Elon and Optimus ride a dragon over Stormwind at sunrise.", "Benoit F.")
+    monkeypatch.setattr(lab_chat, "say", lambda text: said.append(text) or True)
+    monkeypatch.setattr(studio, "_room", lambda kind: True)
+    monkeypatch.setattr(studio, "viewer_refusal", lambda *a, **k: pytest.fail("the Operator's idea is his call"))
+    monkeypatch.setattr(studio, "_ask", lambda prompt, label: prompts.append(prompt) or {
+        "idea": "Elon and Optimus ride a dragon", "caption": "Dragon mount unlocked 🐉", "prompt": "x" * 2000,
+        "quote": False, "aspect": "16:9", "seconds": 15})
+    monkeypatch.setattr(studio, "_make", lambda kind, idea, key, **k: made.append((kind, key)) or True)
+    now = studio.active_hours.now_local()
+    assert studio._operator_clip(now, config.load()) == 1
+    assert made[0][0] == "imagine" and made[0][1].startswith("operator/") and ident in made[0][1]
+    assert "THE OPERATOR ASKED FOR THIS CLIP" in prompts[0] and "dragon over Stormwind" in prompts[0]
+    assert lab_chat.next_idea() == {} and "Rendering your clip now" in said[0]

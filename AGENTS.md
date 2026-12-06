@@ -1,3 +1,18 @@
+2026-12-05, 19:50, the lab bot answers Benoit and makes his clips; replies per his tips — The Operator:
+"please have bot respond to benoit in channel and do what benoit asks". In the redothat.ai group the bot now
+answers every message of Benoit's (first name "Benoit", `lab_chat.is_operator`) and any message naming
+@RedothatAiBot with a Grok answer built on live facts (`faceswap._live_status`: replies today, studio posts,
+clips rendering, next slots, the studio's recent events, face swaps); a clip idea of Benoit's is queued
+(`lab_chat.add_idea`) and the studio makes it next among the clips, after a watched-author clip, under the
+ceilings and the 40-minute spacing, without the viewer score (his idea is his call; the excluded topics and
+faces still apply). Anything else is passed to the operator's session, which reads the inbox. The 30-minute
+report opens on the top 3 posts of the last 48 hours with their source (one X search of our originals), as
+he asked at 16:46. His tips at 19:26 ("Reply with substance ... instead of one-word comments", "Ask better
+questions ... that invite personal experiences and opinions", "Be consistent with your community"): the quick
+card (12%, was 26%) must add something, open questions are 12% (was 2%), thank-yous answer what was said and
+make people feel welcome instead of two-to-six-word thanks. Face swaps: Trump three times in six (he deleted
+the Jensen swap: "Jensen doesn't look like Jensen").
+
 2026-12-05, 18:20, comment answers read our commented posts; "Bill Gates", not castle gates — The
 Operator: "bot is not replying to all the replies we got", after "there are so many replies on my posts
 that are not answered by bot like literally the top post that is close to 200k today". The mentions tab is

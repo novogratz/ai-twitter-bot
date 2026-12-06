@@ -48,7 +48,9 @@ def test_the_share_mix_follows_the_target_weights_and_uses_every_card():
     got = shares("share")
     for card in reply_style.CARDS:
         assert abs(got[card.name] - card.weight / 100) < 0.05, (card.name, got)
-    assert got["question"] < got["medium"] and got["question"] < 0.1
+    # 2026-12-05, the Operator's tips: "Ask better questions" (a real share now) and "Reply with substance"
+    # (the quick card no longer leads).
+    assert got["question"] < got["medium"] and 0.07 < got["question"] < 0.2 and got["tiny"] < got["short"]
 
 
 def test_the_same_card_never_comes_twice_in_a_row():

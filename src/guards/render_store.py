@@ -90,7 +90,7 @@ def slots_taken(now=None) -> set:
     now = now or active_hours.now_local()
     day = now.date().isoformat()
     return {row.get("slot", "") for row in open_renders() if str(row.get("slot", "")).startswith(day)
-            or str(row.get("slot", "")).startswith(("startup/" + day, "coach/" + day))}
+            or str(row.get("slot", "")).startswith(("startup/" + day, "coach/" + day, "operator/" + day))}
 
 
 def sources_taken() -> set:

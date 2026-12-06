@@ -2706,3 +2706,13 @@ got", each thanks pass reads the replies under our most commented posts (an X se
 with three or more replies, every half hour; each post's replies at most every fifteen minutes) before the
 mentions tab. Discovery only: one answer per comment for ever, first-level comments directly under our post
 only, follow-ups hearted, the Reply spacing and every other thank-you rule are unchanged.
+
+2026-12-05, the Operator's clips from the lab group; replies with substance — On "please have bot respond
+to benoit in channel and do what benoit asks", a Grok Imagine clip idea Benoit gives the lab bot is made next
+among the clips, as an extra post under the daily ceilings and the 40-minute spacing; the first-viewer score
+does not apply to his own idea, the excluded topics, the rendered-faces list and every other gate do. On his
+engagement tips ("Reply with substance", "Ask better questions", "Be consistent with your community"), the
+ordinary Reply cards no longer allow one-word comments, open questions are about one Reply in eight, and
+comment answers answer what was said and welcome the commenter. Reply lengths, pacing and every other
+Reply rule are unchanged.
+
