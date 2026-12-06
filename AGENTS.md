@@ -1,3 +1,9 @@
+2026-12-06, 13:40, a Start that leads nowhere says why — Thirteen face-swap starts since the evening before
+ended "generation page did not appear" (21:54 to 13:36, before and after redothat moved to its background tab),
+with nothing logged about why; redothat's home page showed none of them as a remake (one Elon remake there is not
+the bot's). Start now waits 60 s for the generation page (30 before: Safari slows a background page), and when it
+still does not come, `redothat._after_start` logs where the page stayed and what its alerts and error lines say.
+
 2026-12-06, 12:45, the swap review reads the clip's story — An 8/10 Trump remake was ready to post with the
 caption "Donald Trump gets called the top visionary and the audience laughs 😂": its original is a German TV
 interview whose audience laughs at the guest for naming Elon Musk the top visionary, so with Trump's face it was the

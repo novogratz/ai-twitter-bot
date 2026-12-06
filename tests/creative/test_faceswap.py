@@ -802,3 +802,15 @@ def test_the_swap_review_refuses_a_clip_where_the_person_is_laughed_at():
     source = inspect.getsource(faceswap.review)
     assert "never the butt of the joke" in source and "laughs at, boos or mocks" in source
     assert "Judge only what the frames show" not in source
+
+
+
+def test_a_start_that_leads_nowhere_says_what_the_page_shows(monkeypatch):
+    """2026-12-06: thirteen starts ended "generation page did not appear" with nothing logged about why."""
+    from src.x import redothat
+    monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: {
+        "path": "/remake", "step": "3", "said": ["You already have 4 remakes in progress"]})
+    said = redothat._after_start()
+    assert "still on /remake (step 3)" in said and "4 remakes in progress" in said
+    monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: None)
+    assert redothat._after_start() == ""
