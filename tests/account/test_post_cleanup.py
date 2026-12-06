@@ -72,3 +72,34 @@ def test_the_delete_chokepoint_refuses_anything_but_our_new_posts(posts, setting
     assert twitter_client.delete_own_post(OLD) is WriteOutcome.REFUSED
     settings_override(POST_CLEANUP_ENABLED=False, REPLY_INVITED_ONLY=True, REPLY_REVIEW_ONLY=False)
     assert confirmed_write._admit("DELETE", WriteOutcome, lambda: "d", lambda: [], []) is WriteOutcome.REFUSED
+
+
+MANUAL = "https://x.com/thesimaximalist/status/2129400000000000001"
+PINNED = "https://x.com/thesimaximalist/status/2129400000000000002"
+
+
+def test_a_manual_post_under_1000_views_at_16_hours_is_deleted_too(posts, settings_override, monkeypatch):
+    """Operator, 2026-12-06: "you should delete even the manual posts if they dont meet the 1k views in 16hours"."""
+    settings_override(POST_CLEANUP_MANUAL=True)
+    post_cleanup._MANUAL_READ["at"] = None
+    now = active_hours.now_local()
+    post_cleanup_store.STATE.write({"since": (now - timedelta(hours=10)).isoformat(), "posts": {},
+                                    "manual_since": (now - timedelta(hours=10)).isoformat(), "manual": {}})
+    profile = [{"url": MANUAL, "at": now - timedelta(hours=9), "text": "my own words", "pinned": False},
+               {"url": PINNED, "at": now - timedelta(hours=9), "text": "pinned", "pinned": True},
+               {"url": OLD, "at": now - timedelta(hours=30), "text": "before the rule", "pinned": False}]
+    monkeypatch.setattr(reply_metrics, "own_posts", lambda max_views=10, today=True: profile)
+    monkeypatch.setattr(reply_metrics, "observe", lambda url: {"views": 300})
+    deleted = []
+    monkeypatch.setattr(twitter_client, "delete_own_post", lambda url: deleted.append(url) or WriteOutcome.SHIPPED)
+    post_cleanup.run_post_cleanup_cycle()
+    assert deleted == [MANUAL]
+    assert post_cleanup_store.eligible(MANUAL) is False      # decided: never judged again
+    assert not post_cleanup_store.eligible(PINNED) and not post_cleanup_store.eligible(OLD)
+
+
+def test_manual_posts_are_never_judged_unless_the_operator_turned_it_on(posts, monkeypatch):
+    post_cleanup._MANUAL_READ["at"] = None
+    monkeypatch.setattr(reply_metrics, "own_posts", lambda **k: pytest.fail("profile read"))
+    monkeypatch.setattr(twitter_client, "delete_own_post", lambda url: pytest.fail("deleted"))
+    post_cleanup.run_post_cleanup_cycle()

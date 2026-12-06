@@ -1,3 +1,24 @@
+2026-12-06, 07:30, Elon clips as replies, cleaner clips, manual posts judged, redothat ratings — The Operator:
+"for Elon i dont want a quote retweet grok imagine, i just want a reply on his post with grok imagine", "grok
+imagine is really shit right now the new posts ... so many glitches or its ridiculous", "you should delete even
+the manual posts if they dont meet the 1k views in 16hours", "please fill on the redothat.ai website the grade /
+note and put comments on why it was good or bad and what should have been changed", "please use unique titles
+on redothat.ai for each post". A watched-author clip (`kind` watch) is now a Reply under his post: Grok's Post
+to X opens `x.com/compose/post?externalMedia=<grok post>`, and X's intent page takes both
+(`x.com/intent/post?in_reply_to=<id>&externalMedia=<grok post>`, verified live without posting: "Replying to
+@elonmusk", "<id>.mp4: Ready", "Made with AI"; `grok_imagine.reply_with_clip`); the receipt is read on the
+Replies tab. The prompt asks for one continuous shot or two at most, slow camera moves, at most three cast
+members close to the camera, 700-1,500 characters, and bans "ridiculous" twists (animals bringing things,
+creatures from the sea, objects by the hundred) and the "X brought Y 😂" caption; the 60 fps request names
+ffmpeg's clean settings (`mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=fdiff`). Two Agent clips (02:22, 05:55)
+never got their 60 fps version: the Agent made only 720p cuts. With `POST_CLEANUP_MANUAL` (on locally) the
+view rule also judges the posts made by hand from 07:30 on (found on the Posts tab every half hour; Replies
+and the pinned post never). Each reviewed remake gets our 0-10 rating and a comment (review, why not posted,
+what should change, our post) on its redothat page (`redothat.rate`, the page's `note` select and
+`commentaire` box); the seventeen remakes so far were rated at 07:25. redothat names remakes by itself
+("Trump · video from December 5", no title field), so the captions are what is unique: the person is named
+inside the sentence, never as a "(Name version)" tag, and unlike our last twelve captions.
+
 2026-12-06, 07:00, two 8/10 face swaps never posted: the frame was the "duplicate" — From 23:11 an 8/10 Trump
 remake ("they got 43 facial muscles and not one sat out (Donald Trump version)") was refused 142 times as a
 near-duplicate of the previous day's Trump swap: the two shared only "(Donald Trump version)" and the credit

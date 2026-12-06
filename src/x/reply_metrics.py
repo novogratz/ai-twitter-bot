@@ -33,7 +33,8 @@ _VISIBLE = r"""(() => {
     const repost = a.querySelector('[data-testid="retweet"], [data-testid="unretweet"]');
     return [{url:'https://x.com/' + match[1] + '/status/' + match[2], text:text.textContent.trim(),
              likes:count(own(like) ? like : null), views:count(own(views) ? views : null),
-             replies:count(own(reply) ? reply : null), reposts:count(own(repost) ? repost : null)}];
+             replies:count(own(reply) ? reply : null), reposts:count(own(repost) ? repost : null),
+             pinned:/^(Pinned|Épinglé)/i.test((a.querySelector('[data-testid="socialContext"]')||{}).innerText||'')}];
   }));
 })()"""
 
@@ -102,6 +103,14 @@ def own_posts_today(*, max_views: int = 10) -> list:
 
     Operator, 2026-12-05: "show all posts of today views and likes etc" in the redothat.ai group's
     report. Read-only; a post whose counters X does not draw keeps None, never zero."""
+    rows = own_posts(max_views=max_views)
+    _last.update(rows=rows, at=time.time())
+    return rows
+
+
+def own_posts(*, max_views: int = 10, today: bool = True) -> list:
+    """Our own posts on the profile's Posts tab (no Replies, no reposts of others), oldest first; with
+    `today`, only today's. Each row: url, at, text, counters, pinned."""
     handle = account.current().handle
     now = active_hours.now_local()
     seen, stale = {}, 0
@@ -118,7 +127,7 @@ def own_posts_today(*, max_views: int = 10) -> list:
                     at = x_urls.posted_at(url) if url else None
                     if not url or not at or x_urls.author(url) not in account.own_handles():
                         continue
-                    if at.astimezone(now.tzinfo).date() != now.date():
+                    if today and at.astimezone(now.tzinfo).date() != now.date():
                         old += 1
                         continue
                     fresh += url not in seen
@@ -129,6 +138,4 @@ def own_posts_today(*, max_views: int = 10) -> list:
                 time.sleep(2.5)
         finally:
             safari.close_front_tab()
-    rows = sorted(seen.values(), key=lambda row: row["at"])
-    _last.update(rows=rows, at=time.time())
-    return rows
+    return sorted(seen.values(), key=lambda row: row["at"])

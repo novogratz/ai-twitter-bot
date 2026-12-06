@@ -2732,3 +2732,11 @@ are unchanged. The day's dance and Elon & Optimus episode slots keep their place
 clip or a coach extra is made only while those slots still fit under the ceiling. The start-up clip is made
 once a day.
 
+
+2026-12-06, manual posts under the view rule; Elon's clip is a Reply — The Operator: "you should delete even
+the manual posts if they dont meet the 1k views in 16hours". With `POST_CLEANUP_MANUAL` the posts made by hand
+on the profile from the moment the rule is on are read once at `POST_CLEANUP_HOURS` (16) and deleted under
+`POST_CLEANUP_MIN_VIEWS` (1,000), as the bot's own; Replies, the pinned post and every earlier post are never
+touched. "for Elon i dont want a quote retweet grok imagine, i just want a reply on his post with grok
+imagine": a watched-author clip goes out as a Reply under his post (one per post, beside any quick text Reply
+the watch already sent), never as a quote.
