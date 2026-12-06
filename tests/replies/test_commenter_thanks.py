@@ -257,3 +257,20 @@ def test_a_comment_page_is_read_at_reply_priority(thanking, monkeypatch):
                         lambda url: seen.append(work_priority.current_priority()) or pages[url])
     commenter_thanks.run_thanks_cycle()
     assert seen == [work_priority.REPLY]
+
+
+def test_the_replies_reader_leaves_out_replies_with_our_answer_under_them(monkeypatch):
+    """2026-12-05, 19:16-19:27: a pass opened twenty replies under our most commented post, all already
+    answered, and answered none."""
+    from src.x import growth_pages
+    post = "https://x.com/thesimaximalist/status/2129066796330426854"
+    ours = "https://x.com/thesimaximalist/status/2129066796330426860"
+    a, b, c, d = (f"https://x.com/fan{i}/status/212906679633042687{i}" for i in range(4))
+    views = iter([[post, a, ours, b], [ours, b, c], [c, d]])         # overlapping viewports, in drawn order
+    monkeypatch.setattr(growth_pages.active_hours, "require_active", lambda: None)
+    monkeypatch.setattr(growth_pages.safari, "open_url", lambda url: True)
+    monkeypatch.setattr(growth_pages.safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(growth_pages.safari, "_run_js", lambda js, *a, **k: "SCROLLED")
+    monkeypatch.setattr(growth_pages.time, "sleep", lambda s: None)
+    monkeypatch.setattr(growth_pages, "_json", lambda script, default: [{"url": u} for u in next(views, [])])
+    assert growth_pages.comments(post, views=3) == [b, c, d]   # a has our answer under it

@@ -179,31 +179,48 @@ def quotes(status_url: str, *, views: int = 2) -> list:
     return rows
 
 
-def comments(status_url: str, *, views: int = 5) -> list:
+def comments(status_url: str, *, views: int = 8) -> list:
     """Replies shown under one of our posts on its own page, ours and the post itself left out: the
     candidates for a comment answer (Operator, 2026-12-05: "bot is not replying to all the replies we
-    got"). Each one is still checked on its own page before it is answered."""
+    got"). Each one is still checked on its own page before it is answered.
+
+    A reply X draws with one of ours right under it is already answered (by the bot or by hand): it is not
+    a candidate. 2026-12-05, 19:16-19:27: a pass opened twenty answered replies under our most commented
+    post and answered none. A reply drawn right under one of ours stays a candidate: it may be the next
+    first-level comment, and a turn of our thread is hearted on its own page."""
     url = x_urls.canonical_status_url(status_url)
     if not url:
         return []
     from ..core import account
-    own, found = account.own_handles(), {}
+    own, order = account.own_handles(), []
     with safari._safari_lock:
         active_hours.require_active()
         try:
             if not safari.open_url(url):
+                log.info("[THANKS] The page of %s did not open.", url)
                 return []
             time.sleep(4)
             for _ in range(views):
-                for row in _json(_COMMENTS, []):
-                    link = x_urls.canonical_status_url(row.get("url", "")) if isinstance(row, dict) else ""
-                    if link and link != url and x_urls.author(link) not in own:
-                        found.setdefault(link, None)
+                seen = [x_urls.canonical_status_url(row.get("url", "")) for row in _json(_COMMENTS, []) if isinstance(row, dict)]
+                order = _merge(order, [link for link in seen if link])
                 if safari._run_js(_SCROLL, 8, log_prefix="[THANKS]") != "SCROLLED":
                     break
                 time.sleep(2)
         finally:
             safari.close_front_tab()
-    log.info("[THANKS] %d reply(ies) under %s read.", len(found), url)
-    return list(found)
+    mine = [link != url and x_urls.author(link) in own for link in order]
+    replies = [link for i, link in enumerate(order) if link != url and not mine[i]]
+    found = [link for i, link in enumerate(order) if link != url and not mine[i]
+             and not (i + 1 < len(order) and mine[i + 1])]          # our answer drawn right under it
+    log.info("[THANKS] %d reply(ies) under %s read, %d not yet answered.", len(replies), url, len(found))
+    return found
+
+
+def _merge(order: list, seen: list) -> list:
+    """The page's articles in drawn order across scrolls: each viewport overlaps the last one."""
+    if not order:
+        return list(dict.fromkeys(seen))
+    known = set(order)
+    tail = [link for link in seen if link not in known]
+    return order + list(dict.fromkeys(tail))
 

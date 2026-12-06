@@ -156,7 +156,7 @@ def run_thanks_cycle():
     per_cycle = 10 if fresh else settings.get("THANKS_PER_CYCLE")
     _forget()
     maximum_age = timedelta(hours=settings.get("THANKS_MAX_AGE_HOURS"))
-    shipped = reads = hearts = 0
+    shipped = reads = hearts = closed = 0
     seen = set()
     for raw in _candidates(active_hours.now_local()):
         if shipped >= per_cycle or reads >= 2 * per_cycle:
@@ -198,6 +198,7 @@ def run_thanks_cycle():
             continue
         if page.get("already_replied") or (page and not page.get("text", "").strip()):
             _done[url] = time.monotonic()
+            closed += 1
             continue
         if not page:
             continue  # a plain mention, a deeper thread, or a page that did not load
@@ -228,5 +229,6 @@ def run_thanks_cycle():
             except Exception:
                 log.exception("[THANKS] Engagement log failed for a shipped Reply %s", url)
     if shipped or reads:
-        log.info("[THANKS] %d comment(s) read, %d thanked, %d follow-up(s) hearted.", reads, shipped, hearts)
+        log.info("[THANKS] %d comment(s) read, %d thanked, %d already answered, %d follow-up(s) hearted.",
+                 reads, shipped, closed, hearts)
     return shipped
