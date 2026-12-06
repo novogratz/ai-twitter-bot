@@ -1175,3 +1175,26 @@ def test_the_logged_error_is_the_failure_not_a_warning_ahead_of_it():
     assert llm_client.error_line(stderr).startswith("Error: Couldn't set model 'grok-4.7'")
     assert llm_client.error_line("warning: only a warning\n") == "warning: only a warning"
     assert llm_client.error_line("") == ""
+
+
+def test_a_signed_out_grok_cli_gets_its_login_refreshed_at_most_every_five_minutes(grok_process, monkeypatch):
+    """2026-12-05: the login lapsed twice (12:45-13:16, 19:17-19:59) and every headless call failed with
+    "unknown model id"; a plain `grok models` refreshes it."""
+    from src.core import llm_client as llm
+    refreshes, clock = [], {"t": 1000.0}
+    monkeypatch.setattr(llm.time, "monotonic", lambda: clock["t"])
+    monkeypatch.setattr(llm, "_login_refresh", {"at": 0.0})
+    monkeypatch.setattr(llm.subprocess, "run", lambda cmd, **k: refreshes.append((cmd, k["env"])) or
+                        __import__("subprocess").CompletedProcess(cmd, 0, "You are logged in with grok.com.", ""))
+    grok_process.raw = LLMResult(1, "", "warning: x\nError: Couldn't set model 'grok-4.7': Invalid params: \"unknown model id\".")
+    for _ in range(3):
+        assert llm.run_llm("prompt", GROK_MODEL, label="TEST", force_provider="grok").returncode == 1
+    assert len(refreshes) == 1 and refreshes[0][0][0].endswith("grok") and refreshes[0][0][1:] == ["models"]
+    assert "GROK_HOME" not in refreshes[0][1] and refreshes[0][1]["GROK_DISABLE_AUTOUPDATER"] == "1"
+    clock["t"] += 301
+    llm.run_llm("prompt", GROK_MODEL, label="TEST", force_provider="grok")
+    assert len(refreshes) == 2
+    grok_process.raw = LLMResult(1, "", "Error: rate limit exceeded")      # another failure: no refresh
+    clock["t"] += 400
+    llm.run_llm("prompt", GROK_MODEL, label="TEST", force_provider="grok")
+    assert len(refreshes) == 2

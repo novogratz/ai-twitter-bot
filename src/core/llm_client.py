@@ -13,6 +13,7 @@ import signal
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
@@ -797,6 +798,35 @@ _GROK_DENIED_TOOLS = (
 )
 
 
+# 2026-12-05: twice the Grok CLI's login lapsed (12:45-13:16 and 19:17-19:59) and every headless call failed
+# with "Couldn't set model 'grok-4.7': Invalid params: unknown model id": a headless call never refreshes the
+# login. A plain `grok models` does (the CLI's log: "oidc try_refresh_pure succeeded ... auth.refresh.success"),
+# so after such a failure the bot runs it, at most every five minutes; the next call then finds the login fresh.
+_SIGNED_OUT = re.compile(r"unknown model id|you are not authenticated|not logged in", re.I)
+_LOGIN_REFRESH_SECONDS = 300
+_login_refresh = {"at": 0.0}
+_login_lock = threading.Lock()
+
+
+def _refresh_grok_login(grok_bin: str) -> bool:
+    """Run `grok models` in the operator's own Grok home so the CLI refreshes its login; False when not run."""
+    with _login_lock:
+        now = time.monotonic()
+        if _login_refresh["at"] and now - _login_refresh["at"] < _LOGIN_REFRESH_SECONDS:
+            return False
+        _login_refresh["at"] = now
+    try:
+        done = subprocess.run([grok_bin, "models"], capture_output=True, text=True, timeout=45,
+                              env=settings.process_environment({"GROK_DISABLE_AUTOUPDATER": "1"}))
+    except (OSError, subprocess.SubprocessError) as exc:
+        log.warning("[LLM] Grok looks signed out; `grok models` to refresh the login failed: %r", exc)
+        return False
+    log.warning("[LLM] Grok looks signed out (unknown model id): ran `grok models` to refresh the login (exit %s: %s). "
+                "If calls keep failing, run `~/.grok/bin/grok login` on the Mac.",
+                done.returncode, error_line(done.stdout or done.stderr)[:80])
+    return True
+
+
 def _grok_adapter(request: _Request) -> LLMResult:
     """One tool-free draft in a fresh directory, using the operator's CLI login."""
     if not re.fullmatch(r"grok-[a-z0-9][a-z0-9._-]*", request.model):
@@ -853,8 +883,11 @@ def _grok_adapter(request: _Request) -> LLMResult:
         timeout = _deadline_timeout(timeout, request.profile)
         if timeout is not None and timeout <= 0:
             return _deadline_failure(request.label)
-        return _run_cmd(cmd, label=request.label, timeout=timeout, cwd=cwd,
-                        env=env)
+        result = _run_cmd(cmd, label=request.label, timeout=timeout, cwd=cwd,
+                          env=env)
+    if result.returncode != 0 and _SIGNED_OUT.search(result.stderr or ""):
+        _refresh_grok_login(grok_bin)
+    return result
 
 
 def _grok_output(raw: LLMResult, model: str) -> LLMResult:
