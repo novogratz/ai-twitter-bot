@@ -668,3 +668,32 @@ def test_a_clip_starts_from_a_chatgpt_still_and_without_it_when_chatgpt_fails(cl
     monkeypatch.setattr(studio.chatgpt_page, "make_still", refuse)
     assert studio._make("imagine", idea, "2026-12-04/12:45/imagine")
     assert submitted[1][1] is None and "Start from the attached photo" not in submitted[1][0]
+
+
+def test_a_clip_grok_will_not_start_from_the_still_starts_from_its_storyboard_and_pauses_the_stills(
+        clock, settings_override, monkeypatch, tmp_path):
+    """2026-12-06, 08:38-08:56: with the ChatGPT still attached, Grok's Submit started nothing three times."""
+    from contextlib import nullcontext
+    settings_override(CREATIVE_60FPS=True, CREATIVE_STILL_FIRST=True)
+    monkeypatch.setattr(studio.safari, "_safari_lock", nullcontext())
+    monkeypatch.setattr(studio.grok_imagine, "close_tab_on", lambda *hosts: True)
+    monkeypatch.setattr(studio.active_hours, "require_active", lambda: None)
+    monkeypatch.setattr(studio.render_store, "add", lambda **row: "r1")
+    monkeypatch.setattr(studio, "_still_off", {"until": None})
+    asked, submitted = [], []
+    still = tmp_path / "still-1.jpg"
+    monkeypatch.setattr(studio.chatgpt_page, "make_still", lambda prompt, folder: asked.append(prompt) or still)
+
+    def submit(prompt, audio=None, image=None):
+        submitted.append((prompt, image))
+        if image:
+            raise studio.grok_imagine.ImagineError("Imagine post page not reached within 60 s")
+        return {"post_id": "p", "url": "u", "before": []}
+    monkeypatch.setattr(studio.grok_imagine, "agent_submit", submit)
+    idea = {"caption": "c", "prompt": "PREMISE: a scene.", "seconds": 10, "aspect": "16:9", "quote": "",
+            "idea": "i", "still": "Donald Trump and Elon Musk side by side in the East Room."}
+    assert studio._make("imagine", idea, "2026-12-04/08:45/imagine")
+    assert [image for _, image in submitted] == [still, None]
+    assert "Start from the attached photo" not in submitted[1][0]
+    assert studio._make("imagine", idea, "2026-12-04/12:45/imagine")      # stills paused: no ChatGPT turn
+    assert len(asked) == 1 and submitted[2][1] is None

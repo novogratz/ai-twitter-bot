@@ -12,7 +12,9 @@ The bot (TELEGRAM_FACESWAP_TOKEN) posts to the first group it is added to; the c
 "status" gets a summary, anything else is acknowledged and kept. Nothing here posts to X.
 """
 import json
+import logging
 import re
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -23,6 +25,7 @@ from pathlib import Path
 from ..core import account, settings
 from ..core.logger import log
 from ..core.state_store import DISPOSABLE, StateFile
+from ..guards import active_hours
 
 STATE = StateFile("faceswap_lab_chat.json", {"chat": None, "offset": 0, "inbox": [], "requests": [], "ideas": []},
                   DISPOSABLE)
@@ -196,3 +199,96 @@ def settle_idea(ident: str, state: str) -> None:
                 row["state"] = state
         STATE.write(data)
 
+
+
+# --- issues explained in the group (the Operator, 2026-12-06: "when you have an issue send a telegram message
+# to explain what the issue is"): the bot's own log lines tell, at most once in 45 minutes per issue. ---------
+
+_ISSUES = (
+    # (key, what the log line holds, how many in a row before telling, what the group reads)
+    ("replies", "[REPLY] Submission outcome uncertain", 3,
+     "Replies are not going through: {n} in a row came back from X without a receipt."),
+    ("keyboard", "The text never reached the composer", 1,
+     "The bot's typing does not reach Safari's page (its paste lands nowhere), so nothing is sent. "
+     "Usually a macOS window holding the keyboard."),
+    ("memory", "out-of-memory window held the keyboard", 1,
+     "The Mac ran short on memory and macOS opened its Force Quit window, which took the keyboard. "
+     "The bot closed it and carries on."),
+    ("still", "Grok did not start the clip from the ChatGPT still", 1,
+     "Grok Imagine would not start a clip from the ChatGPT photo: clips start from their storyboard alone "
+     "for the next six hours."),
+    ("clip", "Agent clip not started", 2,
+     "Grok Imagine clips are not starting ({n} in a row): {line}"),
+    ("grok-login", "Couldn't set model", 2,
+     "The Grok login on the Mac has lapsed: Replies and clip ideas cannot be written until it refreshes."),
+    ("faceswap-post", "[FACESWAP] Post step failed", 1,
+     "A face swap could not be posted: {line}"),
+)
+_RESETS = {"replies": ("[REPLY] Confirmed",), "clip": ("clip rendering in Grok's Agent",),
+           "grok-login": ("[REPLY] Confirmed",)}
+_ISSUE_COOLDOWN = 45 * 60
+_sending = threading.local()
+
+
+class IssueHandler(logging.Handler):
+    """Reads the bot's log and tells the lab group, in plain words, when something goes wrong."""
+
+    def __init__(self):
+        super().__init__(level=logging.INFO)
+        self._guard = threading.Lock()
+        self._counts = {}
+        self._told = {}
+
+    def emit(self, record):
+        if getattr(_sending, "on", False):
+            return
+        try:
+            message = record.getMessage()
+        except Exception:
+            return
+        if message.startswith("[LAB]"):
+            return
+        text = self.check(message, record.levelno, time.monotonic())
+        if text:
+            threading.Thread(target=_tell, args=(text,), daemon=True).start()
+
+    def check(self, message: str, level: int, now: float) -> str:
+        """The message the group gets for this log line, "" when there is nothing to tell."""
+        with self._guard:
+            for key, marks in _RESETS.items():
+                if any(mark in message for mark in marks):
+                    self._counts[key] = 0
+            for key, mark, threshold, explain in _ISSUES:
+                if mark not in message:
+                    continue
+                n = self._counts[key] = self._counts.get(key, 0) + 1
+                if n >= threshold and now - self._told.get(key, -1e12) > _ISSUE_COOLDOWN:
+                    self._told[key] = now
+                    line = message.split("] ", 1)[-1].strip()[:220]
+                    return "⚠️ " + explain.format(n=n, line=line)
+                return ""
+            if level >= logging.ERROR:
+                head = message.split("\n", 1)[0].strip()[:200]
+                key = "error:" + head[:60]
+                if now - self._told.get(key, -1e12) > _ISSUE_COOLDOWN:
+                    self._told[key] = now
+                    return "⚠️ A bot job hit an error: " + head
+        return ""
+
+
+def _tell(text: str) -> None:
+    _sending.on = True
+    try:
+        say(f"{active_hours.now_local():%H:%M} {text}")
+    except Exception:
+        pass
+    finally:
+        _sending.on = False
+
+
+def install_issue_alerts(logger) -> bool:
+    """Attach the issue alerts to the bot's logger once; False without a lab group."""
+    if not enabled() or any(isinstance(h, IssueHandler) for h in logger.handlers):
+        return False
+    logger.addHandler(IssueHandler())
+    return True

@@ -2,6 +2,8 @@
 their source; follow-ups to our Replies hearted, never answered."""
 from datetime import datetime, timedelta
 
+import json
+
 import pytest
 
 from src.guards import creative_store as store
@@ -264,3 +266,53 @@ def test_an_ignored_cmd_return_gets_one_click_on_the_dialogs_own_post_button(mon
                             lambda js, timeout=10, answer=answer, **kw: seen.append("click" if "if (true)" in js else "look") or answer)
         assert twitter_client._submit_or_abort("REPLY")
         assert seen == ["look"]
+
+
+@pytest.mark.real_composer_check
+def test_a_paste_that_never_lands_closes_the_memory_window_and_tries_once_more(monkeypatch):
+    """2026-12-06, 07:48-09:05: macOS's out-of-memory window held the keyboard; every Cmd+V went to it and the
+    reply box still showed its placeholder at the send. Nineteen Replies came back without a receipt."""
+    from src.x import twitter_client
+    pastes, editor, closed = [], {"text": "\n"}, []
+
+    def paste(text):
+        pastes.append(text)
+        if len(pastes) == 2:              # the window is closed: the second paste lands
+            editor["text"] = text
+        return True
+    monkeypatch.setattr(twitter_client.safari, "_paste_text", paste)
+    monkeypatch.setattr(twitter_client.safari, "close_memory_dialog", lambda: closed.append(1) or True)
+    monkeypatch.setattr(twitter_client.time, "sleep", lambda s: None)
+    monkeypatch.setattr(twitter_client.safari, "_run_js",
+                        lambda js, timeout=10, **kw: "ok" if "collapseToEnd" in js else json.dumps(editor["text"]))
+    assert twitter_client._paste_or_abort("Sunday studio time 🫶", "REPLY")
+    assert len(pastes) == 2 and closed
+
+    pastes.clear()
+    editor["text"] = "\n"
+    monkeypatch.setattr(twitter_client.safari, "_paste_text", lambda text: pastes.append(text) or True)
+    assert not twitter_client._paste_or_abort("Sunday studio time 🫶", "REPLY")     # never reached: nothing sent
+    assert len(pastes) == 2
+
+    pastes.clear()
+    editor["text"] = "someone else's words"
+    assert not twitter_client._paste_or_abort("Sunday studio time 🫶", "REPLY")
+    assert len(pastes) == 1
+
+
+def test_the_post_click_reads_the_editor_never_its_placeholder():
+    """The reply box's label and container hold "Post your reply": an empty box is never clicked."""
+    from src.x import twitter_client
+    assert "/^tweetTextarea_\\d+$/" in twitter_client._COMPOSER_LEFT
+
+
+def test_a_face_swap_caption_naming_the_person_is_judged_without_the_name(monkeypatch):
+    """2026-12-06, 08:48: every Trump caption shared the name and the credit with the last Trump swap."""
+    from types import SimpleNamespace
+    from src.creative import config as creative_config
+    from src.x import twitter_client
+    monkeypatch.setattr(creative_config, "load", lambda: SimpleNamespace(
+        faceswap_profiles=(("Donald Trump", "Trump"), ("Elon Musk", "Elon true"))))
+    frame = twitter_client._swap_frame("Donald Trump walks into that interview owning his O(n³) mess\n\n"
+                                       "Made with @grok and redothat.ai")
+    assert "Donald Trump" in frame and "Trump" in frame and "Elon Musk" not in frame

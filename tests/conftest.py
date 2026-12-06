@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def pytest_configure(config):
+    config.addinivalue_line("markers", "real_composer_check: run twitter_client's real composer checks (2026-12-06)")
     from src.core import settings
     # Live credentials, identity, model choices and tighter quotas are not fixtures.
     # A nested conftest may import config before this hook on a focused run.
@@ -187,7 +188,7 @@ def _no_safari(monkeypatch):
     # The primitives live in src.x.safari; twitter_client and scraper call
     # them through the module, so this patch reaches every src.x path.
     from src.x import safari as _safari
-    for name in ("_run_applescript", "_run_js", "_paste_text", "open_url"):
+    for name in ("_run_applescript", "_applescript_output", "_run_js", "_paste_text", "open_url"):
         _UNWALLED.setdefault(name, getattr(_safari, name))
         monkeypatch.setattr(_safari, name, _blocked)
 
@@ -436,3 +437,13 @@ def _no_operator_cli_folders(monkeypatch):
     from src.core import llm_client
     monkeypatch.setattr(llm_client, "_CLI_HOME_DIRS", ())
     monkeypatch.setattr(llm_client, "_CLI_SYSTEM_DIRS", ())
+
+
+@_pytest.fixture(autouse=True)
+def _composer_checks_pass(request, monkeypatch):
+    """The composer checks of 2026-12-06 read the page: in tests the paste lands and X takes the post at
+    once, unless a test marked `real_composer_check` runs the real ones."""
+    if request.node.get_closest_marker("real_composer_check") is None:
+        from src.x import twitter_client as _tc
+        monkeypatch.setattr(_tc, "_composer_left", lambda *, click: "closed")
+        monkeypatch.setattr(_tc, "_composer_text", lambda: None)
