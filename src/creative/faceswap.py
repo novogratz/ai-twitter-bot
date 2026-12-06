@@ -30,9 +30,13 @@ from ..x import safari, x_urls
 from . import config, lab_chat
 
 CLIPS = state_store.StatePath("faceswap_clips")
-_CHECK_EVERY = timedelta(minutes=3)
+_CHECK_EVERY = timedelta(minutes=4)
+_FIRST_LOOK = timedelta(minutes=12)    # a render takes 20 to 60 minutes: no look in its first 12
 _GIVE_UP = timedelta(hours=4)
+_DRY_PAUSE = timedelta(minutes=8)      # after a start that found no clip to remake
+_SEARCH_DAYS = 30
 _cursor = {"query": 0}
+_turn = {"last": "", "dry_until": None}
 
 
 def run_faceswap_cycle() -> None:
@@ -49,23 +53,40 @@ def run_faceswap_cycle() -> None:
         for job in store.jobs("ready"):
             if _post(job):
                 return
-    for job in store.jobs("rendering"):
-        checked = job.get("checked") or job["at"]
-        if now - datetime.fromisoformat(checked) >= _CHECK_EVERY:
-            with work_priority.scope(work_priority.REPLY):
-                _advance(job, now)
-            return
+    # The Operator, 2026-12-05: "always have one running on redothat.ai", "when this happens [a failed
+    # render] always find another one"; 2026-12-06: "i want redothat.ai to run all day almost". A start and
+    # a render check take turns: with every check first, two renders in flight left no turn for a start.
+    rendering = store.jobs("rendering")
+    due = sorted((job for job in rendering if _due(job, now)), key=lambda job: job.get("checked") or job["at"])
+    room = (len(rendering) < settings.get("FACESWAP_IN_FLIGHT")
+            and store.started_today() < settings.get("FACESWAP_STARTS_PER_DAY")
+            and not (_turn["dry_until"] and now < _turn["dry_until"]))
+    if room and (not due or _turn["last"] != "start"):
+        _turn["last"] = "start"
+        # Routine priority: a start searches X and waits on redothat's fetch for up to minutes,
+        # which at Reply priority held Safari away from the Replies (2026-12-05).
+        if not _start(cfg):
+            _turn["dry_until"] = now + _DRY_PAUSE
+        return
+    if due:
+        _turn["last"] = "check"
+        with work_priority.scope(work_priority.REPLY):
+            _advance(due[0], now)
+        return
     # Every reviewed remake carries our rating and comment on redothat (2026-12-06), one a turn.
     pending = unrated()
     if pending:
         _rate_on_site(pending[0])
-    # The Operator, 2026-12-05: "always have one running on redothat.ai", "when this happens
-    # [a failed render] always find another one", "maybe find 20 a day or something minimum".
-    if (len(store.jobs("rendering")) < settings.get("FACESWAP_IN_FLIGHT")
-            and store.started_today() < settings.get("FACESWAP_STARTS_PER_DAY")):
-        # Routine priority: a start searches X and waits on redothat's fetch for up to minutes,
-        # which at Reply priority held Safari away from the Replies (2026-12-05).
-        _start(cfg)
+
+
+def _due(job: dict, now) -> bool:
+    """A render is looked at 12 minutes after its start, then every 4 minutes."""
+    try:
+        started = datetime.fromisoformat(job["at"])
+        checked = datetime.fromisoformat(job.get("checked") or job["at"])
+    except (KeyError, TypeError, ValueError):
+        return True
+    return now - started >= _FIRST_LOOK and now - checked >= _CHECK_EVERY
 
 
 def _advance(job: dict, now) -> None:
@@ -290,7 +311,7 @@ def _next_person(cfg) -> tuple:
     return profiles[0]
 
 
-def candidates(cfg, *, reads: int = 3) -> list:
+def candidates(cfg, *, reads: int = 6) -> list:
     """Fresh viral clips from X Top searches, most-liked first, never tried before: the next query
     in turn, then the next while none of the clips is usable (up to `reads` searches)."""
     queries = list(cfg.faceswap_queries)
@@ -305,7 +326,7 @@ def candidates(cfg, *, reads: int = 3) -> list:
 
 def _one_search(cfg, query: str) -> list:
     from .studio import _search
-    since = (active_hours.now_local() - timedelta(days=14)).date().isoformat()
+    since = (active_hours.now_local() - timedelta(days=_SEARCH_DAYS)).date().isoformat()
     found, dropped = [], {}
     for tweet in _search(f"{query} since:{since}", max_tweets=30):
         url = x_urls.canonical_status_url(tweet.get("url", ""))
@@ -325,7 +346,8 @@ def _one_search(cfg, query: str) -> list:
     return sorted(found, key=lambda row: row["likes"], reverse=True)
 
 
-def _start(cfg) -> None:
+def _start(cfg) -> bool:
+    """Start one remake; False when no clip could be started (nothing usable, or every lead declined)."""
     from ..x import redothat
     person, profile = _next_person(cfg)
     request = lab_chat.next_request()
@@ -357,7 +379,8 @@ def _start(cfg) -> None:
         lab_chat.say(f"▶️ Started: {person} on {lead['url']}\nWhy: {why}\n"
                      f"Clip: {started.get('seconds') or '?'} s, {started['faces']} face(s){far}.\n"
                      f"Original caption: {lead['text'][:200] or '-'}\nRender: about 20-60 min.")
-        return
+        return True
+    return False
 
 
 CREDIT = "Made with @grok and redothat.ai"

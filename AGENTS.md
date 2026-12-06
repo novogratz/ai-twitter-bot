@@ -1,3 +1,24 @@
+2026-12-06, 07:55, more face swaps, redothat busy all day, more dances and WoW — The Operator: "always do
+replace them anyway", "i want to see more face swap per day also", "i want redothat.ai to run all day almost",
+"i want to see more posts of grok imagine like more dances videos like we discussed breakdances and more
+fantasy world of warcraft stuff". "Replace them anyway" is now picked on every remake whenever redothat offers
+it (`redothat._REPLACE`: any label, button or radio whose text holds it, checked afterwards): every start of
+the morning read "0.0 s far away", and the exact-text click could miss a label with a second line. The
+face-swap turn let render checks go first, so with two renders in flight no turn was left for a start;
+a start and a check now take turns, a render is first looked at 12 minutes after its start, then every 4,
+and a start that finds nothing pauses the searches for 8 minutes. The searches were dry (0 to 2 usable
+clips, the rest "already tried"; 80 of the remakes declined had no face or three and more): sixteen queries
+for one person close to the camera (speeches, interviews, dances, singing, reactions, POV), 5,000 likes
+over 30 days, six searches a turn. Locally `FACESWAP_PER_DAY=16`, `FACESWAP_IN_FLIGHT=5`,
+`FACESWAP_STARTS_PER_DAY=80` (ceilings 20, 6, 96). creative.toml: six dances (07:15 to 21:45, every other
+one a breakdance battle, `studio.breakdance_slot`, the first of the day included), five WoW Forever
+episodes, three gag clips, six news takes, three stories; `CREATIVE_IMAGINE_PER_DAY=16` (ceiling 20),
+`CREATIVE_MAX_POSTS_PER_DAY=45` (ceiling 50) and `CREATIVE_MIN_GAP_MINUTES=25` locally so the day holds
+them. The dance brief grew past its 2,000-character limit (now 3,000). The Agent skipped its 60 fps
+conversion on 3 of the 8 clips of the night and morning (two WoW episodes, an Elon clip): the heavier
+interpolation settings of 07:15 took 64% longer on this Mac (46 s against 28 s for 4 s of 1080p), so the
+request is back to the plain `minterpolate=fps=60:mi_mode=mci`, interpolated before the scale.
+
 2026-12-06, 07:15, Elon clips as replies, cleaner clips, manual posts judged, redothat ratings — The Operator:
 "for Elon i dont want a quote retweet grok imagine, i just want a reply on his post with grok imagine", "grok
 imagine is really shit right now the new posts ... so many glitches or its ridiculous", "you should delete even

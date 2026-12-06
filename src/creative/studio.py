@@ -241,7 +241,7 @@ def _finish_prompt(prompt: str) -> str:
 
 
 def concept(kind: str, *, source: dict | None = None, leads=(), cfg=None, coach: str = "", track=None,
-            operator: str = "") -> dict:
+            operator: str = "", breakdance: bool = False) -> dict:
     """The model's idea: caption, Grok Imagine prompt, quote flag, aspect and length."""
     cfg = cfg or config.load()
     lines = [cfg.prompt, ""]
@@ -263,6 +263,8 @@ def concept(kind: str, *, source: dict | None = None, leads=(), cfg=None, coach:
         if track:
             # Operator, 2026-12-05: "use tecktonik or mayahi or another music"; the song is attached in Agent mode.
             lines += [f"THE SONG: \"{track[1]}\" ({track[2]}). The whole choreography follows it, cut on its beat."]
+        lines += ["THIS DANCE IS A BREAKDANCE BATTLE (see BREAKDANCE BATTLE above)." if breakdance
+                  else "This dance is a synchronized group choreography, not a breakdance battle."]
         lines += ["It is a standalone post: quote is false.", ""]
     if kind == "saga":
         episodes = [row["caption"] for row in store.recent(limit=60) if str(row.get("slot", "")).endswith("/saga")][-8:]
@@ -471,6 +473,15 @@ def _agent_prompt(idea: dict, track) -> str:
     head += grok_imagine.sixty_fps_ask(idea["aspect"]) + " "
     head += "Do it all now, without asking questions. Storyboard: "
     return smart_trim(head + idea["prompt"], 3950)
+
+
+def breakdance_slot(slot, cfg) -> bool:
+    """Every other dance slot of the day is a breakdance battle, the first one included (the Operator,
+    2026-12-06: "more dances videos like we discussed breakdances"); a retried slot keeps its style."""
+    if slot.kind != "dance":
+        return False
+    clocks = [row.clock for row in cfg.slots if row.kind == "dance"]
+    return slot.clock in clocks and clocks.index(slot.clock) % 2 == 0
 
 
 def _track_for(cfg):
@@ -708,7 +719,7 @@ def run_studio_cycle():
             return 0
         leads = news_leads(cfg, reads=1)[:5] if slot.kind != "saga" else []
         track = _track_for(cfg) if slot.kind == "dance" and settings.get("CREATIVE_60FPS") else None
-        idea = concept(slot.kind, leads=leads, cfg=cfg, track=track)
+        idea = concept(slot.kind, leads=leads, cfg=cfg, track=track, breakdance=breakdance_slot(slot, cfg))
         if not idea:
             log.info("[STUDIO] %s slot %s: no idea good enough this time.", slot.kind.capitalize(), slot.clock)
             return 0

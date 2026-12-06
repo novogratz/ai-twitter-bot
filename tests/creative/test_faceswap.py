@@ -19,6 +19,7 @@ def clock(settings_override, monkeypatch):
     for module in (faceswap.active_hours, faceswap_store.active_hours, creative_store.active_hours):
         monkeypatch.setattr(module, "now_local", lambda: now["t"])
     monkeypatch.setattr(faceswap.active_hours, "may_act", lambda *a: True)
+    faceswap._turn.update(last="", dry_until=None)
     return now
 
 
@@ -177,15 +178,16 @@ def test_post_faceswap_refuses_a_used_source_before_any_browser_step(clock, monk
     assert not twitter_client.post_faceswap(clip, "Iconic 🎬 (Elon Musk version)", CLIP)
 
 
-def test_a_failed_render_is_replaced_by_a_new_clip_never_redone(clock, monkeypatch):
+def test_a_failed_render_is_replaced_by_a_new_clip_never_redone(clock, monkeypatch, settings_override):
     """Operator, 2026-12-05: "dont redo it but find new one", "we need to have redothat.ai always
     doing something"."""
     from src.x import redothat
+    settings_override(FACESWAP_IN_FLIGHT=1)
     faceswap_store.add("014e5e78-18b8-4454-9655-9857740b1ff3", CLIP, "Elon Musk", "Elon true", "iconic")
-    clock["t"] += timedelta(minutes=5)
+    clock["t"] += timedelta(minutes=13)
     monkeypatch.setattr(redothat, "status", lambda ident: "failed")
     started = []
-    monkeypatch.setattr(faceswap, "_start", started.append)
+    monkeypatch.setattr(faceswap, "_start", lambda cfg: started.append(cfg) or True)
     faceswap.run_faceswap_cycle()                     # reads the failure
     assert faceswap_store.jobs()[0]["state"] == "failed" and not started
     faceswap.run_faceswap_cycle()                     # nothing rendering: a new clip starts
@@ -195,7 +197,7 @@ def test_a_failed_render_is_replaced_by_a_new_clip_never_redone(clock, monkeypat
 def test_renders_keep_running_until_the_daily_start_ceiling(clock, settings_override, monkeypatch):
     settings_override(FACESWAP_IN_FLIGHT=2, FACESWAP_STARTS_PER_DAY=2)
     started = []
-    monkeypatch.setattr(faceswap, "_start", started.append)
+    monkeypatch.setattr(faceswap, "_start", lambda cfg: started.append(cfg) or True)
     faceswap_store.add("014e5e78-18b8-4454-9655-9857740b1ff3", CLIP, "Elon Musk", "Elon true", "")
     faceswap_store.update("014e5e78-18b8-4454-9655-9857740b1ff3", checked=clock["t"].isoformat())
     faceswap.run_faceswap_cycle()
@@ -660,3 +662,61 @@ def test_a_reviewed_remake_is_rated_on_redothat_with_why_and_what_to_change(cloc
     assert rated[0][:2] == ("10ff6226-d1cd-4607-b6a7-54c6e04a26e3", 6)
     assert "Face slips at 4 s" in rated[0][2] and "Not posted: rated 6/10" in rated[0][2] and "Pick a frontal" in rated[0][2]
     assert faceswap_store.jobs()[0]["site_rated"] and not faceswap.unrated()
+
+
+def test_a_start_and_a_render_check_take_turns_so_redothat_stays_busy(clock, monkeypatch, settings_override):
+    """Operator, 2026-12-06: "i want redothat.ai to run all day almost". With every check first, two renders in
+    flight left no turn for a start; a render is not looked at in its first 12 minutes."""
+    from src.x import redothat
+    settings_override(FACESWAP_IN_FLIGHT=3, FACESWAP_STARTS_PER_DAY=40)
+    faceswap_store.add("014e5e78-18b8-4454-9655-9857740b1ff3", CLIP, "Elon Musk", "Elon true", "")
+    faceswap_store.add("15cbae96-a197-4d3f-8451-5aa3cc00f2d9", OTHER, "Donald Trump", "Trump", "")
+    checked, started = [], []
+    monkeypatch.setattr(redothat, "status", lambda ident: checked.append(ident) or "in progress")
+    monkeypatch.setattr(faceswap, "_start", lambda cfg: started.append(cfg) or True)
+    clock["t"] += timedelta(minutes=5)
+    faceswap.run_faceswap_cycle()                     # nothing due yet: a start
+    assert (len(started), len(checked)) == (1, 0)
+    clock["t"] += timedelta(minutes=10)
+    faceswap.run_faceswap_cycle()                     # both due, the last turn started: a check
+    faceswap.run_faceswap_cycle()                     # then a start again
+    faceswap.run_faceswap_cycle()                     # then the other check
+    assert (len(started), len(checked)) == (2, 2) and set(checked) == {
+        "014e5e78-18b8-4454-9655-9857740b1ff3", "15cbae96-a197-4d3f-8451-5aa3cc00f2d9"}
+
+
+def test_a_start_that_finds_nothing_pauses_the_searches(clock, monkeypatch, settings_override):
+    settings_override(FACESWAP_IN_FLIGHT=3, FACESWAP_STARTS_PER_DAY=40)
+    tries = []
+    monkeypatch.setattr(faceswap, "_start", lambda cfg: tries.append(cfg) and False)
+    faceswap.run_faceswap_cycle()
+    faceswap.run_faceswap_cycle()                     # two minutes later: still pausing
+    clock["t"] += timedelta(minutes=9)
+    faceswap.run_faceswap_cycle()
+    assert len(tries) == 2
+
+
+def test_replace_them_anyway_is_picked_on_every_start(monkeypatch):
+    """Operator, 2026-12-06: "always do replace them anyway"; every start of that morning read 0.0 s far away."""
+    from src.x import redothat
+    asked = []
+    monkeypatch.setattr(redothat, "require_active", lambda: None)
+    monkeypatch.setattr(redothat.safari, "open_url", lambda url: True)
+    monkeypatch.setattr(redothat, "_close_tab", lambda prefix: None)
+    monkeypatch.setattr(redothat.time, "sleep", lambda s: None)
+    monkeypatch.setattr(redothat, "_problems", lambda: [])
+    monkeypatch.setattr(redothat, "_started", lambda: True)
+    monkeypatch.setattr(redothat, "_pick_profile", lambda profile: True)
+    monkeypatch.setattr(redothat, "_click", lambda label, tags="button": True)
+    steps = iter([{"step": "1", "faces": None}, {"step": "1", "faces": None}, {"step": "1", "faces": 1},
+                  {"step": "2"}, {"step": "3"}, {"step": "3", "start": True, "far": 0, "seconds": 12.0},
+                  {"step": "3", "path": "/generation?id=0d1b2c3d-1111-4222-8333-944455556666"}])
+    last = {}
+    monkeypatch.setattr(redothat, "_step", lambda: last.update(next(steps, last)) or dict(last))
+
+    def js(script):
+        asked.append(script)
+        return "picked" if script is redothat._REPLACE else "ok"
+    monkeypatch.setattr(redothat, "_js", js)
+    started = redothat.submit("https://x.com/a/status/2129507950570139760", "Trump")
+    assert redothat._REPLACE in asked and started["id"] == "0d1b2c3d-1111-4222-8333-944455556666"

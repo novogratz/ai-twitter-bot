@@ -130,7 +130,7 @@ def parse(folder: Path, raw: dict) -> CreativeConfig:
         news_max_age_hours=_int(raw, "news_max_age_hours", 1, 48),
         trend_queries=_queries(raw, "trend_queries"),
         excluded=excluded,
-        dance_brief=_string(raw, "dance_brief", 2000),
+        dance_brief=_string(raw, "dance_brief", 3000),
         credit=_string(raw, "credit", 60),
         unrecognizable=_pattern(raw, "unrecognizable"),
         faceswap_queries=_queries(raw, "faceswap_queries"),
