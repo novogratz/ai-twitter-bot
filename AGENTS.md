@@ -1,3 +1,11 @@
+2026-12-05, 20:45, no film or TV clips for face swaps; a report for Pierre — Benoit in the group: "pierre ...
+cares about ReDoThat.ai give him a report", then "give some tips on what to improve? And how?". Of the day's
+12 remakes, 3 posted (Trump 8 and 7, Jensen 8, later deleted by Benoit), three came back "Done" with the
+original face still there (1-2/10, two of them Netflix or film clips), three failed or stuck; Elon and Dario 0 of
+5. The face-swap searches no longer ask for scenes or movie moments and leave out movie, film, scene, trailer,
+Netflix, episode, series and anime posts (creative.toml, read at each face-swap turn). Pierre got the numbers
+and ideas for redothat in the group.
+
 2026-12-05, 20:30, Benoit deletes from the group; no more coach-idea clips — At 20:20 Benoit sent the group
 our 20:19 clip ("The stunt car had a better idea 😂", a coach idea: a self-driving stunt car refusing to crash
 on a film set) with "This is shit please delete and drop posting shit like this", then "Please stop doing

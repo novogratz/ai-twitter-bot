@@ -138,17 +138,20 @@ credit = "Made with @grok @imagine"
 # X Top searches for viral videos with one or two big, clear faces; each read adds since:<two weeks
 # ago>. 2026-12-05: five narrow searches at 20K likes over a week ran dry within the hour ("dont redo
 # it but find new one", "we need to have redothat.ai always doing something"); ten wider ones at 10K.
+# 2026-12-05: film and TV footage does not take on redothat (hard cuts, small or turned faces): a Netflix clip
+# and a film-news clip both came back with the original face (1/10). No scene, movie or trailer queries, and
+# every search leaves film and TV posts out.
 faceswap_queries = [
-  '(speech OR monologue OR "this scene" OR interview) filter:native_video -filter:replies min_faves:10000',
-  '(dance OR dancing OR "dance challenge" OR choreography) filter:native_video -filter:replies min_faves:10000',
-  '(singing OR sings OR performance OR "live performance" OR cover) filter:native_video -filter:replies min_faves:10000',
-  '(iconic OR "movie scene" OR "best scene" OR "this moment" OR legendary) filter:native_video -filter:replies min_faves:10000',
-  '(funny OR "i can.t" OR hilarious OR reaction OR "bro said") filter:native_video -filter:replies min_faves:10000',
-  '(podcast OR "said this" OR "hot take" OR rant) filter:native_video -filter:replies min_faves:10000',
-  '(confidence OR aura OR "walked in" OR entrance OR "main character") filter:native_video -filter:replies min_faves:10000',
-  '(rap OR freestyle OR karaoke OR "hit the note") filter:native_video -filter:replies min_faves:10000',
-  '(motivation OR "never give up" OR "listen to this" OR "pay attention") filter:native_video -filter:replies min_faves:10000',
-  '(viral OR "went viral" OR "can.t stop watching" OR "on repeat") filter:native_video -filter:replies min_faves:10000',
+  '(speech OR monologue OR interview) filter:native_video -filter:replies min_faves:10000 -movie -film -scene -trailer -netflix -episode -series -anime',
+  '(dance OR dancing OR "dance challenge" OR choreography) filter:native_video -filter:replies min_faves:10000 -movie -film -scene -trailer -netflix -episode -series -anime',
+  '(singing OR sings OR performance OR "live performance" OR cover) filter:native_video -filter:replies min_faves:10000 -movie -film -scene -trailer -netflix -episode -series -anime',
+  '(iconic OR "this moment" OR legendary OR "crowd went crazy") filter:native_video -filter:replies min_faves:10000 -movie -film -scene -trailer -netflix -episode -series -anime',
+  '(funny OR "i can.t" OR hilarious OR reaction OR "bro said") filter:native_video -filter:replies min_faves:10000 -movie -film -scene -trailer -netflix -episode -series -anime',
+  '(podcast OR "said this" OR "hot take" OR rant) filter:native_video -filter:replies min_faves:10000 -movie -film -scene -trailer -netflix -episode -series -anime',
+  '(confidence OR aura OR "walked in" OR entrance OR "main character") filter:native_video -filter:replies min_faves:10000 -movie -film -scene -trailer -netflix -episode -series -anime',
+  '(rap OR freestyle OR karaoke OR "hit the note") filter:native_video -filter:replies min_faves:10000 -movie -film -scene -trailer -netflix -episode -series -anime',
+  '(motivation OR "never give up" OR "listen to this" OR "pay attention") filter:native_video -filter:replies min_faves:10000 -movie -film -scene -trailer -netflix -episode -series -anime',
+  '(viral OR "went viral" OR "can.t stop watching" OR "on repeat") filter:native_video -filter:replies min_faves:10000 -movie -film -scene -trailer -netflix -episode -series -anime',
 ]
 faceswap_min_likes = 10000
 # Whom each new remake shows, in turn. 2026-12-05: Trump's two posted swaps worked; the Operator deleted the
