@@ -1,3 +1,10 @@
+2026-12-05, 23:50, dances and episodes keep their place; one start-up clip a day — At 23:02 the day's ten Grok
+Imagine posts (`CREATIVE_IMAGINE_PER_DAY`) were used up: the start-up clip of each of the day's restarts and the
+coach's extras had taken them, and the 21:45 dance never ran. A gag clip, a start-up clip or a coach extra now
+starts only while the day's remaining dance and episode slots still fit under the ceiling
+(`studio._held_for_slots`, `_extra_room`); the Operator's own clip ideas and the watched author's clips keep
+their own rules. The start-up clip (`CREATIVE_STARTUP_IMAGINE`) is made once a day, not at every restart.
+
 2026-12-05, 22:35, "dead center" is not a death topic — The 21:45 dance ("On the White House South Lawn at
 night, President Donald Trump and Elon Musk ... stand dead center and lead a perfectly synced Numa Numa party
 dance") was refused as an excluded topic: the word "dead". The stars rule puts Trump and Elon in the middle,

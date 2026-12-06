@@ -2727,3 +2727,8 @@ person", an answer to a first-level comment on one of our posts is no longer ref
 another Reply from us that day. One answer per comment for ever, at most four answers per person a day, the
 daily Reply ceiling, spacing and the text rules still apply; ordinary Replies keep one per author a day.
 
+2026-12-05, 23:50, the Operator's asks first under the Grok Imagine ceiling — The ten Grok Imagine posts a day
+are unchanged. The day's dance and Elon & Optimus episode slots keep their place: a gag clip, the start-up
+clip or a coach extra is made only while those slots still fit under the ceiling. The start-up clip is made
+once a day.
+
