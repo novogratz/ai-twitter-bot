@@ -1,3 +1,11 @@
+2026-12-05, 20:10, Grok's login refreshed by the bot — From 19:17 to 19:59 (and 12:45 to 13:16) every Grok
+call failed with "Couldn't set model 'grok-4.7': Invalid params: unknown model id": the CLI's login had lapsed
+and a headless call never refreshes it, so no Reply, clip idea, comment answer or group answer went out. A
+plain `grok models` refreshes it (the CLI's log at 19:59:57: "oidc try_refresh_pure succeeded ...
+auth.refresh.success"). After such a failure `llm_client._refresh_grok_login` runs `grok models` in the
+operator's own Grok home, at most every five minutes, and logs it; when calls keep failing the Operator runs
+`~/.grok/bin/grok login`.
+
 2026-12-05, 19:50, the lab bot answers Benoit and makes his clips; replies per his tips — The Operator:
 "please have bot respond to benoit in channel and do what benoit asks". In the redothat.ai group the bot now
 answers every message of Benoit's (first name "Benoit", `lab_chat.is_operator`) and any message naming
