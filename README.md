@@ -191,6 +191,9 @@ continue, and `bin/run.sh` loads the video requirements whenever shares are on.
 **2026-11-25:** `VIDEO_SHARE_ENABLED` posts reviewed viral AI videos found on X through the video's own "Post Video"
 menu with a two to four word take, in four daily windows (`video_share_job`, `VIDEO_SHARE_WINDOWS`).
 
+**2026-12-06:** the face-swap review also reads the original clip's caption: a remake where an audience laughs
+at, boos or mocks the person on screen is never posted (Trump and Elon are never the butt of the joke).
+
 **2026-12-06:** each Grok Imagine Agent clip starts from a ChatGPT photo; a Submit Grok ignores while the photo
 uploads is clicked once more, and a clip that still does not start goes from its storyboard alone.
 
