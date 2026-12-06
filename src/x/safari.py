@@ -188,6 +188,28 @@ def open_background_tab(url: str) -> bool:
     ''', timeout_s=OPEN_TIMEOUT_S)
 
 
+def close_background_tab(prefix: str) -> bool:
+    """Close the first tab whose address starts with `prefix` (an HTTPS origin and path), never the current tab
+    of the front window: the page the bot reads and writes stays."""
+    if not re.fullmatch(r"https://[a-z0-9.-]+(/[A-Za-z0-9._~/?=&%-]*)?", prefix or ""):
+        return False
+    return _applescript_output(f'''tell application "Safari"
+  if (count of windows) = 0 then return "none"
+  set front_w to id of front window
+  set front_i to index of current tab of front window
+  repeat with w in windows
+    set wid to id of w
+    repeat with t in (tabs of w)
+      if (URL of t starts with "{prefix}") and not (wid = front_w and (index of t) = front_i) then
+        close t
+        return "closed"
+      end if
+    end repeat
+  end repeat
+end tell
+return "none"''') == "closed"
+
+
 def _applescript_output(script: str, timeout_s: float = 15) -> str:
     """Run an AppleScript and return what it answers, "" on failure."""
     try:

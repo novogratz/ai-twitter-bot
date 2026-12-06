@@ -11,7 +11,9 @@ profiles as radio labels; step 3 checks the video, may warn "1 portion filmed fr
 /generation?id=<uuid>. That page shows Queued, In progress, Done or Failed; the file of a Done remake is
 /api/generations/telecharger?id=<uuid>, which answers only inside the signed-in session.
 
-Nothing here posts anything. Every function runs under the Safari lock its caller holds.
+Nothing here posts anything. Every page opens in redothat's own Safari tab, found by its address and closed
+when the step is done, never in the front tab the bot reads and writes (2026-12-06: a Fetch held the front tab
+for minutes, up to 35% of Safari's time, while the Replies waited): no step needs the Safari lock.
 """
 import json
 import re
@@ -31,21 +33,35 @@ class RedothatError(Exception):
 
 
 def _js(script: str, timeout: int = 12):
-    raw = safari._run_js(script, timeout, log_prefix="[FACESWAP]")
+    raw = safari._run_js(script, timeout, log_prefix="[FACESWAP]", target_prefix=HOST)
+    if raw == "__no_tab__":
+        return None
     try:
         return json.loads(raw) if raw else None
     except ValueError:
         return raw
 
 
-def _close_tab(prefix: str) -> bool:
-    """Close the front tab when it still shows the page this step opened (2026-12-05: ten redothat tabs
-    had piled up in Safari). A tab of the Operator's on another page is never closed."""
-    url = _js("JSON.stringify(location.href)", 8)
-    if isinstance(url, str) and url.startswith(prefix):
-        safari.close_front_tab()
-        return True
+def _open(url: str) -> bool:
+    """Show `url` in redothat's own tab, added at the end of the front window when none is open (it never becomes
+    the current tab); True once that tab is at `url` and loaded."""
+    if _js("JSON.stringify('ok')", 8) == "ok":
+        _js(f"(() => {{ location.href = {json.dumps(url)}; return JSON.stringify('ok'); }})()", 8)
+    elif not safari.open_background_tab(url):
+        return False
+    deadline = time.monotonic() + 25
+    while time.monotonic() < deadline:
+        time.sleep(1.5)
+        here = _js("JSON.stringify([location.href, document.readyState])", 8)
+        if isinstance(here, list) and len(here) == 2 and str(here[0]).startswith(url) and here[1] == "complete":
+            return True
     return False
+
+
+def _close_tab(prefix: str) -> bool:
+    """Close redothat's tab when the step is done (2026-12-05: ten redothat tabs had piled up in Safari); the
+    front tab is never closed here."""
+    return safari.close_background_tab(prefix)
 
 
 def _wait(check, seconds: float, what: str):
@@ -149,7 +165,7 @@ def submit(link: str, profile: str, max_seconds: float = 0) -> dict:
     Refuses before Start when the clip shows no face or more than two, or when more than
     `far_share` of it is filmed from far away (the Operator: "it cannot be from far away")."""
     require_active()
-    if not safari.open_url(HOST + "/remake"):
+    if not _open(HOST + "/remake"):
         raise RedothatError("remake page did not open")
     try:
         _wait(lambda: _step().get("step") == "1", 25, "remake step 1")
@@ -237,7 +253,7 @@ def status(ident: str) -> str:
     if not _ID.match(ident):
         return "unknown"
     require_active()
-    if not safari.open_url(f"{HOST}/generation?id={ident}"):
+    if not _open(f"{HOST}/generation?id={ident}"):
         return "unknown"
     try:
         time.sleep(5)
@@ -272,7 +288,7 @@ def rate(ident: str, rating: int, comment: str) -> bool:
     if not _ID.match(ident) or type(rating) is not int or not 0 <= rating <= 10:
         return False
     require_active()
-    if not safari.open_url(f"{HOST}/generation?id={ident}"):
+    if not _open(f"{HOST}/generation?id={ident}"):
         return False
     try:
         _wait(lambda: _js("JSON.stringify(!!document.querySelector('select[name=\"note\"]'))") is True, 25, "the rating form")
@@ -320,7 +336,7 @@ def download(ident: str, folder: Path, timeout: int = 180) -> Path:
     if target.exists() and target.stat().st_size > 0:
         return target
     require_active()
-    if not safari.open_url(f"{HOST}/generation?id={ident}"):
+    if not _open(f"{HOST}/generation?id={ident}"):
         raise RedothatError("generation page did not open")
     try:
         time.sleep(4)

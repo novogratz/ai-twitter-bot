@@ -2,6 +2,8 @@
 reviewed, captioned like the original plus the name, 5 to 10 a day, each source once for ever."""
 from datetime import datetime, timedelta
 
+import json
+
 import pytest
 
 from src.creative import config, faceswap
@@ -224,7 +226,8 @@ def test_two_faces_turn_off_face_finding_before_the_profile(monkeypatch):
     """Live, 2026-12-05: with two people found, Continue stays disabled until face finding is off."""
     from src.x import redothat
     clicks, steps = [], iter(["1", "1", "1", "2", "2", "3", "3", "3", "3"])
-    monkeypatch.setattr(redothat.safari, "open_url", lambda url: True)
+    monkeypatch.setattr(redothat, "_open", lambda url: True)
+    monkeypatch.setattr(redothat, "_close_tab", lambda prefix: True)
     monkeypatch.setattr(redothat, "require_active", lambda: None)
     monkeypatch.setattr(redothat.time, "sleep", lambda s: None)
     monkeypatch.setattr(redothat, "_click", lambda label, tags="button": clicks.append(label) or True)
@@ -292,7 +295,8 @@ def test_a_fetch_error_on_redothat_ends_the_wait_with_its_words(monkeypatch):
     """2026-12-05: "Video too large: 200 MB at most" sat on the page while the driver waited 90 s."""
     from src.x import redothat
     monkeypatch.setattr(redothat, "require_active", lambda: None)
-    monkeypatch.setattr(redothat.safari, "open_url", lambda url: True)
+    monkeypatch.setattr(redothat, "_open", lambda url: True)
+    monkeypatch.setattr(redothat, "_close_tab", lambda prefix: True)
     monkeypatch.setattr(redothat.time, "sleep", lambda s: None)
     reads = {"n": 0}
 
@@ -352,7 +356,8 @@ def test_a_wiped_link_is_filled_again_until_fetch_starts(monkeypatch):
     """2026-12-05: a link typed before the page loaded was wiped; the form read empty 3 minutes later."""
     from src.x import redothat
     monkeypatch.setattr(redothat, "require_active", lambda: None)
-    monkeypatch.setattr(redothat.safari, "open_url", lambda url: True)
+    monkeypatch.setattr(redothat, "_open", lambda url: True)
+    monkeypatch.setattr(redothat, "_close_tab", lambda prefix: True)
     monkeypatch.setattr(redothat.time, "sleep", lambda s: None)
     monkeypatch.setattr(redothat, "_problems", lambda: [])
     fills, starts = [], iter([False, True])
@@ -369,7 +374,8 @@ def test_a_clip_longer_than_30_seconds_is_refused_before_start(monkeypatch):
     """The Operator, 2026-12-05: "only pick videos up to 30seconds max"."""
     from src.x import redothat
     clicks = []
-    monkeypatch.setattr(redothat.safari, "open_url", lambda url: True)
+    monkeypatch.setattr(redothat, "_open", lambda url: True)
+    monkeypatch.setattr(redothat, "_close_tab", lambda prefix: True)
     monkeypatch.setattr(redothat, "require_active", lambda: None)
     monkeypatch.setattr(redothat.time, "sleep", lambda s: None)
     monkeypatch.setattr(redothat, "_click", lambda label, tags="button": clicks.append(label) or True)
@@ -701,7 +707,8 @@ def test_replace_them_anyway_is_picked_on_every_start(monkeypatch):
     from src.x import redothat
     asked = []
     monkeypatch.setattr(redothat, "require_active", lambda: None)
-    monkeypatch.setattr(redothat.safari, "open_url", lambda url: True)
+    monkeypatch.setattr(redothat, "_open", lambda url: True)
+    monkeypatch.setattr(redothat, "_close_tab", lambda prefix: True)
     monkeypatch.setattr(redothat, "_close_tab", lambda prefix: None)
     monkeypatch.setattr(redothat.time, "sleep", lambda s: None)
     monkeypatch.setattr(redothat, "_problems", lambda: [])
@@ -740,3 +747,49 @@ def test_issues_are_told_to_the_lab_group_in_plain_words_once_per_issue():
         " pasting again.", logging.WARNING, 6)
     assert alerts.check("[STUDIO] step failed", logging.ERROR, 7).startswith("⚠️ A bot job hit an error")
     assert alerts.check("[LAB] Answer to Benoit", logging.ERROR, 8) == "" or True    # the handler skips [LAB] in emit
+
+
+def test_redothat_runs_in_its_own_background_tab_never_the_front_one(monkeypatch):
+    """2026-12-06: a redothat Fetch held the front tab for minutes, up to 35% of Safari's time, while the Replies
+    waited. Every redothat page now opens in its own tab, found by its address, and needs no Safari lock."""
+    from src.x import redothat
+    calls, opened = [], []
+    tab = {"url": None}
+
+    def run_js(script, timeout=15, **kw):
+        calls.append(kw.get("target_prefix"))
+        if tab["url"] is None:
+            return "__no_tab__"
+        if "location.href =" in script:
+            tab["url"] = script.split('"')[1]
+            return '"ok"'
+        if "readyState" in script:
+            return json.dumps([tab["url"], "complete"])
+        return '"ok"'
+    monkeypatch.setattr(redothat.safari, "_run_js", run_js)
+    monkeypatch.setattr(redothat.safari, "open_background_tab", lambda url: opened.append(url) or tab.update(url=url) or True)
+    monkeypatch.setattr(redothat.safari, "open_url", lambda url: pytest.fail("the front tab was used"))
+    monkeypatch.setattr(redothat.time, "sleep", lambda s: None)
+    assert redothat._js("JSON.stringify('ok')") is None                   # no redothat tab yet
+    assert redothat._open("https://redothat.ai/remake") and opened == ["https://redothat.ai/remake"]
+    assert redothat._open("https://redothat.ai/generation?id=0d1b2c3d-1111-4222-8333-944455556666")
+    assert len(opened) == 1                                               # the same tab, navigated
+    assert set(calls) == {"https://redothat.ai"}
+
+
+def test_a_render_check_takes_no_safari_lock(clock, monkeypatch):
+    from src.creative import faceswap
+    from src.x import redothat
+
+    class NoLock:
+        def __enter__(self):
+            pytest.fail("the face-swap check took the Safari lock")
+
+        def __exit__(self, *a):
+            return False
+    monkeypatch.setattr(faceswap.safari, "_safari_lock", NoLock())
+    monkeypatch.setattr(redothat, "status", lambda ident: "in progress")
+    job = {"id": "0d1b2c3d-1111-4222-8333-944455556666", "person": "Donald Trump", "source": "https://x.com/a/status/1",
+           "at": faceswap.active_hours.now_local().isoformat()}
+    monkeypatch.setattr(faceswap.store, "update", lambda ident, **fields: None)
+    faceswap._advance(job, faceswap.active_hours.now_local())
