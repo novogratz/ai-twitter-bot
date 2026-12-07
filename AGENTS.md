@@ -1,3 +1,10 @@
+2026-12-07, 15:40, face-swap searches read the 30 days a week at a time — redothat sat idle from 12:43: every X
+search showed the same eight or nine clips, all tried before, since a search reaches only its first ten or so
+results of the 30 days (179 searches today, 83 with nothing usable); the few new clips were declined by the
+opening-frame check or by redothat. `faceswap._WINDOWS` splits the 30 days in four stretches (0-7, 7-14, 14-21,
+21-30 days, with X's `until:`); each pair of rounds (Top, then Latest) reads the next stretch, so every query brings
+up other clips past the same 5,000-like floor. The log names the stretch ("Search (Top, days 7-14)").
+
 2026-12-07, 13:50, Reply candidates read at Reply priority; routine work ages — After the 13:26 restart the feed
 sweep handled one candidate every 1.5 to 3 minutes: its exact-source read ran at routine priority and waited behind
 face-swap searches, quote lists, reports and cleanups (`[SAFARI]` waits of 55 to 184 s), and each Reply lane reads

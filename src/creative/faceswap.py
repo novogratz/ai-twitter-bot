@@ -35,6 +35,10 @@ _FIRST_LOOK = timedelta(minutes=12)    # a render takes 20 to 60 minutes: no loo
 _GIVE_UP = timedelta(hours=4)
 _DRY_PAUSE = timedelta(minutes=8)      # after a start that found no clip to remake
 _SEARCH_DAYS = 30
+# 2026-12-07: from 12:43 redothat sat idle for hours: each search shows only its first ten or so clips of the 30
+# days, all of them tried. Each pair of rounds (Top, then Latest) reads one stretch of those days in turn, so every
+# query brings up other clips past the same like floor.
+_WINDOWS = ((0, 7), (7, 14), (14, 21), (21, _SEARCH_DAYS))
 _cursor = {"query": 0}
 _turn = {"last": "", "dry_until": None}
 
@@ -371,19 +375,23 @@ def candidates(cfg, *, reads: int = 6) -> list:
     found = []
     for _ in range(min(reads, len(queries))):
         n = _cursor["query"]
-        tab = ("top", "live")[(n + n // len(queries)) % 2]
-        found = _one_search(cfg, queries[_cursor["query"] % len(queries)], tab=tab)
+        rounds = n // len(queries)
+        tab = ("top", "live")[(n + rounds) % 2]
+        window = _WINDOWS[(rounds // 2) % len(_WINDOWS)]
+        found = _one_search(cfg, queries[_cursor["query"] % len(queries)], tab=tab, window=window)
         _cursor["query"] += 1
         if found:
             break
     return found
 
 
-def _one_search(cfg, query: str, *, tab: str = "top") -> list:
+def _one_search(cfg, query: str, *, tab: str = "top", window: tuple = (0, _SEARCH_DAYS)) -> list:
     from .studio import _search
-    since = (active_hours.now_local() - timedelta(days=_SEARCH_DAYS)).date().isoformat()
+    today = active_hours.now_local()
+    since = (today - timedelta(days=window[1])).date().isoformat()
+    until = f" until:{(today - timedelta(days=window[0])).date().isoformat()}" if window[0] else ""
     found, dropped = [], {}
-    for tweet in _search(f"{query} since:{since}", max_tweets=40, tab=tab, scroll_passes=3):
+    for tweet in _search(f"{query} since:{since}{until}", max_tweets=40, tab=tab, scroll_passes=3):
         url = x_urls.canonical_status_url(tweet.get("url", ""))
         text = " ".join((tweet.get("text") or "").split())
         likes = tweet.get("likes")
@@ -397,8 +405,8 @@ def _one_search(cfg, query: str, *, tab: str = "top") -> list:
             dropped[why] = dropped.get(why, 0) + 1
             continue
         found.append({"url": url, "text": text, "likes": likes, "poster": tweet.get("video_poster") or ""})
-    log.info("[FACESWAP] Search (%s) found %d usable clip(s); dropped %s.", "Latest" if tab == "live" else "Top",
-             len(found), dropped or "none")
+    log.info("[FACESWAP] Search (%s, days %d-%d) found %d usable clip(s); dropped %s.",
+             "Latest" if tab == "live" else "Top", window[0], window[1], len(found), dropped or "none")
     return sorted(found, key=lambda row: row["likes"], reverse=True)
 
 
