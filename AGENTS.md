@@ -1,3 +1,10 @@
+2026-12-07, 08:56, every Reply likes what it answers — Benoit: "please always like a post when you reply to a post
+and like a reply when you reply to a reply". Locally `REPLY_PARENT_LIKE_SHARE=1.0` (0.8 since November 29, when
+one Reply in five shipped without a like to look less like a bot): every Reply, coach picks included, first likes
+its parent and sees the like on the page. A comment on our post is liked before its answer since 08:02
+(`thank_commenter`); quotes of our posts and pinned posts were already liked before their answer. A third GIF Reply
+came back without a receipt at 08:54 ('nice'), before the Post-button wait loaded.
+
 2026-12-07, 08:55, a GIF Reply waits for X's Post button — At 08:43 and 08:49 two Replies with a GIF ("this is
 fine") came back "no exact own-status receipt" and are not on our Replies tab: nothing was published. The submit
 check read the dialog's disabled Post button as "busy" (sending) after the keystroke; X keeps it disabled while a GIF
