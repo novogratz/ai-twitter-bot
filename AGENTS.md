@@ -1,3 +1,9 @@
+2026-12-07, 08:20, comment answers follow their own rules — From 08:14 the restarted pass declined "I wish these were
+reel", a fan under our dance clip, though the comment prompt says to answer "a fan wishing the clip were real": the
+shared Reply DELIVERY block framed it ("SKIP if the point requires an unseen clip", "SKIP is welcome"). `ReplyCall`
+gains `delivery` (default on); the comment answer leaves the block out (`commenter_thanks.CALL`), keeping the Voice,
+the recent-text memory, the hard rules and its own SKIP rules (hostile, insult, spam, sexual, partisan, opt-out).
+
 2026-12-07, 08:00, daily series, Elon and Optimus, no narrator; like before answering; the coach — Benoit in the
 lab group, December 6 and 7: "for the grok imagine ones please do Elon and Optimus don't bring Trump", "I want every day
 series on grok imagine minimum 1 shivon and Elon, 1 Optimus and Elon in wow forever, 1 in GTA6 with Elon Optimus

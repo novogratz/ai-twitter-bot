@@ -234,7 +234,8 @@ refused rewrite leaves the comment for a later pass.
 **2026-12-07:** daily Grok Imagine series (`[series.*]` in creative.toml: couple, gta, cinematic, remake), Elon and
 Optimus the stars without Trump, no narrator (a review that hears one fails the clip); a comment on our post is liked
 before it is answered, and friendly comments are answered even under a political post; a coach pick passes an
-unknown-language post and the watched author's post.
+unknown-language post and the watched author's post. A comment answer follows its own rules, without the shared Reply delivery
+block that leaned toward SKIP.
 
 **2026-12-05:** comment answers first read the replies under our most commented posts (one X search every
 half hour, each post's replies at most every 15 minutes), then the mentions tab.

@@ -44,7 +44,8 @@ Their comment (from @{author}): "{tweet_text}"
 
 Output ONLY the reply text, or SKIP."""
 
-CALL = ReplyCall(PROMPT, Surface.REPLY, SOURCE, language=LanguageRule.ENGLISH, dossier=False, text_limit=600, timeout=40)
+CALL = ReplyCall(PROMPT, Surface.REPLY, SOURCE, language=LanguageRule.ENGLISH, dossier=False, text_limit=600, timeout=40,
+                 delivery=False)   # its own rules above; the Voice, memory and hard rules still frame it
 
 
 def _text_refusal(url: str, text: str, previous: tuple) -> str:

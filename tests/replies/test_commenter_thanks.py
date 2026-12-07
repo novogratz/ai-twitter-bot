@@ -346,3 +346,17 @@ def test_a_declined_comment_is_logged_with_its_text(thanking, monkeypatch, caplo
         assert commenter_thanks.run_thanks_cycle() == 0
     assert not sent and any("declined @fan's comment" in r.getMessage() and "Buy my course" in r.getMessage()
                             for r in caplog.records)
+
+
+def test_a_comment_answer_follows_its_own_rules_not_the_shared_reply_delivery(settings_override):
+    """2026-12-07, 08:16: "I wish these were reel", a fan under our post, was declined: the shared Reply delivery
+    ("SKIP if the point requires an unseen clip", "SKIP is welcome") framed the comment prompt."""
+    from src.replies import reply_generator
+    settings_override(REPLY_CURATED_MODE=True, REPLY_BROAD_DISCOVERY=True)
+    prompt = reply_generator._prompt(commenter_thanks.CALL, "agentkarma369", "I wish these were reel",
+                                     "Elon and Optimus dance at the White House", "en",
+                                     {"thanks_style": "", "max_words": 12, "max_chars": 80, "recent": "[]"})
+    assert "a fan wishing the clip were real" in prompt and "SKIP is welcome" not in prompt
+    assert "DELIVERY" not in prompt
+    ordinary = reply_generator.ReplyCall("Reply to: {tweet_text}", commenter_thanks.CALL.surface, "TEST")
+    assert "DELIVERY" in reply_generator._prompt(ordinary, "someone", "A post", "", "en", {})
