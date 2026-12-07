@@ -492,3 +492,15 @@ def test_scrape_text_limit_reaches_the_page_script(monkeypatch, browser):
     scraper._scrape_tweets_from_page("search 'ai'", 10, text_limit=600)
     assert "text.substring(0, 200), qt: quoted.substring(0, 200), a: author" in fake.calls[0].js
     assert "text.substring(0, 600), qt: quoted.substring(0, 600), a: author" in fake.calls[1].js
+
+
+def test_a_scraped_video_keeps_its_poster_frame_from_x_only(monkeypatch, browser):
+    """2026-12-07: the face-swap pre-screen reads the clip's poster frame before redothat."""
+    from src.x import scraper
+    rows = [{"u": "https://x.com/a/status/2129702732705693700", "t": "Speech", "a": "a", "l": 9000, "hv": True,
+             "vd": "0:24", "vp": "https://pbs.twimg.com/ext_tw_video_thumb/1/pu/img/a.jpg"},
+            {"u": "https://x.com/b/status/2129702732705693701", "t": "Clip", "a": "b", "l": 8000, "hv": True,
+             "vd": "0:12", "vp": "https://evil.example/a.jpg"}]
+    browser(json.dumps(rows))
+    tweets = scraper._scrape_tweets_from_page("search 'ai'", 10)
+    assert [t["video_poster"] for t in tweets] == ["https://pbs.twimg.com/ext_tw_video_thumb/1/pu/img/a.jpg", ""]

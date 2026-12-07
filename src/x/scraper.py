@@ -259,7 +259,14 @@ def _scrape_tweets_from_page(label: str, max_tweets: int = 10, text_limit: int =
                     && /^\\d{1,2}:\\d{2}(:\\d{2})?$/.test((s.textContent || '').trim()));
                 videoLength = badge ? badge.textContent.trim() : '';
             }
-            if (url) tweets.push(JSON.stringify({u: url, t: text.substring(0, TEXT_LIMIT), qt: quoted.substring(0, TEXT_LIMIT), a: author || 'unknown', l: likes, r: replies, v: views, hv: hasVideo, vd: videoLength, tl: tl, ir: isReply, rc: detectReplyArticle(a, ''), ts: ts}));
+            // The outer video's poster frame (2026-12-07: the face-swap pre-screen looks at it before redothat).
+            var videoPoster = '';
+            if (hasVideo) {
+                var vid = Array.from(a.querySelectorAll('video')).find(v =>
+                    v.closest('article') === a && !v.closest('[data-testid="quoteTweet"], div[role="link"]'));
+                videoPoster = vid ? (vid.getAttribute('poster') || '') : '';
+            }
+            if (url) tweets.push(JSON.stringify({u: url, t: text.substring(0, TEXT_LIMIT), qt: quoted.substring(0, TEXT_LIMIT), a: author || 'unknown', l: likes, r: replies, v: views, hv: hasVideo, vd: videoLength, vp: videoPoster, tl: tl, ir: isReply, rc: detectReplyArticle(a, ''), ts: ts}));
         }
         if (tweets.length === 0) return 'ARTICLES_' + articles.length + '_NO_URLS';
         return '[' + tweets.join(',') + ']';
@@ -324,6 +331,7 @@ def _scrape_tweets_from_page(label: str, max_tweets: int = 10, text_limit: int =
             "views": t["v"] if type(t.get("v")) is int and t["v"] >= 0 else None,
             "has_video": t.get("hv") is True,
             "video_seconds": video_seconds(t.get("vd")),
+            "video_poster": t["vp"] if isinstance(t.get("vp"), str) and t["vp"].startswith("https://pbs.twimg.com/") else "",
         } for t in data]
         _reset_blank_page_count()
         log.info(f"[SCRAPE] Found {len(tweets)} tweets on {label}")
