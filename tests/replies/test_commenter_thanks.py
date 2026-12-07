@@ -357,6 +357,7 @@ def test_a_comment_answer_follows_its_own_rules_not_the_shared_reply_delivery(se
                                      "Elon and Optimus dance at the White House", "en",
                                      {"thanks_style": "", "max_words": 12, "max_chars": 80, "recent": "[]"})
     assert "a fan wishing the clip were real" in prompt and "SKIP is welcome" not in prompt
+    assert "a fan's friendly\n  comment about the clip is not politics" in prompt
     assert "DELIVERY" not in prompt
     ordinary = reply_generator.ReplyCall("Reply to: {tweet_text}", commenter_thanks.CALL.surface, "TEST")
     assert "DELIVERY" in reply_generator._prompt(ordinary, "someone", "A post", "", "en", {})

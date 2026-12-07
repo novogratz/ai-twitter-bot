@@ -3,6 +3,10 @@ reel", a fan under our dance clip, though the comment prompt says to answer "a f
 shared Reply DELIVERY block framed it ("SKIP if the point requires an unseen clip", "SKIP is welcome"). `ReplyCall`
 gains `delivery` (default on); the comment answer leaves the block out (`commenter_thanks.CALL`), keeping the Voice,
 the recent-text memory, the hard rules and its own SKIP rules (hostile, insult, spam, sexual, partisan, opt-out).
+At 08:44 it still declined "I wish these were reel": the Voice says to skip politics, and the clip shows Obama and
+Trump. The prompt now says our posts are parody clips starring public figures, so a fan's friendly comment on one
+is not politics (tried on Grok: answered "I'd be front row if it were real 😂"; "Obama Care with Blu-ray" still
+declined).
 
 2026-12-07, 08:00, daily series, Elon and Optimus, no narrator; like before answering; the coach — Benoit in the
 lab group, December 6 and 7: "for the grok imagine ones please do Elon and Optimus don't bring Trump", "I want every day
