@@ -4,8 +4,9 @@ on the 10:08 Christmas clip "This one was good", then "Please have an agent revi
 posting. If the grade is not good enough, update prompt and update video on grok imagine. If it's still not
 satisfying after a second prompt, discard it and save it in your data base." The lab bot passed it on and it waited
 until 22:00. With `CREATIVE_REVIEW` (on locally) a clip whose 60 fps version is found is reviewed before its post
-(`studio._review_render`): its file comes straight from Grok's asset host (served without cookies: no Safari), its
-dialog is transcribed on the Mac by Whisper small through `uv run --with mlx-whisper` (not for a dance, whose song
+(`studio._review_render`): its file is fetched inside a signed-in grok.com background tab, never the front one, and
+handed back in base64 slices (`grok_imagine.fetch_clip`, no Safari lock; Grok's asset host answers 403 for a clip not
+yet shared, measured at 22:15, and serves it once shared), its dialog is transcribed on the Mac by Whisper small through `uv run --with mlx-whisper` (not for a dance, whose song
 repeats on purpose), and ten frames go to a fresh Codex session, Claude while Codex is locked
 (`faceswap._claude_review` now takes the keys it asks for). Under `CREATIVE_MIN_RATING` (6), not safe, or a line of
 three words or more said twice (`studio._repeated_line`), the storyboard is rewritten by Grok from the review and
