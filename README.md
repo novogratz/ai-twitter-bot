@@ -226,6 +226,9 @@ sends nothing; the out-of-memory window that kept the keyboard from 07:48 to 09:
 Grok Imagine clips he asks for next; the 30-minute report opens on the top 3 posts of the last 48 hours.
 Ordinary Replies add something (no one-word comments) and ask more open questions.
 
+**2026-12-07:** a comment answer whose text the final rules refuse gets one rewrite told why, as Replies do; a
+refused rewrite leaves the comment for a later pass.
+
 **2026-12-05:** comment answers first read the replies under our most commented posts (one X search every
 half hour, each post's replies at most every 15 minutes), then the mentions tab.
 
