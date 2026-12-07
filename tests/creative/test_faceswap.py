@@ -982,3 +982,22 @@ def test_the_claude_review_reads_a_verdict_without_a_rating(monkeypatch, tmp_pat
                                                                                "why": "two people, revealing outfits"}
     assert faceswap._claude_review("p", [], tmp_path)["rating"] == 8
     assert faceswap._claude_review("p", [], tmp_path) == {}                      # a rating review without its rating
+
+
+def test_each_pair_of_search_rounds_reads_another_stretch_of_the_30_days(monkeypatch):
+    """2026-12-07: from 12:43 redothat sat idle: each search reached only its first ten or so clips of the 30 days,
+    all of them tried."""
+    from src.creative import studio
+    cfg = config.load()
+    size = len(cfg.faceswap_queries)
+    seen = []
+    monkeypatch.setattr(studio, "_search", lambda query, **k: seen.append(query) or [])
+    for rounds in range(10):
+        monkeypatch.setattr(faceswap, "_cursor", {"query": rounds * size})
+        faceswap.candidates(cfg, reads=1)
+    since = [q.split("since:")[1].split()[0] for q in seen]
+    until = [q.split("until:")[1].split()[0] if "until:" in q else "" for q in seen]
+    today = faceswap.active_hours.now_local()
+    day = lambda n: (today - timedelta(days=n)).date().isoformat()
+    assert since == [day(7), day(7), day(14), day(14), day(21), day(21), day(30), day(30), day(7), day(7)]
+    assert until == ["", "", day(7), day(7), day(14), day(14), day(21), day(21), "", ""]
