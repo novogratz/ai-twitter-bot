@@ -2,8 +2,11 @@
 search showed the same eight or nine clips, all tried before, since a search reaches only its first ten or so
 results of the 30 days (179 searches today, 83 with nothing usable); the few new clips were declined by the
 opening-frame check or by redothat. `faceswap._WINDOWS` splits the 30 days in four stretches (0-7, 7-14, 14-21,
-21-30 days, with X's `until:`); each pair of rounds (Top, then Latest) reads the next stretch, so every query brings
-up other clips past the same 5,000-like floor. The log names the stretch ("Search (Top, days 7-14)").
+21-30 days, with X's `until:`), so every query brings up other clips past the same 5,000-like floor; the log names
+the stretch ("Search (Top, days 7-14)"). Each query takes the other tab at the next round and the next stretch every
+two rounds, and neighbouring queries differ, so the first searches after a start spread over both tabs and every
+stretch. The 2026-12-06 tab rotation `(n + rounds) % 2` alternated only for an even number of queries: with 19,
+each query had stayed on one tab.
 
 2026-12-07, 13:50, Reply candidates read at Reply priority; routine work ages — After the 13:26 restart the feed
 sweep handled one candidate every 1.5 to 3 minutes: its exact-source read ran at routine priority and waited behind

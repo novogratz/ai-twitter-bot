@@ -873,7 +873,7 @@ def test_each_round_of_searches_reads_the_other_tab(monkeypatch):
     tabs.clear()
     monkeypatch.setattr(faceswap, "_cursor", {"query": n})
     faceswap.candidates(cfg, reads=1)                 # the next round reads the first query on the other tab
-    assert tabs == [("live" if n % 2 == 0 else "top", 3)]
+    assert tabs == [("live", 3)]                       # 2026-12-07: whatever the number of queries (19, odd)
 
 
 
@@ -1001,3 +1001,14 @@ def test_each_pair_of_search_rounds_reads_another_stretch_of_the_30_days(monkeyp
     day = lambda n: (today - timedelta(days=n)).date().isoformat()
     assert since == [day(7), day(7), day(14), day(14), day(21), day(21), day(30), day(30), day(7), day(7)]
     assert until == ["", "", day(7), day(7), day(14), day(14), day(21), day(21), "", ""]
+
+
+def test_the_first_searches_after_a_start_spread_over_both_tabs_and_every_stretch(monkeypatch):
+    from src.creative import studio
+    cfg = config.load()
+    seen = []
+    monkeypatch.setattr(studio, "_search", lambda query, **k: seen.append((k.get("tab"), query.split("since:")[1])) or [])
+    monkeypatch.setattr(faceswap, "_cursor", {"query": 0})
+    faceswap.candidates(cfg, reads=4)
+    assert [tab for tab, _ in seen] == ["top", "live", "top", "live"]
+    assert len({window for _, window in seen}) == 4
