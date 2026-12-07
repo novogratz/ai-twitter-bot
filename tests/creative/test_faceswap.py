@@ -1012,3 +1012,29 @@ def test_the_first_searches_after_a_start_spread_over_both_tabs_and_every_stretc
     faceswap.candidates(cfg, reads=4)
     assert [tab for tab, _ in seen] == ["top", "live", "top", "live"]
     assert len({window for _, window in seen}) == 4
+
+
+def test_every_usable_clip_is_screened_but_at_most_three_reach_redothat(clock, settings_override, monkeypatch):
+    """2026-12-07, 15:49: a search's nine usable clips gave three opening-frame declines and an 8-minute pause; a
+    clip the frame check declines costs no redothat fetch."""
+    from src.x import redothat
+    settings_override(FACESWAP_FRAME_CHECK=True)
+    cfg = config.load()
+    leads = [{"url": f"https://x.com/a{i}/status/212970273270569{3700 + i}", "text": "clip", "likes": 9000 - i,
+              "poster": f"https://pbs.twimg.com/ext_tw_video_thumb/{i}/pu/img/a.jpg"} for i in range(9)]
+    monkeypatch.setattr(faceswap, "candidates", lambda cfg, **k: leads)
+    monkeypatch.setattr(faceswap.lab_chat, "next_request", lambda: None)
+    monkeypatch.setattr(faceswap.lab_chat, "say", lambda text: True)
+    screened = []
+    monkeypatch.setattr(faceswap, "_frame_refusal",
+                        lambda lead, person: screened.append(lead["url"]) or ("opening frame: crowd" if
+                                                                              leads.index(lead) < 5 else ""))
+    submitted = []
+
+    def submit(url, profile, **k):
+        submitted.append(url)
+        raise redothat.RedothatError("face count did not appear")
+    monkeypatch.setattr(redothat, "submit", submit)
+    assert not faceswap._start(cfg)
+    assert submitted == [lead["url"] for lead in leads[5:8]]             # three fetches at most
+    assert screened == [lead["url"] for lead in leads[:8]]               # the ninth waits for the next turn
