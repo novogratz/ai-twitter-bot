@@ -831,3 +831,21 @@ def test_a_clip_not_yet_shared_is_fetched_inside_a_grok_tab_never_the_front_one(
     assert path.read_bytes() == data and set(calls) == {"https://grok.com"}
     with pytest.raises(grok_imagine.ImagineError):
         grok_imagine.fetch_clip("https://evil.example/v.mp4", tmp_path / "d.mp4")
+
+
+SAGA_MORNING = "POV: Elon and Optimus just took the dawn flight in WoW Forever 💀 Every tower looks like a final boss ⚔️🦾"
+SAGA_NIGHT = "POV: Elon and Optimus just took the royal gryphon in WoW Forever 💀 Floating islands, no waiting. ⚔️🦾"
+
+
+def test_a_new_episode_is_not_a_near_duplicate_on_the_series_words_alone(monkeypatch):
+    """2026-12-06, 22:20: a 7/10 WoW Forever episode was refused as a near-duplicate of the 10:26 one on
+    "POV: Elon and Optimus just ... in WoW Forever" alone."""
+    from src.guards import content_guard
+    from src.x import twitter_client
+    monkeypatch.setattr(content_guard, "_recent_profiles",
+                        lambda limit=40: [content_guard._dup_profile(SAGA_MORNING, age_hours=12.0)])
+    frame = twitter_client._studio_frame(SAGA_NIGHT)
+    assert "Elon and Optimus just" in frame and "in WoW Forever" in frame
+    assert content_guard.is_duplicate(SAGA_NIGHT)                       # the series words alone made it one
+    assert not content_guard.is_duplicate(SAGA_NIGHT, frame=frame)
+    assert content_guard.is_duplicate(SAGA_MORNING, frame=twitter_client._studio_frame(SAGA_MORNING))  # a rerun still is

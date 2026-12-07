@@ -153,6 +153,10 @@ recent episode."""
 unrecognizable = '\b(satya|nadella|sundar|pichai|demis|hassabis|tim\s+cook|bezos|bill\s+gates|lisa\s+su|karpathy|lecun|altman\s+and\s+satya|logan|murati|brockman|suleyman|mensch|aravind|srinivas)\b'
 # Appended on its own line to every Grok Imagine caption, as in the Operator's hit.
 credit = "Made with @grok @imagine"
+# Words every caption of a series repeats: the near-duplicate check at the post reads a caption without them, and
+# without the cast's names (2026-12-06, 22:20: a 7/10 WoW Forever episode, "POV: Elon and Optimus just took the royal
+# gryphon in WoW Forever 💀 ...", was refused as a near-duplicate of the 10:26 one on the series words alone).
+caption_frame = ["POV", "Elon and Optimus just", "Elon and Optimus", "in WoW Forever", "WoW Forever", "Optimus"]
 
 # Face swaps on the Operator's redothat.ai (2026-12-05): "find a very viral clip on tiktok instagram
 # etc ... faceswap with either trump elon or jensen", "always do Elon Trump Jensen or Dario", "speech
