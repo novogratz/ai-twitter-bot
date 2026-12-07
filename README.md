@@ -568,6 +568,9 @@ have separate workers checking discoveries every two seconds. Posts seen in
 For You, Following or any search join the same bounded queue. A running browser
 transaction or model call finishes first, so these are scheduling intervals,
 not an instant-publication guarantee. Reposts keep the existing profile limits.
+Since December 7 the exact-source read of every Reply candidate is Reply work too,
+and routine browser work that has waited 90 seconds (`work_priority.AGE_SECONDS`)
+ranks with Reply work in its order of arrival, so no routine job waits for ever.
 
 Wake-up is now **04:30 Toronto**, with midnight bedtime and **no daytime breaks**
 under the latest operator instruction. Reply-spacing waits keep finished drafts when another

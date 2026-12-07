@@ -139,3 +139,42 @@ def test_a_wrapped_job_names_its_safari_time(monkeypatch):
     seen = []
     health.wrap_job(lambda: seen.append(priority.current_job()), "growth", safari_health=False)()
     assert seen == ["growth"] and priority.current_job() == "other"
+
+
+def test_a_routine_waiter_that_waited_long_enough_goes_before_later_reply_work(monkeypatch):
+    """2026-12-07: Reply source reads moved to Reply priority; routine work (face-swap searches, reports, cleanups)
+    must still get its turn instead of waiting behind every Reply."""
+    monkeypatch.setattr(priority, "AGE_SECONDS", 0.2)
+    lock, order = priority.PriorityLock(), []
+    def run(label, rank):
+        with priority.scope(rank), lock:
+            order.append(label)
+    with ThreadPoolExecutor(3) as pool:
+        with lock:
+            a = pool.submit(run, "scan", priority.BACKGROUND)
+            queued(lock, 1)
+            time.sleep(0.3)                                  # the routine waiter has aged
+            b = pool.submit(run, "reply", priority.REPLY)
+            queued(lock, 2)
+            c = pool.submit(run, "watch", priority.WATCH)
+            queued(lock, 3)
+        for task in (a, b, c):
+            task.result(2)
+    assert order == ["watch", "scan", "reply"]            # watched work still first; then arrival order
+
+
+def test_a_fresh_routine_waiter_still_goes_after_reply_work(monkeypatch):
+    monkeypatch.setattr(priority, "AGE_SECONDS", 60)
+    lock, order = priority.PriorityLock(), []
+    def run(label, rank):
+        with priority.scope(rank), lock:
+            order.append(label)
+    with ThreadPoolExecutor(2) as pool:
+        with lock:
+            a = pool.submit(run, "scan", priority.BACKGROUND)
+            queued(lock, 1)
+            b = pool.submit(run, "reply", priority.REPLY)
+            queued(lock, 2)
+        for task in (a, b):
+            task.result(2)
+    assert order == ["reply", "scan"]

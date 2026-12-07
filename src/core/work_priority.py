@@ -83,11 +83,17 @@ class Usage:
                 + f"; free {max(0.0, 100 - 100 * busy / window):.0f}%")
 
 
+# 2026-12-07: routine work that has waited this long competes as Reply work, in its order of arrival, so Reply
+# preparation at Reply priority never starves the routine jobs (face-swap searches, reports, cleanups, scans).
+AGE_SECONDS = 90.0
+
+
 class PriorityLock:
     """Reentrant lock, ordered by priority then arrival, with cancellable waits.
 
     The owner finishes its transaction. Newly queued urgent work goes before
     routine waiters, without stealing the current page or exposing a composer.
+    A routine waiter that has waited AGE_SECONDS ranks as Reply work.
     """
     def __init__(self, check=lambda: None, usage=None):
         self._usage = usage
@@ -108,10 +114,10 @@ class PriorityLock:
             if self._owner == ident:
                 self._depth += 1
                 return True
-            ticket = (_priority.get(), next(self._sequence))
+            ticket = (_priority.get(), next(self._sequence), asked)
             self._waiters.append(ticket)
             try:
-                while self._owner is not None or ticket != min(self._waiters):
+                while self._owner is not None or ticket != self._first():
                     self._check()
                     remaining = None if deadline is None else deadline - time.monotonic()
                     if remaining is not None and remaining <= 0:
@@ -126,6 +132,16 @@ class PriorityLock:
         if self._usage:
             self._usage.add(self._label, waited=self._start - asked)
         return True
+
+    def _first(self):
+        """The waiter served next: priority then arrival, a routine waiter aged into Reply rank."""
+        now = time.monotonic()
+        def rank(ticket):
+            priority, sequence, asked = ticket
+            if priority >= BACKGROUND and now - asked >= AGE_SECONDS:
+                priority = REPLY
+            return priority, sequence
+        return min(self._waiters, key=rank)
 
     def release(self):
         with self._condition:
@@ -145,7 +161,7 @@ class PriorityLock:
         """Only for an idle spacing wait, never for a browser transaction."""
         with self._condition:
             if (self._owner != threading.get_ident() or self._depth != 1
-                    or not any(priority < _priority.get() for priority, _ in self._waiters)):
+                    or not any(priority < _priority.get() for priority, *_ in self._waiters)):
                 return False
             self.release()
         self.acquire()
