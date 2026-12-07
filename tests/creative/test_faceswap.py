@@ -923,3 +923,48 @@ def test_a_caption_with_an_innuendo_about_the_person_is_never_written(monkeypatc
     monkeypatch.setattr(studio, "_ask", lambda prompt, label: {"safe": False, "why": "mocks him"}
                         if label == "FACESWAP_CAPTION_CHECK" else {"caption": "Donald Trump forgot the words again 😂"})
     assert faceswap.write_caption("Donald Trump", "forgot the words") == ""             # refused twice: no caption
+
+
+def test_a_searched_clip_whose_opening_frame_is_a_poor_swap_source_never_reaches_redothat(clock, settings_override,
+                                                                                          monkeypatch):
+    """2026-12-07: of the morning's remakes the review turned down a swap on the wrong person, one with a sexual emoji
+    on screen and one on a body in a low-cut mini dress, each after a 20-60 minute redothat render. The Operator: "For
+    ReDoThat we going to need better ones"."""
+    from src.x import redothat
+    settings_override(FACESWAP_FRAME_CHECK=True)
+    cfg = config.load()
+    leads = [{"url": "https://x.com/a/status/2129702732705693700", "text": "Santa outfit", "likes": 9000,
+              "poster": "https://pbs.twimg.com/ext_tw_video_thumb/1/pu/img/a.jpg"},
+             {"url": "https://x.com/b/status/2129702732705693701", "text": "Big speech", "likes": 8000,
+              "poster": "https://pbs.twimg.com/ext_tw_video_thumb/2/pu/img/b.jpg"}]
+    monkeypatch.setattr(faceswap, "candidates", lambda cfg, **k: leads)
+    monkeypatch.setattr(faceswap.lab_chat, "next_request", lambda: None)
+    monkeypatch.setattr(faceswap.lab_chat, "say", lambda text: True)
+
+    class Body:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self, n=-1): return b"\xff\xd8jpeg"
+    monkeypatch.setattr("urllib.request.urlopen", lambda request, timeout=15: Body())
+    asked = []
+    monkeypatch.setattr(faceswap, "_claude_review", lambda prompt, sheets, folder, keys=(), tag="": asked.append(prompt) or (
+        {"ok": False, "why": "low-cut mini dress"} if len(asked) == 1 else {"ok": True, "why": "one clear face"}))
+    submitted = []
+    monkeypatch.setattr(redothat, "submit", lambda url, profile, **k: submitted.append(url) or {
+        "id": "25dbf4b4-ae9a-4e8a-8fe6-39671004e222", "faces": 1, "seconds": 12})
+    assert faceswap._start(cfg)
+    assert submitted == [leads[1]["url"]]                            # the first never went to redothat
+    assert faceswap_store.tried(leads[0]["url"]) and "revealing clothing" in asked[0]
+
+
+def test_the_frame_check_never_blocks_when_it_cannot_run(settings_override, monkeypatch):
+    settings_override(FACESWAP_FRAME_CHECK=True)
+    lead = {"url": "https://x.com/c/status/2129702732705693702", "poster": "https://pbs.twimg.com/x.jpg"}
+
+    def fail(request, timeout=15):
+        raise OSError("offline")
+    monkeypatch.setattr("urllib.request.urlopen", fail)
+    assert faceswap._frame_refusal(lead, "Donald Trump") == ""
+    assert faceswap._frame_refusal({"url": lead["url"], "poster": ""}, "Donald Trump") == ""
+    settings_override(FACESWAP_FRAME_CHECK=False)
+    assert faceswap._frame_refusal(lead, "Donald Trump") == ""

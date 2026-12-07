@@ -391,7 +391,7 @@ def _one_search(cfg, query: str, *, tab: str = "top") -> list:
         if why:
             dropped[why] = dropped.get(why, 0) + 1
             continue
-        found.append({"url": url, "text": text, "likes": likes})
+        found.append({"url": url, "text": text, "likes": likes, "poster": tweet.get("video_poster") or ""})
     log.info("[FACESWAP] Search (%s) found %d usable clip(s); dropped %s.", "Latest" if tab == "live" else "Top",
              len(found), dropped or "none")
     return sorted(found, key=lambda row: row["likes"], reverse=True)
@@ -411,6 +411,10 @@ def _start(cfg) -> bool:
     else:
         leads = candidates(cfg)[:3]
     for lead in leads:
+        if not request and (why := _frame_refusal(lead, person)):
+            log.info("[FACESWAP] %s declined before redothat (%s).", lead["url"], why)
+            store.decline(lead["url"], why)
+            continue
         try:
             started = redothat.submit(lead["url"], profile, max_seconds=settings.get("FACESWAP_MAX_SECONDS"))
         except redothat.RedothatError as exc:
@@ -431,6 +435,43 @@ def _start(cfg) -> bool:
                      f"Original caption: {lead['text'][:200] or '-'}\nRender: about 20-60 min.")
         return True
     return False
+
+
+_SCREEN_KEYS = ("ok", "why")
+
+
+def _frame_refusal(lead: dict, person: str) -> str:
+    """Why the clip's opening frame makes a poor face-swap source for `person`; "" when it looks usable or cannot
+    be judged (redothat's own checks and the review of the render still apply).
+
+    2026-12-07, the Operator: "For ReDoThat we going to need better ones". Of the morning's remakes the review
+    turned down a swap that landed on the wrong person, one with a sexual emoji on screen and one on a body in a
+    low-cut mini dress; each had cost a redothat render of 20 to 60 minutes. X's poster frame is read first."""
+    import urllib.request
+    poster = str(lead.get("poster") or "")
+    if not settings.get("FACESWAP_FRAME_CHECK") or not poster.startswith("https://pbs.twimg.com/"):
+        return ""
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "frame.jpg"
+        try:
+            request = urllib.request.Request(poster, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(request, timeout=15) as response:
+                path.write_bytes(response.read(4_000_000))
+        except Exception as exc:
+            log.info("[FACESWAP] Opening frame unreadable (%s): %s", type(exc).__name__, lead.get("url"))
+            return ""
+        prompt = (
+            f"The attached image is the opening frame of a viral X video. We would put {person}'s face on its main "
+            "person with a face-swap tool, then post the result on an AI parody account. Answer ok=false when that "
+            "would make a poor or unsafe post: anyone in revealing clothing, underwear or swimwear, or a sexual pose; "
+            "sexual content or a sexual emoji or caption on screen; a child; violence, a tragedy, a protest or "
+            "politics; no single clear, large face (people far away, three or more people, the back of a head, a "
+            "face hidden by a mask, a helmet or big sunglasses); a screenshot, a static image or text filling the "
+            "frame. Otherwise ok=true. why: a few plain words.")
+        verdict = _claude_review(prompt, [path], folder, keys=_SCREEN_KEYS)
+    if not isinstance(verdict, dict) or "ok" not in verdict:
+        return ""                                    # the check could not run: redothat and the review still judge
+    return "" if verdict.get("ok") is True else f"opening frame: {str(verdict.get('why') or 'a poor swap source')[:120]}"
 
 
 CREDIT = "Made with @grok and redothat.ai"

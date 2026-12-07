@@ -1,3 +1,14 @@
+2026-12-07, 11:40, a face-swap source's opening frame is read before redothat — Benoit: "For ReDoThat we going to
+need better ones". Of the morning's remakes the review turned down a swap that landed on the wrong person (3/10), one
+with a sexual emoji on screen and one on a body in a low-cut mini Santa dress (4/10, "not safe"), each after a 20 to
+60 minute render; redothat failed three more ("painted face exceeds 110%", "face could not be measured"). The scraper
+now keeps the outer video's poster frame (`video_poster`, pbs.twimg.com only), and with `FACESWAP_FRAME_CHECK` (on
+locally) `faceswap._frame_refusal` has Claude read it before a searched clip goes to redothat: revealing clothing or a
+sexual pose, sexual content, a child, violence, tragedy, protest or politics, no single clear large face, or a
+screenshot declines the clip (kept with the declined sources). A frame that cannot be read or judged never blocks.
+Links sent in the lab group skip it. Benoit's other ask, a redothat recipe chosen per video with @TresPoliBot, is
+open: our remakes still use the default recipe, with a rating and comment on each.
+
 2026-12-07, 09:40, the composer's resting progressbars are not a send — The Post-button wait of 08:55 held both GIF
 Replies after it (09:24, 09:34), and every GIF Reply from 08:43 had failed. Read live at 09:36 on an empty draft (bot
 stopped, nothing posted): with a GIF the Post button is enabled, and the dialog holds two progressbars at rest, a 3 px
