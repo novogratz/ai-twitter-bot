@@ -248,18 +248,21 @@ def review(path, person: str, source_text: str) -> dict:
             "post": not why, "why": why}
 
 
-def _claude_review(prompt: str, sheets, folder) -> dict:
+_SWAP_KEYS = ("rating", "swap_visible", "flattering", "safe", "notes", "suggestion")
+
+
+def _claude_review(prompt: str, sheets, folder, keys=_SWAP_KEYS, tag: str = "[FACESWAP]") -> dict:
     """The same review through the signed-in Claude Code CLI, which reads the sheets itself."""
     import subprocess
     from ..core.llm_client import _cli_path
     paths = " ".join(str(Path(p).resolve()) for p in sheets)
     ask = (prompt + "\nRead these image files first (the timestamped frame sheets): " + paths + "\nReturn ONLY one JSON "
-           'object with the keys rating, swap_visible, flattering, safe, notes, suggestion.')
+           f"object with the keys {', '.join(keys)}.")
     try:
         done = subprocess.run([_cli_path("claude"), "-p", ask, "--allowedTools", "Read", "--model", "claude-sonnet-5-5"],
                               cwd=str(folder), capture_output=True, text=True, timeout=300)
     except (OSError, subprocess.TimeoutExpired) as exc:
-        log.info("[FACESWAP] Claude review unavailable (%s).", type(exc).__name__)
+        log.info("%s Claude review unavailable (%s).", tag, type(exc).__name__)
         return {}
     match = re.search(r"\{.*\}", done.stdout or "", re.S)
     try:
@@ -267,7 +270,7 @@ def _claude_review(prompt: str, sheets, folder) -> dict:
     except ValueError:
         verdict = {}
     if not isinstance(verdict, dict) or type(verdict.get("rating")) is not int or not 0 <= verdict["rating"] <= 10:
-        log.info("[FACESWAP] Claude review unreadable (rc=%s): %r", done.returncode, (done.stdout or done.stderr)[:200])
+        log.info("%s Claude review unreadable (rc=%s): %r", tag, done.returncode, (done.stdout or done.stderr)[:200])
         return {}
     return verdict
 

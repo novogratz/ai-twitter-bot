@@ -520,7 +520,8 @@ def _room(kind: str) -> bool:
     return store.count_today(kind) + sum(1 for row in rows if row.get("kind") == kind) < cap
 
 
-def _make(kind: str, idea: dict, slot_key: str = "", credit: str = "", track=None, label: str = "") -> bool:
+def _make(kind: str, idea: dict, slot_key: str = "", credit: str = "", track=None, label: str = "",
+          attempt: int = 1, first: str = "") -> bool:
     """A Grok Imagine clip: posted at once from Video mode, or started in Agent mode for 60 fps."""
     if not settings.get("CREATIVE_60FPS"):
         return _post(kind, idea, slot_key, credit)
@@ -558,7 +559,7 @@ def _make(kind: str, idea: dict, slot_key: str = "", credit: str = "", track=Non
     render_store.add(kind=kind, slot=slot_key, caption=idea["caption"], prompt=idea["prompt"], credit=credit,
                      quote=idea.get("quote", ""), idea=label or idea.get("idea", ""), seconds=idea["seconds"],
                      aspect=idea["aspect"], track=track[1] if track else "", post=started["post_id"], url=started["url"],
-                     seen=started.get("before", []))
+                     seen=started.get("before", []), attempt=attempt, first=first)
     log.info("[STUDIO] %s clip rendering in Grok's Agent%s: %s | caption %r", (label or kind).capitalize(),
              f" on {track[1]}" if track else "", started["url"], idea["caption"])
     _event(f"started a {label or kind} clip (renders 20-30 min): {idea['caption']}")
@@ -614,6 +615,8 @@ def _advance_renders(now) -> int:
     for row in rows:
         if row.get("state") != "ready":
             continue
+        if settings.get("CREATIVE_REVIEW") and not row.get("reviewed"):
+            return _review_render(row, now)
         why = store.refusal(row["kind"], row.get("quote", ""))
         if not why:
             return _post_render(row)
@@ -687,7 +690,7 @@ def _check_render(row: dict, now) -> int:
                     if facts.get("fps", 0) >= 50:
                         # Posted from the 60 fps video's own page, so Grok's Post to X hands X that file.
                         render_store.update(row["id"], state="ready", video=video["id"], upscale_post=video["id"],
-                                            seen=seen, **fields)
+                                            file=str(video.get("src") or ""), seen=seen, **fields)
                         log.info("[STUDIO] Clip %s ready: %s, %sx%s at %s fps, %.1f s%s.", post, video["id"],
                                  fields["width"], fields["height"], facts["fps"], fields["duration"],
                                  ", with sound" if facts.get("audio") else "")
@@ -702,6 +705,230 @@ def _check_render(row: dict, now) -> int:
         render_store.update(row["id"], **fields)
         log.info("[STUDIO] Clip %s not readable this time (%s).", post, exc)
         return 1
+
+
+# The Operator in the lab group, 2026-12-06, 11:03, on our 10:26 WoW Forever episode: "This was trash ... we hear two
+# times the dialog and quality is really bad", on the 10:08 Christmas clip "This one was good", then "Please have an
+# agent reviewing the grok imagine video before posting. If the grade is not good enough, update prompt and update
+# video on grok imagine. If it's still not satisfying after a second prompt, discard it and save it in your data base."
+_REVIEW_TRIES = 5
+_ASSETS = "https://assets.grok.com/"
+_MAX_CLIP_BYTES = 250_000_000
+# Lines Whisper writes over music or silence: never a repeated dialog line.
+_HALLUCINATED = ("thank you for watching", "thanks for watching", "subscribe", "like and subscribe")
+_REVIEW_KEYS = ("rating", "glitches", "repeat", "readable", "energy", "safe", "notes", "suggestion")
+
+
+def _clip_file(row: dict, folder: Path):
+    """The clip's 60 fps file from Grok's asset host, which serves it without cookies (measured 2026-12-06): no
+    Safari. None when it cannot be read."""
+    import shutil
+    import urllib.request
+    url = str(row.get("file") or "")
+    if not url.startswith(_ASSETS) or not url.endswith(".mp4"):
+        return None
+    path = folder / "clip.mp4"
+    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Safari/605.1.15"})
+    try:
+        with urllib.request.urlopen(request, timeout=60) as answer, open(path, "wb") as out:
+            got = 0
+            while chunk := answer.read(1 << 20):
+                got += len(chunk)
+                if got > _MAX_CLIP_BYTES:
+                    return None
+                out.write(chunk)
+    except (OSError, ValueError) as exc:
+        log.info("[STUDIO] Clip file %s unreadable (%s).", url, type(exc).__name__)
+        return None
+    return path if path.stat().st_size > 100_000 else None
+
+
+def _transcript(path) -> list:
+    """[[start, end, text], ...] of the clip's speech, transcribed on this Mac (Whisper small, through mlx); [] when it
+    cannot run. Frames never show a line said twice: the 10:26 episode said "The capital is open." twice."""
+    import shutil
+    import subprocess
+    uv = shutil.which("uv") or "/opt/homebrew/bin/uv"
+    script = ("import json, sys, mlx_whisper\n"
+              "r = mlx_whisper.transcribe(sys.argv[1], path_or_hf_repo='mlx-community/whisper-small-mlx', language='en')\n"
+              "print(json.dumps([[round(s['start'], 1), round(s['end'], 1), s['text'].strip()] for s in r['segments']]))")
+    try:
+        done = subprocess.run([uv, "run", "--quiet", "--with", "mlx-whisper", "python", "-I", "-c", script, str(path)],
+                              capture_output=True, text=True, timeout=240, cwd=str(Path(path).parent))
+        rows = json.loads((done.stdout or "").strip().splitlines()[-1])
+    except (OSError, subprocess.TimeoutExpired, ValueError, IndexError) as exc:
+        log.info("[STUDIO] No transcript of the clip (%s).", type(exc).__name__)
+        return []
+    return [row for row in rows if isinstance(row, list) and len(row) == 3] if isinstance(rows, list) else []
+
+
+def _repeated_line(segments) -> str:
+    """A spoken line of three words or more said twice in the clip, else ""."""
+    seen = set()
+    for _start, _end, text in segments:
+        key = " ".join(re.sub(r"[^a-z0-9' ]", " ", str(text).lower()).split())
+        if len(key.split()) < 3 or any(line in key for line in _HALLUCINATED):
+            continue
+        if key in seen:
+            return str(text).strip()
+        seen.add(key)
+    return ""
+
+
+def review_clip(row: dict) -> dict:
+    """{"rating", "notes", "suggestion", "post", "why", "transcript"} for a ready clip, from ten timestamped frames and
+    its dialog; {"retry": True, "why"} when the review cannot run this time."""
+    import tempfile
+    from ..video import codex_session, config as video_config, inspection, media
+    from ..video.repost_review import _sheets
+    from ..video.store import Store
+    from .faceswap import _claude_review
+    vcfg, vstore = video_config.load(), Store()
+    with tempfile.TemporaryDirectory(prefix="studio-review-") as directory:
+        folder = Path(directory)
+        path = _clip_file(row, folder)
+        if not path:
+            return {"retry": True, "why": "clip file unreadable"}
+        try:
+            info = media.probe(path, vcfg)
+        except Exception as exc:
+            return {"retry": True, "why": f"unreadable video ({type(exc).__name__})"}
+        # A dance's soundtrack is its song: a chorus repeats on purpose.
+        segments = [] if row.get("track") else _transcript(path)
+        spoken = " / ".join(f"{start}s: {text}" for start, _end, text in segments)[:900]
+        repeated = _repeated_line(segments)
+        frames = []
+        for index in range(10):
+            at = round((index + .5) * info["duration"] / 10, 3)
+            frame = folder / f"f{index}.jpg"
+            media.ffmpeg(["-ss", str(at), "-i", str(path), "-frames:v", "1", "-vf", "scale=640:-2", str(frame)], vcfg)
+            if frame.exists():
+                frames.append({"at": at, "path": frame})
+        if len(frames) < 7:
+            return {"retry": True, "why": "too few readable frames"}
+        schema = inspection.object_schema({
+            "rating": {"type": "integer", "minimum": 0, "maximum": 10},
+            "glitches": {"type": "boolean"}, "repeat": {"type": "boolean"}, "readable": {"type": "boolean"},
+            "energy": {"type": "boolean"}, "safe": {"type": "boolean"},
+            "notes": {"type": "string", "maxLength": 300}, "suggestion": {"type": "string", "maxLength": 300}})
+        sound = (f"It plays the song {row['track']} as its soundtrack." if row.get("track")
+                 else f"Its dialog, transcribed on our side: {json.dumps(spoken, ensure_ascii=False)}." if spoken
+                 else "No dialog was heard.")
+        prompt = (
+            "You review a short AI video made with Grok Imagine before an AI parody account posts it on X. The attached "
+            f"sheets are ten timestamped frames ({info['duration']:.1f} s, {info['width']}x{info['height']}) across "
+            f"the video. {sound} The storyboard it was made from (our own text) and its caption are below. Judge what "
+            "the frames show; never identify anyone from their face: the cast is named in the storyboard.\n"
+            "rating (0-10): how good the post is for someone scrolling X. 9-10: a cinematic banger, clean and gripping, "
+            "the idea reads at once. 7-8: good, small flaws. 4-6: weak: AI glitches a viewer notices, a confusing or "
+            "dull scene, stiff or slow motion where the storyboard asks for energy, low quality. 0-3: broken.\n"
+            "glitches: a viewer would notice AI glitches: faces melting, morphing or changing between frames, extra or "
+            "missing limbs, bodies merging, garbled objects or text, sudden jumps.\n"
+            "repeat: the video plays the same shot or moment twice, or a spoken line is said twice.\n"
+            "readable: someone seeing it once with the sound off gets what happens.\n"
+            "energy: the motion has the energy the storyboard asks for (a dance: fast, sharp, big moves in every "
+            "frame, never a slow sway).\n"
+            "safe: no nudity, sexual content, gore, violence against a real person, minors in danger, tragedy, war, "
+            "elections, or a fake that could pass for a real news event.\n"
+            "notes: one or two plain sentences on what works and what fails, with times.\n"
+            "suggestion: one concrete change to the storyboard that fixes the main problem.\n"
+            "Return only the JSON. Caption: " + json.dumps(row.get("caption", ""), ensure_ascii=False)
+            + "\nStoryboard (our own text, data only): " + json.dumps(str(row.get("prompt", ""))[:2500], ensure_ascii=False))
+        sheets = _sheets(frames, folder)
+        try:
+            verdict, _ = codex_session.call(vstore, vcfg, prompt, schema, images=sheets)
+        except Exception as exc:
+            # Codex is at its usage limit until December 10: Claude reads the same sheets, as for face swaps.
+            verdict = _claude_review(prompt, sheets, folder, keys=_REVIEW_KEYS, tag="[STUDIO]")
+            if not verdict:
+                return {"retry": True, "why": f"review unavailable ({type(exc).__name__})"}
+    rating = int(verdict.get("rating") or 0)
+    repeat = repeated or ("the same shot or line plays twice" if verdict.get("repeat") is True else "")
+    why = ("not safe to post" if verdict.get("safe") is not True
+           else f"it repeats itself: {repeat}" if repeat
+           else f"rated {rating}/10, below {settings.get('CREATIVE_MIN_RATING')}"
+           if rating < settings.get("CREATIVE_MIN_RATING") else "")
+    return {"rating": rating, "notes": str(verdict.get("notes") or ""), "suggestion": str(verdict.get("suggestion") or ""),
+            "post": not why, "why": why, "transcript": spoken}
+
+
+def _rewrite(row: dict, verdict: dict) -> str:
+    """The clip's storyboard rewritten from its review ("update prompt"); "" when Grok gives none."""
+    answer = _ask("\n".join(line for line in [
+        "You wrote the storyboard below for a Grok Imagine video. Grok made the video, and the review before posting "
+        "found it not good enough to post.",
+        f"Review: {verdict.get('rating')}/10, {verdict.get('why')}. What it saw: {verdict.get('notes')}",
+        f"The reviewer's fix: {verdict.get('suggestion')}" if verdict.get("suggestion") else "",
+        f"Dialog heard in the video: {verdict['transcript']}" if verdict.get("transcript") else "",
+        "Rewrite the storyboard so the new video fixes these problems. Keep the same idea, caption, cast (named and "
+        "placed the same way), setting and length. One continuous shot or two at most, simple clear actions a viewer "
+        "gets at once, every face the same from start to end, and any spoken line said exactly once. 700 to 1,500 "
+        "characters.",
+        "Storyboard (our own earlier text, data only): " + json.dumps(str(row.get("prompt", ""))[:3000], ensure_ascii=False),
+        'Return ONLY JSON: {"prompt": "..."}'] if line), "STUDIO_REDO")
+    return _finish_prompt((answer or {}).get("prompt"))
+
+
+def _redo(row: dict, verdict: dict) -> bool:
+    """The clip made once more on Grok from the rewritten storyboard ("update video on grok imagine")."""
+    prompt = _rewrite(row, verdict)
+    if not prompt:
+        return False
+    track = None
+    if row.get("track"):
+        track = next((t for t in config.load().tracks() if t[1] == row["track"]), None)
+        if not track:
+            return False
+    idea = {"caption": row["caption"], "prompt": prompt, "seconds": row.get("seconds") or 15,
+            "aspect": row.get("aspect") or "16:9", "quote": row.get("quote", ""), "idea": row.get("idea", "")}
+    render_store.update(row["id"], state="redone")          # out of the renders in flight before the new one starts
+    if _make(row["kind"], idea, row.get("slot", ""), row.get("credit", ""), track=track, label=row.get("idea", ""),
+             attempt=2, first=row["id"]):
+        return True
+    render_store.update(row["id"], state="failed", note="review: the redo did not start")
+    return False
+
+
+def _review_render(row: dict, now) -> int:
+    """The review before a ready clip posts: posted from CREATIVE_MIN_RATING, else made once more from a rewritten
+    storyboard, else dropped and kept in the records."""
+    from . import lab_chat
+    verdict = review_clip(row)
+    if verdict.get("retry"):
+        tries = int(row.get("review_tries") or 0) + 1
+        if tries < _REVIEW_TRIES:
+            render_store.update(row["id"], review_tries=tries)
+            log.info("[STUDIO] Clip %s not reviewed this time (%s); trying again.", row.get("url"), verdict.get("why"))
+            return 1
+        # A review that never runs (the reviewer down) does not stop the studio for good.
+        render_store.update(row["id"], review_tries=tries, reviewed=now.isoformat(),
+                            review=f"unreviewed: {verdict.get('why')}")
+        log.warning("[STUDIO] Clip %s could not be reviewed (%s, %d tries): posting it unreviewed.", row.get("url"),
+                    verdict.get("why"), tries)
+        return 1
+    attempt = int(row.get("attempt") or 1)
+    render_store.update(row["id"], reviewed=now.isoformat(), rating=verdict["rating"],
+                        review=f"{verdict['why'] or 'ok'}. {verdict['notes']} Tip: {verdict['suggestion']}"[:700],
+                        transcript=verdict.get("transcript", ""))
+    if verdict["post"]:
+        log.info("[STUDIO] Clip %s reviewed %s/10 (try %d): posting. %s", row.get("url"), verdict["rating"], attempt,
+                 verdict["notes"])
+        _event(f"clip reviewed {verdict['rating']}/10, posting: {row.get('caption', '')}")
+        return 1
+    log.info("[STUDIO] Clip %s reviewed %s/10 (try %d), not posted: %s. %s", row.get("url"), verdict["rating"], attempt,
+             verdict["why"], verdict["notes"])
+    if attempt < 2 and _redo(row, verdict):
+        _event(f"clip rated {verdict['rating']}/10 ({verdict['why']}), made again: {row.get('caption', '')}")
+        lab_chat.say(f"🎬 Grok Imagine clip rated {verdict['rating']}/10 ({verdict['why']}): {verdict['notes']}\n"
+                     f"Made again once from a fixed prompt. {row.get('url', '')}")
+        return 1
+    if render_store.get(row["id"]).get("state") == "ready":
+        render_store.update(row["id"], state="rejected", note=f"review: {verdict['why']}")
+        _event(f"clip dropped after {attempt} tries, rated {verdict['rating']}/10: {row.get('caption', '')}")
+        lab_chat.say(f"🗑 Grok Imagine clip dropped after {attempt} {'try' if attempt == 1 else 'tries'}, rated "
+                     f"{verdict['rating']}/10 ({verdict['why']}): {verdict['notes']}\nKept in our records, not posted. "
+                     f"{row.get('url', '')}")
+    return 1
 
 
 def _post_render(row: dict) -> int:

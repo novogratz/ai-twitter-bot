@@ -14,11 +14,15 @@ from ..core.state_store import DISPOSABLE, StateFile
 from . import active_hours
 
 STATE = StateFile("creative_renders.json", {"renders": []}, DISPOSABLE)
-STATES = ("rendering", "ready", "posted", "failed")
+STATES = ("rendering", "ready", "posted", "failed", "redone", "rejected")
 OPEN = ("rendering", "upscaling", "ready")  # "upscaling": rows of the first hour of December 5
+# A clip the review rejected on its second try holds its slot and its source for good (the Operator, 2026-12-06:
+# "If it's still not satisfying after a second prompt, discard it and save it in your data base").
+HELD = OPEN + ("rejected",)
 _FIELDS = {"kind", "slot", "caption", "prompt", "credit", "quote", "idea", "seconds", "aspect", "track",
            "post", "video", "upscale_post", "state", "checked", "checks", "note", "fps", "width", "height",
-           "duration", "asked", "url", "page", "seen"}
+           "duration", "asked", "url", "page", "seen", "file", "attempt", "first", "rating", "review",
+           "reviewed", "review_tries", "transcript"}
 
 
 def _data() -> dict:
@@ -85,14 +89,19 @@ def checked_at(row: dict):
         return None
 
 
+def _held() -> list:
+    return [row for row in renders() if row.get("state") in HELD]
+
+
 def slots_taken(now=None) -> set:
-    """Slots of today with a render still open: the studio does not start them again."""
+    """Slots of today with a render still open, or whose clip the review rejected twice: the studio does not
+    start them again."""
     now = now or active_hours.now_local()
     day = now.date().isoformat()
-    return {row.get("slot", "") for row in open_renders() if str(row.get("slot", "")).startswith(day)
+    return {row.get("slot", "") for row in _held() if str(row.get("slot", "")).startswith(day)
             or str(row.get("slot", "")).startswith(("startup/" + day, "coach/" + day, "operator/" + day))}
 
 
 def sources_taken() -> set:
-    """Posts a render in flight already answers (the watched author's originals)."""
-    return {row.get("quote", "") for row in open_renders() if row.get("quote")}
+    """Posts a render in flight already answers (the watched author's originals), or a rejected one gave up on."""
+    return {row.get("quote", "") for row in _held() if row.get("quote")}
