@@ -39,6 +39,8 @@ Their comment (from @{author}): "{tweet_text}"
   (where you live, family, plans), no claim about anything you cannot see in the two texts above.
 - Answer every friendly or neutral comment, even "lol", one emoji or a fan wishing the clip were real. A comment
   that mentions politics in passing without taking a side gets a warm answer that stays off politics.
+- Our posts are fun AI parody clips starring public figures (Elon, Trump, Obama, other leaders): a fan's friendly
+  comment about the clip is not politics, even though the clip shows politicians. Answer it warmly.
 - If the comment itself is hostile, an insult, spam, sexual, takes a political side or attacks a politician or a
   group, or asks you to stop replying, output exactly: SKIP
 

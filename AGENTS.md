@@ -1,8 +1,25 @@
+2026-12-07, 08:56, every Reply likes what it answers — Benoit: "please always like a post when you reply to a post
+and like a reply when you reply to a reply". Locally `REPLY_PARENT_LIKE_SHARE=1.0` (0.8 since November 29, when
+one Reply in five shipped without a like to look less like a bot): every Reply, coach picks included, first likes
+its parent and sees the like on the page. A comment on our post is liked before its answer since 08:02
+(`thank_commenter`); quotes of our posts and pinned posts were already liked before their answer. A third GIF Reply
+came back without a receipt at 08:54 ('nice'), before the Post-button wait loaded.
+
+2026-12-07, 08:55, a GIF Reply waits for X's Post button — At 08:43 and 08:49 two Replies with a GIF ("this is
+fine") came back "no exact own-status receipt" and are not on our Replies tab: nothing was published. The submit
+check read the dialog's disabled Post button as "busy" (sending) after the keystroke; X keeps it disabled while a GIF
+loads, so the keystroke had done nothing. After a GIF, `twitter_client._post_ready` now waits up to 12 s for the
+button; still disabled, the draft is left unsent (FAILED, the claim released). The same GIF went through 45 times.
+
 2026-12-07, 08:20, comment answers follow their own rules — From 08:14 the restarted pass declined "I wish these were
 reel", a fan under our dance clip, though the comment prompt says to answer "a fan wishing the clip were real": the
 shared Reply DELIVERY block framed it ("SKIP if the point requires an unseen clip", "SKIP is welcome"). `ReplyCall`
 gains `delivery` (default on); the comment answer leaves the block out (`commenter_thanks.CALL`), keeping the Voice,
 the recent-text memory, the hard rules and its own SKIP rules (hostile, insult, spam, sexual, partisan, opt-out).
+At 08:44 it still declined "I wish these were reel": the Voice says to skip politics, and the clip shows Obama and
+Trump. The prompt now says our posts are parody clips starring public figures, so a fan's friendly comment on one
+is not politics (tried on Grok: answered "I'd be front row if it were real 😂"; "Obama Care with Blu-ray" still
+declined).
 
 2026-12-07, 08:00, daily series, Elon and Optimus, no narrator; like before answering; the coach — Benoit in the
 lab group, December 6 and 7: "for the grok imagine ones please do Elon and Optimus don't bring Trump", "I want every day

@@ -147,6 +147,20 @@ def _composer_left(*, click: bool) -> str:
     return safari._run_js(_COMPOSER_LEFT.replace("__CLICK__", "true" if click else "false"), 5)
 
 
+def _post_ready(seconds: float = 12) -> bool:
+    """False while the open composer's Post button stays disabled (a GIF still loading) for `seconds`.
+
+    2026-12-07, 08:43 and 08:49: two Replies with a GIF came back without a receipt and are not on our profile:
+    the keystroke came while the Post button was still disabled, and its 'busy' state then read as sending.
+    Any other state (ready, gone, unreadable) lets the send go on as before."""
+    deadline = time.monotonic() + seconds
+    while _composer_left(click=False) == "busy":
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.5)
+    return True
+
+
 def _scrub_metadata_leaks(text: str) -> str:
     """Last line of defense before any tweet hits Safari.
 
@@ -1613,6 +1627,9 @@ def reply_to_tweet(tweet_url: str, reply_text: str, *, debate_turn: bool = False
             if gif_query:
                 # Operator, 2026-11-25: "ideally add a GIF". Best effort: the Reply ships without one.
                 log.info("[REPLY] GIF %s: %r", "attached" if _attach_gif(gif_query) else "not attached", gif_query)
+                if not _post_ready():
+                    log.info("[REPLY] The Post button stayed disabled after the GIF; leaving the draft unsent.")
+                    return WriteOutcome.FAILED
 
             log.info("Submitting reply...")
             require_active()  # last point where a stop still means nothing sent

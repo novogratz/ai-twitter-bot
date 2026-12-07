@@ -2787,3 +2787,9 @@ seen on the page, before it is answered; friendly or neutral comments are answer
 or partisan ones still are not). A coach pick lifts, for that exact status, an unknown source language (never
 French) and the watched author's selector review; excluded topics, one Reply per post for ever and the daily
 ceiling still hold. Up to six extra posts a day from the coach's ideas (`COACH_EXTRA_POSTS_PER_DAY`, ceiling 8).
+
+2026-12-07, every Reply likes what it answers — The Operator: "please always like a post when you reply to a post
+and like a reply when you reply to a reply". This supersedes the November 29 share (`REPLY_PARENT_LIKE_SHARE` 0.8,
+"one Reply in five ships without a like"): locally 1.0, so every Reply first likes its exact parent and the like is
+seen on the page; a comment on our post is liked before its answer. A like that cannot be confirmed still stops the
+Reply. No other like, follow or Reply limit changes.
