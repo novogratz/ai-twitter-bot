@@ -804,33 +804,60 @@ def test_a_clip_file_is_only_ever_fetched_from_groks_asset_host(tmp_path):
         assert studio._clip_file({"file": url}, tmp_path) is None
 
 
-def test_a_clip_not_yet_shared_is_fetched_inside_a_grok_tab_never_the_front_one(monkeypatch, tmp_path):
-    """2026-12-06, 22:15: Grok's asset host answered 403 for the ready clip (a shared clip is public); the page's
-    session fetches it, in slices of the bytes it holds."""
+def _fetch_page(monkeypatch, data, *, blank=1, alive=True):
+    """A fake Safari for fetch_clip: its own tab, a blank placeholder answering first, then the page."""
     import base64
     from src.x import grok_imagine
-    data = b"\x00\x00\x00\x18ftypmp42" + bytes(range(256)) * 4000           # about a megabyte: two slices
-    calls = []
+    calls, tabs, started = [], [], []
+    state = {"blank": blank}
 
-    def run_js(code, wait=15, target_prefix=None, log_prefix=""):
-        calls.append(target_prefix)
-        if code == "location.origin":
-            return "https://grok.com"
+    def run_js(code, wait=15, target_url=None, target_prefix=None, log_prefix=""):
+        calls.append((target_url, target_prefix))
+        if code == "location.href + '|' + document.readyState":
+            if state["blank"]:
+                state["blank"] -= 1
+                return "about:blank|complete"         # 2026-12-07, 06:22: the placeholder before the page commits
+            return "https://grok.com/robots.txt|complete"
         if "fetch(" in code:
+            assert not state["blank"], "the fetch started before the page loaded"
             assert '"https://assets.grok.com/users/u/generated/v/generated_video.mp4"' in code
+            started.append(code)
             return "ok"
         if code.startswith("JSON.stringify([window.__gvb"):
-            return json.dumps([len(data), ""])
+            return json.dumps([len(data) if alive else 0, "", alive])
         if "subarray(" in code:
             at = int(code.split("subarray(")[1].split(",")[0])
             return base64.b64encode(data[at:at + 750000]).decode()
         return "ok"
     monkeypatch.setattr(grok_imagine.safari, "_run_js", run_js)
+    monkeypatch.setattr(grok_imagine.safari, "open_background_tab", lambda url: tabs.append(("open", url)) or True)
+    monkeypatch.setattr(grok_imagine.safari, "close_background_tab", lambda url: tabs.append(("close", url)) or True)
     monkeypatch.setattr(grok_imagine.time, "sleep", lambda s: None)
+    return calls, tabs, started
+
+
+def test_a_clip_not_yet_shared_is_fetched_inside_a_grok_tab_never_the_front_one(monkeypatch, tmp_path):
+    """2026-12-06, 22:15: Grok's asset host answered 403 for the ready clip (a shared clip is public); the page's
+    session fetches it, in slices of the bytes it holds. 2026-12-07, 06:22: a fetch started in a fresh tab's blank
+    placeholder was wiped when the page arrived: the fetch runs in a tab of its own, once its page has loaded."""
+    from src.x import grok_imagine
+    data = b"\x00\x00\x00\x18ftypmp42" + bytes(range(256)) * 4000           # about a megabyte: two slices
+    calls, tabs, started = _fetch_page(monkeypatch, data)
     path = grok_imagine.fetch_clip("https://assets.grok.com/users/u/generated/v/generated_video.mp4", tmp_path / "c.mp4")
-    assert path.read_bytes() == data and set(calls) == {"https://grok.com"}
+    assert path.read_bytes() == data and len(started) == 1
+    page = "https://grok.com/robots.txt"
+    assert set(calls) == {(page, None)}                       # never a tab found by origin, never the front one
+    assert tabs == [("close", page), ("open", page), ("close", page)]
     with pytest.raises(grok_imagine.ImagineError):
         grok_imagine.fetch_clip("https://evil.example/v.mp4", tmp_path / "d.mp4")
+
+
+def test_a_clip_fetch_whose_page_was_replaced_fails_at_once(monkeypatch, tmp_path):
+    from src.x import grok_imagine
+    _, tabs, _ = _fetch_page(monkeypatch, b"", blank=0, alive=False)
+    with pytest.raises(grok_imagine.ImagineError, match="replaced"):
+        grok_imagine.fetch_clip("https://assets.grok.com/users/u/generated/v/generated_video.mp4", tmp_path / "c.mp4")
+    assert tabs[-1] == ("close", "https://grok.com/robots.txt")
 
 
 SAGA_MORNING = "POV: Elon and Optimus just took the dawn flight in WoW Forever 💀 Every tower looks like a final boss ⚔️🦾"

@@ -1,3 +1,13 @@
+2026-12-07, 06:40, the clip review downloads in a tab of its own — From 06:22 the review of the WoW episode failed
+"clip fetch did not finish" again, ranges and all: in the fresh grok.com/imagine tab `fetch_clip` opened, the
+download script's own variable never appeared. Safari gives a new tab its address before the page commits, and the
+blank placeholder answers readyState "complete": the fetch started there and was wiped when grok.com's page
+arrived (02:57 had worked in an old tab already loaded). A tab found by origin alone could also be the bot's front
+tab, which the Reply jobs navigate mid-fetch. The fetch now opens its own tab on https://grok.com/robots.txt (plain
+text of Grok's origin, never shown in the front tab), addressed by that exact address, starts only once that page
+answers its own address and "complete", fails at once when the page is replaced, and closes the tab after. Live:
+the 15 s 60 fps WoW episode, 37 MB, in 9.3 s.
+
 2026-12-07, 05:50, a comment the model declines is logged — At 05:48 the model declined 8 of 13 unanswered comments
 under our post at 36,500 views, and nothing said what they were: right (spam, hostile, political) or a lost fan.
 Each declined comment is now logged with its text ("[THANKS] The model declined ...").
