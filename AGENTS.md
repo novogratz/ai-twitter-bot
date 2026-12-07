@@ -1,3 +1,10 @@
+2026-12-07, 03:00, the clip review downloads in ranges — From 02:45 every review of a ready clip failed "clip fetch
+did not finish": the grok.com tab every earlier review had borrowed (open for hours, once shown) was gone, and in the
+fresh hidden tab `fetch_clip` opened, the whole file in one request stayed pending for minutes, no bytes and no error,
+while a 1 KB and a 3 MB range of the same file came back at once (307 ms) and the page's `fetch` was the browser's
+own. Each try held the studio worker 3.5 minutes. `grok_imagine.fetch_clip` now fetches the file in 4 MB ranges
+(22.3 MB in 2.4 s live, in that hidden tab).
+
 2026-12-06, 22:45, a clip's 60 fps file is as long as asked — At 22:38 the 30 s Mayahi dance's render check took a
 15 s 60 fps file of the WoW episode, shown large on its page (the dance started at 22:25 while the episode, re-queued
 by hand, still waited to post: two clips at once on Grok's side, against the one-at-a-time rule the check relies
