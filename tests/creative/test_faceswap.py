@@ -532,14 +532,17 @@ def test_our_own_posts_and_delete_requests_never_become_face_swaps(settings_over
     texts = ["@RedothatAiBot https://x.com/thesimaximalist/status/2129385093966033351?a=o4 This is shit please delete",
              "look at ours https://x.com/TheSIMaximalist/status/2129385093966033351",
              "delete this one https://www.tiktok.com/@a/video/9",
-             "do this one with trump https://www.tiktok.com/@a/video/123"]
+             "do this one with trump https://www.tiktok.com/@a/video/123",
+             # 2026-12-06, 19:37: our own clip as X's share button writes it, sent with feedback
+             "https://x.com/thesimaximalist/status/2129736363667050515/video/1?a=Uk4cbJT-COFbrpjI6QM&s=46 this sucks"]
     updates = [{"update_id": i, "message": {"message_id": i, "chat": {"id": -100, "type": "group"},
                 "from": {"first_name": "Benoit"}, "text": text}} for i, text in enumerate(texts, 1)]
     monkeypatch.setattr(lab_chat, "_call", lambda method, fields=None, **k: updates if method == "getUpdates" else {})
     fresh = lab_chat.poll()
-    assert [row.get("queued") for row in fresh] == [None, None, None, 1]
+    assert [row.get("queued") for row in fresh] == [None, None, None, 1, None]
     assert [r["url"] for r in lab_chat.STATE.read()["requests"]] == ["https://www.tiktok.com/@a/video/123"]
     assert lab_chat.own_posts(texts[0]) == ["https://x.com/thesimaximalist/status/2129385093966033351"]
+    assert lab_chat.own_posts(texts[4]) == ["https://x.com/thesimaximalist/status/2129736363667050515"]
 
 
 def test_benoit_deletes_one_of_our_posts_from_the_group(clock, settings_override, monkeypatch):
