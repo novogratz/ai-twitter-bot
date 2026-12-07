@@ -2485,6 +2485,7 @@ def thank_commenter(comment_url: str, reply_text: str, *, expected_text: str, re
     from ..guards import action_guard, active_hours, replied_store, reply_admission, reply_budget
     admitted_text = author = ""
     submitted_at = None
+    liked_here = False
 
     def admit():
         if not active_hours.may_reply():
@@ -2515,6 +2516,10 @@ def thank_commenter(comment_url: str, reply_text: str, *, expected_text: str, re
             time.sleep(6)
             if not _activate_or_abort(comment_url):
                 return WriteOutcome.FAILED
+            # The Operator, 2026-12-06: "when you reply to someone replying to us on Twitter, like their responses
+            # first before replying"; 2026-12-07: "you forget to like replies before replying ... Always like first".
+            if not _like_comment_first(comment_url):
+                return WriteOutcome.REFUSED
             page = _comment_target(comment_url, click=True, expected_text=expected_text)
             if page.get("already_replied"):
                 answered_before = True
@@ -2561,9 +2566,25 @@ def thank_commenter(comment_url: str, reply_text: str, *, expected_text: str, re
         except Exception:
             log.exception("[THANKS] Receipt saved; submission remains conservatively pending")
 
+    def _like_comment_first(url: str) -> bool:
+        """The comment's own like, confirmed on its page, before the answer; an existing like needs no click."""
+        nonlocal liked_here
+        state = safari._run_js(_heart_script(url, click=False), 10, log_prefix="[THANKS]")
+        if state == "ready":
+            if safari._run_js(_heart_script(url, click=True), 10, log_prefix="[THANKS]") == "clicked":
+                time.sleep(1.2)
+                state = safari._run_js(_heart_script(url, click=False), 10, log_prefix="[THANKS]")
+                liked_here = state == "already_liked"
+        if state != "already_liked":
+            log.info("[THANKS] Comment like not confirmed (%s); leaving the answer unsent: %s", state or "unreadable", url)
+            return False
+        _mark_liked(url)
+        return True
+
     return confirmed_write.run(
         "REPLY", WriteOutcome, would=lambda: f"thank the commenter at {comment_url}: {admitted_text!r}",
-        rows=lambda: [(action_guard.REPLY, comment_url), (action_guard.DEBATE_TURN, author)],
+        rows=lambda: [(action_guard.REPLY, comment_url), (action_guard.DEBATE_TURN, author)]
+        + ([(action_guard.LIKE, comment_url)] if liked_here else []),
         before_lock=(admit,), under_lock=(judge, confirmed_write.DRY_RUN_EXIT, claim),
         steps=steps, after_record=after_record)
 

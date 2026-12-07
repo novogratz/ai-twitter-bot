@@ -10,7 +10,9 @@ KINDS = ("imagine", "news", "dance", "life", "saga")
 _KEYS = {"prompt_file", "news_prompt_file", "slots", "slot_grace_minutes", "slot_jitter_minutes",
          "news_queries", "news_min_likes", "news_max_age_hours", "trend_queries", "excluded",
          "dance_brief", "credit", "unrecognizable", "faceswap_queries", "faceswap_profiles", "faceswap_rotation",
-         "faceswap_min_likes", "life_prompt_file", "saga_brief", "music_folder", "dance_tracks", "caption_frame"}
+         "faceswap_min_likes", "life_prompt_file", "saga_brief", "music_folder", "dance_tracks", "caption_frame",
+         "series"}
+_SERIES_KEYS = {"title", "brief", "note", "seconds", "quote", "queries", "min_likes"}
 _AUDIO = (".mp3", ".m4a", ".wav", ".aac")
 
 
@@ -27,6 +29,21 @@ class Slot:
     def minute(self) -> int:
         hours, minutes = self.clock.split(":")
         return int(hours) * 60 + int(minutes)
+
+
+@dataclass(frozen=True)
+class Series:
+    """A daily Grok Imagine series of the Operator's (2026-12-07: "I want every day series on grok imagine minimum
+    1 shivon and Elon, 1 Optimus and Elon in wow forever, 1 in GTA6 ..., one funny clip, one dance ... + a cinematic
+    one"): its slots carry its name as their kind."""
+    name: str
+    title: str
+    brief: str
+    note: str = ""          # what the first-viewer check judges an episode as
+    seconds: int = 15
+    quote: bool = False     # an episode may quote one of the posts its queries find
+    queries: tuple = ()     # X searches whose viral posts an episode may remake
+    min_likes: int = 10000
 
 
 @dataclass(frozen=True)
@@ -54,6 +71,14 @@ class CreativeConfig:
     # 2026-12-05: the daily Elon & Optimus episode, and the songs of the Agent dances.
     saga_brief: str = ""
     dance_tracks: tuple = ()  # (Path, title, moves); a track whose file is missing is skipped at use
+    series: tuple = ()  # Series, 2026-12-07
+
+    def series_of(self, kind: str):
+        """The Series a slot kind names, None for the built-in kinds."""
+        return next((series for series in self.series if series.name == kind), None)
+
+    def kinds(self) -> tuple:
+        return KINDS + tuple(series.name for series in self.series)
 
     def tracks(self) -> tuple:
         """The dance tracks whose files are here (the folder is kept out of git)."""
@@ -87,11 +112,14 @@ def parse(folder: Path, raw: dict) -> CreativeConfig:
     unknown = set(raw) - _KEYS
     if unknown:
         raise CreativeConfigError(f"unknown creative.toml key(s): {', '.join(sorted(unknown))}")
+    series = _series(raw.get("series", {}))
+    kinds = KINDS + tuple(row.name for row in series)
     slots = []
     for row in raw.get("slots", []):
-        if (not isinstance(row, dict) or set(row) != {"clock", "kind"} or row["kind"] not in KINDS
+        if (not isinstance(row, dict) or set(row) != {"clock", "kind"} or row["kind"] not in kinds
                 or not isinstance(row["clock"], str) or not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", row["clock"])):
-            raise CreativeConfigError("each slot needs clock = \"HH:MM\" and kind = imagine, news, dance, life or saga")
+            raise CreativeConfigError("each slot needs clock = \"HH:MM\" and kind = imagine, news, dance, life, saga "
+                                      "or the name of a [series.*] table")
         slots.append(Slot(row["clock"], row["kind"]))
     if any(slot.kind == "life" for slot in slots) and "life_prompt_file" not in raw:
         raise CreativeConfigError("a life slot needs life_prompt_file")
@@ -141,7 +169,33 @@ def parse(folder: Path, raw: dict) -> CreativeConfig:
         faceswap_min_likes=_int(raw, "faceswap_min_likes", 0, 10_000_000) if "faceswap_min_likes" in raw else 20000,
         life_prompt=_text(folder, raw["life_prompt_file"], "life_prompt_file") if "life_prompt_file" in raw else "",
         saga_brief=_string(raw, "saga_brief", 3000),
-        dance_tracks=tuple(tracks))
+        dance_tracks=tuple(tracks),
+        series=series)
+
+
+def _series(raw) -> tuple:
+    """The [series.<name>] tables: a title, a brief of at most 3,000 characters, and optional settings."""
+    if not isinstance(raw, dict):
+        raise CreativeConfigError("series must be [series.<name>] tables")
+    found = []
+    for name, row in raw.items():
+        if (not isinstance(row, dict) or not re.fullmatch(r"[a-z][a-z0-9_]{1,20}", str(name))
+                or name in KINDS or name in ("watch", "startup", "coach") or set(row) - _SERIES_KEYS):
+            raise CreativeConfigError(f"[series.{name}] needs a lowercase name of its own and only the keys "
+                                      + ", ".join(sorted(_SERIES_KEYS)))
+        if not isinstance(row.get("brief"), str) or not row["brief"].strip():
+            raise CreativeConfigError(f"[series.{name}] needs a brief")
+        seconds = row.get("seconds", 15)
+        if seconds not in (6, 10, 15) or type(seconds) is not int:
+            raise CreativeConfigError(f"[series.{name}] seconds must be 6, 10 or 15")
+        if type(row.get("quote", False)) is not bool:
+            raise CreativeConfigError(f"[series.{name}] quote must be true or false")
+        found.append(Series(
+            name=name, title=_string(row, "title", 80) or name, brief=_string(row, "brief", 3000),
+            note=_string(row, "note", 600), seconds=seconds, quote=row.get("quote", False),
+            queries=_queries(row, "queries"),
+            min_likes=_int(row, "min_likes", 0, 10_000_000) if "min_likes" in row else 10000))
+    return tuple(found)
 
 
 def _pattern(raw, key):

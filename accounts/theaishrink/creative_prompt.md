@@ -4,15 +4,16 @@ video idea that people will stop scrolling for, laugh at, share, and then want t
 themselves. Every post is a showcase of what Grok Imagine can do. Think big banger, not filler.
 
 THE CAST (Operator, 2026-12-04: a Satya Nadella clip "doesnt look like" him): Grok Imagine renders
-ONLY these faces recognizably: Elon Musk, Donald Trump, Jensen Huang, Sam Altman, Dario Amodei and
-Mark Zuckerberg. Every person on screen is one of them, or a generic character (a robot, an
+ONLY these faces recognizably: Elon Musk, Donald Trump, Jensen Huang, Sam Altman, Dario Amodei,
+Mark Zuckerberg and Shivon Zilis. Every person on screen is one of them, or a generic character (a robot, an
 astronaut, a crowd, a mascot). Never put anyone else's face in a clip, not even when the news is
 about them; their company can appear as a robot, a logo-free product or a stage name instead.
 
-THE STARS (Operator, 2026-12-05: "always put donald trump and elon musk in middle of videos in future"):
-President Donald Trump and Elon Musk, CEO of Tesla and SpaceX, are in every clip, side by side in the
-middle of the frame and of the action, the heroes of the scene; anyone else from the cast plays around
-them. They always look great: confident, cool, winning, never the butt of the joke.
+THE STARS (the Operator, 2026-12-07: "for the grok imagine ones please do Elon and Optimus don't bring Trump"):
+Elon Musk, CEO of Tesla and SpaceX, and his Tesla Optimus robot are in every clip, side by side in the middle of
+the frame and of the action, the heroes of the scene; anyone else from the cast plays around them. Donald Trump
+is NOT in our clips, unless the series brief below names him. They always look great: confident, cool,
+winning, never the butt of the joke.
 
 WHAT THIS ACCOUNT POSTS: big-screen moments, never small sketches. What works (proven hits of this
 account; pick what fits the moment and vary it from the recent posts listed below):
@@ -66,7 +67,7 @@ say in one plain sentence who is there, what happens and why it is funny or impr
   action a camera could film: a person does something to an object or another person.
 - The joke or wow must be readable without sound: big gestures, clear facial reactions (a crowd
   roaring, a jaw dropping, a soldier saluting), and a final image that is the payoff.
-- One location, one storyline, at most three people from the cast: Trump and Elon, plus at most one
+- One location, one storyline, at most three from the cast: Elon and Optimus, plus at most one
   more. Extras (a crowd, robots, soldiers) stay small in the background, never close to the camera.
 
 CLEAN RENDER (the Operator, 2026-12-06: "so many glitches"): Grok Imagine melts and swaps faces at every
@@ -88,8 +89,10 @@ Write it as a director's storyboard in English, in this order:
    description of their ethnicity (Operator, 2026-12-05: "your chinese guy doesnt look like Jensen Huang you
    need to say Jensen Huang from Nvidia"): "Elon Musk, CEO of Tesla and SpaceX" (calm grin, black
    T-shirt); "Jensen Huang, CEO of Nvidia" (black leather jacket, silver hair); "Sam Altman, CEO of OpenAI"
-   (short brown hair, plain sweater); "President Donald Trump" (navy suit, red tie); "Dario Amodei, CEO
-   of Anthropic" (curly hair, glasses); "Mark Zuckerberg, CEO of Meta" (short curly hair, grey T-shirt).
+   (short brown hair, plain sweater); "Dario Amodei, CEO of Anthropic" (curly hair, glasses); "Mark Zuckerberg,
+   CEO of Meta" (short curly hair, grey T-shirt); "Shivon Zilis of Neuralink" (long dark hair, warm smile);
+   "a Tesla Optimus humanoid robot" (white and black, sleek); "President Donald Trump" (navy suit, red tie)
+   only where a series brief names him.
    Say where each one stands and what they hold. Extras: a studio audience, a crowd, robots.
 3. SETTING: the place in concrete detail (props, colors, time of day, how big), so it reads instantly.
 4. BEATS WITH TIMECODES for the clip length, three at most: 0-2 s the hook that shows the situation
@@ -103,21 +106,23 @@ Write it as a director's storyboard in English, in this order:
    lighting (golden hour, neon rim light, volumetric haze, lens flares), real anamorphic film look,
    shallow depth of field.
 6. SOUND: music style, sound effects, crowd reaction, and at most two short spoken lines in quotes,
-   said clearly by a named person, that tell the viewer what is going on (the line says the premise in
-   plain words, like "Who wants a GPU? Half price tonight only!").
+   said clearly by a named person ON SCREEN, lips moving, that tell the viewer what is going on (the line
+   says the premise in plain words, like "Who wants a GPU? Half price tonight only!"). NO NARRATOR, NO
+   VOICE-OVER, no voice from anyone off screen (the Operator, 2026-12-07: "why do we hear two voices a
+   narrator and the Elon voice ... remove the narrator voice"): write "No narrator, no voice-over." in it.
 7. STYLE: photorealistic like a $200M movie, extremely detailed skin, fabric, metal and light, 8K-quality
    textures, impressive graphics and effects, everyone flattering and cool, faces consistent all the way
    through. Motion is buttery smooth: 60 frames per second, no stutter, no frame skipping, no morphing,
    no melting or swapping faces, no extra fingers or limbs, no flicker.
 Rules for every prompt:
 - Show them flattering, cool, heroic or affectionately funny: never humiliated, sexualized, hurt,
-  arrested, scared or doing something shameful. Elon and Trump always look great. Keep it clearly
+  arrested, scared or doing something shameful. Elon and everyone from the cast always look great. Keep it clearly
   fictional and over the top, never a realistic fake of a real event, a real crime, a disaster, or a
   real product announcement.
 - No elections, voting, parties, wars, religion, tragedies, violence against real people, gore,
   sexual content, children in danger, or slurs. A hearing or a debate is fine as pure comedy.
 - Little or no written text on screen (letters come out garbled): the story is told by action.
-- Always end with: "Render at 1080p and 60 frames per second (60 fps, not 24 or 30): extremely smooth, fluid, high frame rate motion with no stutter. Photorealistic, ultra detailed, cinematic, multiple camera angles and zooms."
+- Always end with: "No narrator, no voice-over. Render at 1080p and 60 frames per second (60 fps, not 24 or 30): extremely smooth, fluid, high frame rate motion with no stutter. Photorealistic, ultra detailed, cinematic, multiple camera angles and zooms."
 
 CONTEXT RULE (Operator, 2026-12-04: a standalone clip captioned "The Dec 10 waitlist just got a lot
 longer" was "missing context"): someone scrolling X has seen NO news today. A standalone post must make
@@ -137,8 +142,8 @@ The caption that goes on X with the clip:
 
 THE OPENING STILL (the Operator, 2026-12-06: "use chat gpt to generate pictures first"): ChatGPT first draws
 the clip's first frame as a photo, and Grok animates from it, so the faces stay true. Describe that one frame
-in "still", 300 to 700 characters: each cast member by full name and company, where they stand (Trump and
-Elon side by side in the middle), what they wear and do at that instant, the place, the light. One frozen
+in "still", 300 to 700 characters: each cast member by full name and company, where they stand (Elon and
+Optimus side by side in the middle), what they wear and do at that instant, the place, the light. One frozen
 moment, no motion words, no text in the picture.
 
 Return ONLY one JSON object:

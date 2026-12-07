@@ -2773,3 +2773,17 @@ the frames and the original's caption, never ours. Our caption now follows expli
 the person picks or lists, no lists, files, islands, scandals, crimes, courts or jail, nothing that mocks him), a
 risky word refuses it at once, and a model check reads it as a stranger would; one rewrite, then the remake is not
 posted. The Grok Imagine review's safety answer covers its caption too. This adds a check; no limit is raised.
+
+2026-12-07, daily series, Elon and Optimus, no narrator; like before answering; the coach's picks — The Operator in
+the lab group: "for the grok imagine ones please do Elon and Optimus don't bring Trump", "I want every day series on
+grok imagine minimum 1 shivon and Elon, 1 Optimus and Elon in wow forever, 1 in GTA6 with Elon Optimus Trump and gta
+characters, one funny clip, one dance at the SI White House etc + a cinematic one", "redo the big viral clips with
+Elon ... with grok imagine", "remove the narrator voice", "like their responses first before replying", "follow what
+SI coach is saying in grok and do everything he says" (except posting less). Twenty Grok Imagine slots a day (local
+ceiling 26 of a new ceiling 30; studio posts 55 of 60); four series of two episodes each; a remake quotes the
+viral post it remakes and never shows its people, watermark or text; the Elon & Shivon series is wholesome, never
+romantic innuendo. A clip whose dialog has a narrator fails its review. A comment on our post is liked, and the like
+seen on the page, before it is answered; friendly or neutral comments are answered (hostile, sexual, spam, opt-out
+or partisan ones still are not). A coach pick lifts, for that exact status, an unknown source language (never
+French) and the watched author's selector review; excluded topics, one Reply per post for ever and the daily
+ceiling still hold. Up to six extra posts a day from the coach's ideas (`COACH_EXTRA_POSTS_PER_DAY`, ceiling 8).

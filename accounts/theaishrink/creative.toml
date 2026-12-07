@@ -23,23 +23,34 @@ life_prompt_file = "creative_life_prompt.md"
 # I said make music dance stuff with the music I shared with you, do Elon and optimus in fantasy worlds like
 # world of warcraft in majestuous scenes, and do short funny clips": still ten Grok Imagine posts a day, now
 # four dances on the Operator's songs, three Elon & Optimus fantasy episodes and three funny clips.
+# 2026-12-07, the Operator in the lab group: "I want every day series on grok imagine minimum 1 shivon and Elon, 1
+# Optimus and Elon in wow forever, 1 in GTA6 with Elon Optimus Trump and gta characters, one funny clip, one dance at
+# the SI White House etc + a cinematic one", "do series like this every day let's build a recurring stuff", and on
+# December 6: "redo the big viral clips with Elon ... with grok imagine". Twenty Grok Imagine slots a day: five
+# dances, four WoW Forever episodes, three funny clips, and two of each daily series ([series.*] below).
 slots = [
   { clock = "05:00", kind = "news" },
   { clock = "05:50", kind = "saga" },
   { clock = "06:50", kind = "life" },
   { clock = "07:15", kind = "dance" },
   { clock = "07:40", kind = "news" },
+  { clock = "08:15", kind = "couple" },
   { clock = "08:45", kind = "imagine" },
-  { clock = "09:50", kind = "saga" },
+  { clock = "09:30", kind = "gta" },
+  { clock = "10:15", kind = "remake" },
   { clock = "10:45", kind = "news" },
   { clock = "11:45", kind = "dance" },
+  { clock = "12:15", kind = "cinematic" },
   { clock = "12:45", kind = "imagine" },
   { clock = "13:15", kind = "saga" },
   { clock = "13:45", kind = "life" },
   { clock = "14:15", kind = "dance" },
   { clock = "14:45", kind = "news" },
-  { clock = "15:45", kind = "dance" },
+  { clock = "15:15", kind = "couple" },
+  { clock = "15:45", kind = "remake" },
+  { clock = "16:15", kind = "gta" },
   { clock = "16:45", kind = "saga" },
+  { clock = "17:15", kind = "cinematic" },
   { clock = "17:45", kind = "news" },
   { clock = "18:45", kind = "dance" },
   { clock = "19:30", kind = "life" },
@@ -84,31 +95,32 @@ excluded = '\b(elections?|vote|voting|ballots?|campaign|republicans?|democrats?|
 # 60fps with the SI team at the white house ... I want at least 1 per day like this". The hit
 # (status 2125946756806664523, Nov 26): a 15 s 1920x1080 clip, caption "HAPPY THANKSGIVING 🇺🇸🇺🇸❤️❤️🦃🦃
 # Made with @grok @imagine", 84 likes and 33 reposts.
-dance_brief = """THE DANCE (six times a day, on the Operator's songs): the SI team dances together, most
+dance_brief = """THE DANCE (five times a day, on the Operator's songs): the SI team dances together, most
 often at the White House (the East Room, the Rose Garden, the South Lawn at night, the Oval Office), now
 and then on another grand stage the whole world knows: a packed stadium final under the lights, Times
-Square at night, the Starbase launch pad at sunset with Starship behind them, a Mars base dome. President Donald Trump and Elon Musk of
-Tesla and SpaceX are ALWAYS in the middle of the formation and of every shot, the stars, side by side
-(Operator, 2026-12-05: "always put donald trump and elon musk in middle of videos"); a step behind them
-at most three of: Jensen Huang of Nvidia, Sam Altman of OpenAI, Dario Amodei of Anthropic, Mark Zuckerberg
-of Meta, a Tesla Optimus robot. Name each one with the company in the prompt. A tight, joyful, perfectly
+Square at night, the Starbase launch pad at sunset with Starship behind them, a Mars base dome. Elon Musk of
+Tesla and SpaceX and a Tesla Optimus robot are ALWAYS in the middle of the formation and of every shot, the
+stars, side by side (the Operator, 2026-12-07: "do Elon and Optimus don't bring Trump"; no Donald Trump); a
+step behind them at most three of: Jensen Huang of Nvidia, Sam Altman of OpenAI, Dario Amodei of Anthropic,
+Mark Zuckerberg of Meta. Name each one with the company in the prompt. A tight, joyful, perfectly
 synchronized choreography on THE SONG GIVEN BELOW (its own dance style), a beat drop, confetti or flags,
 everyone smiling and looking great. CRAZY FAST (2026-12-06: "more dynamic dance it feels a bit slow", then
 "we need them to do fast movement dances"): full speed from the first frame to the last, sharp hits on every
 beat, jumps, spins, slides, and on every drop breakdance power moves (windmills, flares, flips); never a slow
 sway, never a pause. CLEAN RENDER (2026-12-06: "so many glitches"): a wide shot of the whole group with one smooth, fast
-camera move riding the beat (a push-in or a half orbit), then at most one cut to a medium shot of Trump and
-Elon; no shaky or whipping camera, no crowd close to the lens, hands empty.
+camera move riding the beat (a push-in or a half orbit), then at most one cut to a medium shot of Elon and
+Optimus; no shaky or whipping camera, no crowd close to the lens, hands empty. The song is the only sound: no
+narrator, no voice-over.
 Tie it to today when there is a reason (a holiday, a big launch, Friday, a record): costumes, props and
 the caption follow it. 16:9, 30 seconds, two camera angles at most, the cut on a beat.
 BREAKDANCE BATTLE (every other dance; the Operator, 2026-12-06: "more dances videos like we discussed
 breakdances"): when the line below says so, the dance is a breakdance battle in a circle of cheering cast and
-crowd on the same kind of grand stage: President Donald Trump and Elon Musk at the front of the circle in the
-middle of the frame, hyping and doing big toprock steps on the beat, while ONE dancer at a time in the centre
+crowd on the same kind of grand stage: Jensen Huang of Nvidia and Sam Altman of OpenAI at the front of the
+circle, hyping and doing big toprock steps on the beat, while ONE dancer at a time in the centre
 (a Tesla Optimus robot, then Elon Musk) goes crazy at full speed (2026-12-06: "It doesn't look like they are
 dancing crazy breakdance"): rapid footwork, windmills, flares, a headspin, an air flip, chained without a
 pause, one big freeze on the beat drop, the crowd exploding. One wide shot of the circle with a fast smooth
-orbit, at most one cut to Trump and Elon cheering. The caption
+orbit, at most one cut to Elon and Optimus celebrating. The caption
 is short and festive, in capitals when it celebrates something, with two to six emoji, like "HAPPY
 THANKSGIVING 🇺🇸🇺🇸❤️❤️🦃🦃"; the credit line is added for you."""
 
@@ -137,13 +149,13 @@ dragon-guarded mountains, floating islands, frozen citadels, underwater naga kin
 MAJESTIC FIRST: every episode opens on a breathtaking wide vista (sunrise over the capital, a dragon
 crossing a canyon, a fleet of gryphons above the clouds) and stays epic all the way: one fast, sweeping
 crane or drone shot full of energy (a soaring fly-through, a gryphon chase), then at most one closer shot, volumetric god rays, huge scale, an orchestral fantasy
-score, the wonder of a blockbuster. Only Elon, Optimus and, when he is in it, King Trump are close to the
-camera; armies, gryphons and crowds stay far away. No battle melee, no spell effects on faces.
+score, the wonder of a blockbuster. Only Elon and Optimus are close to the camera (the Operator, 2026-12-07:
+"do Elon and Optimus don't bring Trump"); armies, gryphons and crowds stay far away. No battle melee, no spell effects on faces.
 Each episode is ONE new adventure that people get at a glance: they unlock a new zone, tame a legendary
 mount, ride a dragon over the capital, storm a raid boss's lair, crash a royal feast, beat a raid boss with
-a Starship, open a Tesla dealership in the capital. Elon is in the middle of the shot, heroic and grinning;
-President Donald Trump rules the realm as its king, beside him in the middle; Optimus is loyal, funny and a
-little too literal. It is a standalone post: quote is false. 16:9. The caption follows the series' style:
+a Starship, open a Tesla dealership in the capital. Elon is in the middle of the shot, heroic and grinning,
+Optimus beside him, loyal, funny and a little too literal. No narrator, no voice-over: only Elon or Optimus
+speak, on screen. It is a standalone post: quote is false. 16:9. The caption follows the series' style:
 "POV: Elon and Optimus just unlocked flying in WoW Forever 💀" then a short second line ("Stormwind was
 only the beginning. ⚔️🦾"); the credit line is added for you. Never the same adventure or place as a
 recent episode."""
@@ -156,7 +168,8 @@ credit = "Made with @grok @imagine"
 # Words every caption of a series repeats: the near-duplicate check at the post reads a caption without them, and
 # without the cast's names (2026-12-06, 22:20: a 7/10 WoW Forever episode, "POV: Elon and Optimus just took the royal
 # gryphon in WoW Forever 💀 ...", was refused as a near-duplicate of the 10:26 one on the series words alone).
-caption_frame = ["POV", "Elon and Optimus just", "Elon and Optimus", "in WoW Forever", "WoW Forever", "Optimus"]
+caption_frame = ["POV", "Elon and Optimus just", "Elon and Optimus", "in WoW Forever", "WoW Forever", "Optimus",
+                 "Elon and Shivon", "Shivon", "in GTA 6", "GTA 6", "Vice City", "Elon's version"]
 
 # Face swaps on the Operator's redothat.ai (2026-12-05): "find a very viral clip on tiktok instagram
 # etc ... faceswap with either trump elon or jensen", "always do Elon Trump Jensen or Dario", "speech
@@ -197,3 +210,65 @@ faceswap_min_likes = 5000
 faceswap_rotation = ["Donald Trump", "Elon Musk", "Donald Trump", "Jensen Huang", "Donald Trump", "Dario Amodei"]
 # The person named in the caption, and the profile label on redothat.ai.
 faceswap_profiles = { "Elon Musk" = "Elon true", "Donald Trump" = "Trump", "Jensen Huang" = "Jensen Huang", "Dario Amodei" = "Dario" }
+
+
+# The Operator's daily series (2026-12-07): each table names a slot kind; its brief joins the Grok Imagine prompt.
+[series.couple]
+title = "Elon & Shivon"
+note = "It is judged as a sweet, wholesome couple moment of Elon Musk and Shivon Zilis: clear when the viewer sees who is there and what cute thing they do together; it needs no joke to score high."
+brief = """ELON & SHIVON, OUR DAILY CUTE SERIES (the Operator, 2026-12-07: "cute grok imagine with Elon and shivon zilis
+... play together a video game or they cook together or something it has to be lovely and cute", "playing tennis table
+together or playing diablo 4 together etc bring some every day super cute with them"): Elon Musk of Tesla and SpaceX and
+Shivon Zilis of Neuralink as a sweet couple in one warm, wholesome everyday or future moment: playing a video game side by
+side on the couch and cheering a win, cooking pancakes together (cooking is fine in this series), a ping-pong rally in a
+sunny garden, building a Lego rocket on the floor, stargazing next to a Starship model, a snowball fight, dancing in the
+kitchen. Both smiling and laughing, playful glances, a high five or a hug at the payoff; a Tesla Optimus robot may help in
+the background. Sweet and family-friendly: never romantic innuendo, never a kiss close-up, nothing sexual. Warm golden
+light, cozy details, one smooth camera move. No narrator: only Elon or Shivon speak, at most one short line each. It is a
+standalone post: quote is false. The caption is short and sweet with one or two hearts ("Player 2 has entered the game
+🥹❤️"); the credit line is added for you."""
+
+[series.gta]
+title = "Elon in GTA 6"
+note = "It is judged as a fun scene in the style of GTA 6, the video game everyone on X knows: clear when the viewer sees who is there and what fun thing happens."
+brief = """ELON IN GTA 6, OUR DAILY SERIES (the Operator, 2026-12-07: "1 in GTA6 with Elon Optimus Trump and gta
+characters"): Elon Musk of Tesla and SpaceX, his Tesla Optimus robot and President Donald Trump in a sunny, neon Vice City
+in the style of the GTA 6 trailers: palm-lined Ocean Drive, Miami beaches, speedboats, airboats in the swamps, neon
+nightclubs, sports cars, a helicopter shot over the bay. GTA-style locals around them (sunburnt tourists, bikers, a guy
+filming on his phone), never a named character of the game. One clear, fun moment: a Cybertruck jumping a drawbridge, a
+speedboat race at sunset, an airboat chase through the Everglades, cruising Ocean Drive with Optimus in the passenger
+seat, Trump cheering on a yacht deck, a beach party. No guns, no crime, no police, no blood: pure fun and swagger. Elon in
+the middle, heroic and grinning; Trump confident and cool; Optimus funny. Saturated GTA 6 trailer look, a slow-motion
+payoff. No narrator. It is a standalone post: quote is false. The caption plays on GTA 6, short ("POV: Elon got GTA 6
+before everyone 💀"); the credit line is added for you."""
+
+[series.cinematic]
+title = "SI Cinema"
+note = "It is judged as a cinematic showcase of what Grok Imagine can do: clear when the viewer sees who is there and what spectacular thing happens; it needs no joke to score high."
+brief = """SI CINEMA, OUR DAILY SHOWCASE (the Operator, 2026-12-07: "+ a cinematic one", "make sure we impress people with
+the quality of 1080p 60fps"): one breathtaking blockbuster moment that makes people stop scrolling and want to try Grok
+Imagine: Elon Musk of Tesla and SpaceX and his Tesla Optimus robot in an epic real-world spectacle: a Starship launch at
+golden hour seen from the launch tower, walking on Mars as the sun sets behind Olympus Mons, a Cybertruck crossing a frozen
+lake under the northern lights, a Formula 1 night race through Monaco, surfing a giant wave at Nazaré, a Tesla convoy
+through a desert storm. Pure wow, no joke needed: huge scale, perfect light, one sweeping drone or crane move, a short
+slow-motion beat on the payoff. No narrator: music and sound effects only. It is a standalone post: quote is false. The
+caption is short and awed ("Absolute cinema 🎬"); the credit line is added for you."""
+
+[series.remake]
+title = "Viral remake"
+note = "It remakes the viral post quoted under it with Elon Musk and Optimus: clear when the viewer, seeing the quoted post, gets what is being remade."
+quote = true
+min_likes = 20000
+queries = [
+  '(AI OR robot OR robots OR Elon OR Tesla OR SpaceX OR Optimus OR ChatGPT OR Grok) filter:native_video lang:en -filter:replies min_faves:20000',
+  '(meme OR "when you" OR POV OR "nobody:") filter:native_video lang:en -filter:replies min_faves:50000',
+  '(viral OR iconic OR legendary) filter:native_video lang:en -filter:replies min_faves:50000',
+]
+brief = """A REMAKE OF A VIRAL CLIP (the Operator, 2026-12-06: "redo the big viral clips with Elon ... with grok imagine",
+"copy big ai memes with grok imagine"): take the idea of ONE viral video post listed below (its setup, its famous moment
+or its meme format, as its text describes it) and remake it as a Grok Imagine clip starring Elon Musk of Tesla and SpaceX
+and his Tesla Optimus robot, faithful to the original's joke or moment so its fans recognize it at once, upgraded with
+one high-tech twist. Quote the original (quote true, source its number), so the viewer sees it under ours. Never its
+people or their faces, never its watermark or text, never a political, tragic or violent clip: when no post fits, make
+an original episode and quote false. No narrator. The caption is a short reaction ("Elon's version hits different 😂");
+the credit line is added for you."""

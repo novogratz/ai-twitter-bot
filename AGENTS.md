@@ -1,3 +1,25 @@
+2026-12-07, 08:00, daily series, Elon and Optimus, no narrator; like before answering; the coach — Benoit in the
+lab group, December 6 and 7: "for the grok imagine ones please do Elon and Optimus don't bring Trump", "I want every day
+series on grok imagine minimum 1 shivon and Elon, 1 Optimus and Elon in wow forever, 1 in GTA6 with Elon Optimus
+Trump and gta characters, one funny clip, one dance at the SI White House etc + a cinematic one", "redo the big viral
+clips with Elon ... with grok imagine", "Why don't you copy big ai memes", "why do we hear two voices a narrator and
+the Elon voice… come on remove the narrator voice", "you forget to like replies before replying ... Always like
+first", "follow what SI coach is saying in grok and do everything he says". creative.toml gains `[series.<name>]`
+tables (title, brief, note, seconds, quote, queries, min_likes; `config.Series`), whose name is a slot kind: couple
+(Elon & Shivon Zilis, wholesome), gta (GTA 6 with Elon, Optimus and Trump), cinematic, remake (a viral post found by
+`studio.series_leads`, remade with Elon and Optimus and quoted). Twenty Grok Imagine slots a day (five dances, four
+episodes, three gags, two of each series); a series slot keeps its place under the daily ceiling like a dance
+(`_held_for_slots`); locally `CREATIVE_IMAGINE_PER_DAY=26` (ceiling now 30), `CREATIVE_MAX_POSTS_PER_DAY=55` (60),
+`COACH_EXTRA_POSTS_PER_DAY=6`. The prompt and briefs make Elon and Optimus the stars, Trump only in GTA 6, and ask for
+no narrator; the Agent request says so, and the review answers `narrator` (`studio._judged`: a voice-over fails the
+clip, a dance's song never does). `thank_commenter` likes the comment through `_heart_script` and reads the like back
+before it answers (a LIKE row when it clicked); unconfirmed, nothing is sent. The comment prompt answers every
+friendly comment, "lol" included, and stays off politics. 24 coach picks since December 6 were refused "detected
+unknown @ 0%" and 8 for the watched author's selector review: a pick now passes both for that exact status
+(`reply_selection.basic_refusal`, `source_refusal`). creative.toml and its prompt files are read once per process
+(`config.load` caches): a change loads at the next restart, not at the next turn as two notes below say.
+`REPLY_BROAD_MIN_FOLLOWERS=1000` locally (2000).
+
 2026-12-07, 06:40, the clip review downloads in a tab of its own — From 06:22 the review of the WoW episode failed
 "clip fetch did not finish" again, ranges and all: in the fresh grok.com/imagine tab `fetch_clip` opened, the
 download script's own variable never appeared. Safari gives a new tab its address before the page commits, and the
@@ -267,7 +289,7 @@ their own rules. The start-up clip (`CREATIVE_STARTUP_IMAGINE`) is made once a d
 night, President Donald Trump and Elon Musk ... stand dead center and lead a perfectly synced Numa Numa party
 dance") was refused as an excluded topic: the word "dead". The stars rule puts Trump and Elon in the middle,
 so Grok writes "dead center" often. `excluded` in creative.toml now skips "dead center", "dead-center" and
-"dead centre"; "dead" elsewhere is still refused. creative.toml is read at each studio turn.
+"dead centre"; "dead" elsewhere is still refused. creative.toml loads at the next start (read once per process).
 
 2026-12-05, 21:30, every commenter answered, not one Reply per person a day — The 21:21 pass answered three
 comments and refused five: their authors had a Reply from us elsewhere that day (`REPLY_INVITED_ONLY`'s
@@ -287,7 +309,7 @@ cares about ReDoThat.ai give him a report", then "give some tips on what to impr
 12 remakes, 3 posted (Trump 8 and 7, Jensen 8, later deleted by Benoit), three came back "Done" with the
 original face still there (1-2/10, two of them Netflix or film clips), three failed or stuck; Elon and Dario 0 of
 5. The face-swap searches no longer ask for scenes or movie moments and leave out movie, film, scene, trailer,
-Netflix, episode, series and anime posts (creative.toml, read at each face-swap turn). Pierre got the numbers
+Netflix, episode, series and anime posts (creative.toml, read at start). Pierre got the numbers
 and ideas for redothat in the group.
 
 2026-12-05, 20:30, Benoit deletes from the group; no more coach-idea clips — At 20:20 Benoit sent the group
