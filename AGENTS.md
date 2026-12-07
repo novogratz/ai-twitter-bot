@@ -7,7 +7,10 @@ repost of the priority watch at every turn. Those words now refuse a source only
 unchanged. Every coach report from 12:00 lost its Elon pick as "buffered source freshness expired": the full source
 read gave a watched post the priority watch's two-minute window (`reply_pipeline._prepare_source`), and the Reply
 click refused it too; a coach pick (`coach_picks.picked`) of the watched author keeps neither. One Reply per post,
-the parent like and the daily ceilings still apply.
+the parent like and the daily ceilings still apply. After the restart the pick was drafted at 12:57 ("Nine flights
+on the same rocket is unreal.") and refused on the opened page, "selected watched source or media changed or its
+review expired": `reply_selection.page_refusal` asked it for the selector review that `source_refusal` already lifts
+for a coach pick; it no longer does.
 
 2026-12-07, 11:40, a face-swap source's opening frame is read before redothat — Benoit: "For ReDoThat we going to
 need better ones". Of the morning's remakes the review turned down a swap that landed on the wrong person (3/10), one

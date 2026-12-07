@@ -48,3 +48,23 @@ def test_a_coach_pick_passes_an_unknown_language_and_a_watched_post_but_never_fr
     coach_picks.pick(watched)
     assert reply_selection.source_refusal(watched, "Starship flight 12 is go") == ""
     coach_picks.clear()
+
+
+def test_a_coach_pick_of_the_watched_author_passes_the_check_on_the_opened_page(settings_override, monkeypatch):
+    """2026-12-07, 12:57: the coach's Elon pick was drafted ("Nine flights on the same rocket is unreal.") then
+    refused at the click: "selected watched source or media changed or its review expired"; a coach pick has no
+    selector review."""
+    from datetime import timedelta
+    from src.guards import reply_selection, watch_curation
+    from src.x import x_urls
+    settings_override(REPLY_CURATED_MODE=True, REPLY_BROAD_DISCOVERY=True)
+    monkeypatch.setattr(x_urls, "age", lambda url, now=None: timedelta(minutes=40))
+    monkeypatch.setattr(reply_selection, "evidence", lambda url, text: {"lane": "technical", "evidence": {}})
+    monkeypatch.setattr(watch_curation, "reviewed", lambda page: False)
+    coach_picks.clear()
+    watched = "https://x.com/elonmusk/status/2129984226762056089"
+    page = {"url": watched, "text": "Starship flight 12 is go"}
+    assert reply_selection.page_refusal(watched, page["text"], page) != ""           # not picked: no review, refused
+    coach_picks.pick(watched)
+    assert reply_selection.page_refusal(watched, page["text"], page) == ""
+    coach_picks.clear()
