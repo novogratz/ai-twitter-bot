@@ -354,3 +354,19 @@ def test_a_comment_whose_like_is_not_confirmed_is_not_answered(live, monkeypatch
     url = "https://x.com/fan/status/2129911199001407401"
     assert twitter_client.thank_commenter(url, "Glad it got you 😂", expected_text="looooool") is WriteOutcome.REFUSED
     assert "reply" not in steps and steps[-1] == "released"     # nothing clicked, the comment stays answerable
+
+
+@pytest.mark.real_composer_check
+def test_a_post_button_still_disabled_after_a_gif_holds_the_send(monkeypatch):
+    """2026-12-07, 08:43 and 08:49: two Replies with a GIF never posted: the keystroke came while X still held the
+    Post button disabled."""
+    states = iter(["busy", "busy", "open"])
+    monkeypatch.setattr(twitter_client, "_composer_left", lambda *, click: next(states))
+    monkeypatch.setattr(twitter_client.time, "sleep", lambda s: None)
+    assert twitter_client._post_ready(5)
+    clock = {"t": 0.0}
+    monkeypatch.setattr(twitter_client.time, "monotonic", lambda: clock.__setitem__("t", clock["t"] + 1) or clock["t"])
+    monkeypatch.setattr(twitter_client, "_composer_left", lambda *, click: "busy")
+    assert not twitter_client._post_ready(5)
+    monkeypatch.setattr(twitter_client, "_composer_left", lambda *, click: "closed")
+    assert twitter_client._post_ready(5)                    # nothing to wait for: the send goes on as before

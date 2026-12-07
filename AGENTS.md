@@ -1,3 +1,9 @@
+2026-12-07, 08:55, a GIF Reply waits for X's Post button — At 08:43 and 08:49 two Replies with a GIF ("this is
+fine") came back "no exact own-status receipt" and are not on our Replies tab: nothing was published. The submit
+check read the dialog's disabled Post button as "busy" (sending) after the keystroke; X keeps it disabled while a GIF
+loads, so the keystroke had done nothing. After a GIF, `twitter_client._post_ready` now waits up to 12 s for the
+button; still disabled, the draft is left unsent (FAILED, the claim released). The same GIF went through 45 times.
+
 2026-12-07, 08:20, comment answers follow their own rules — From 08:14 the restarted pass declined "I wish these were
 reel", a fan under our dance clip, though the comment prompt says to answer "a fan wishing the clip were real": the
 shared Reply DELIVERY block framed it ("SKIP if the point requires an unseen clip", "SKIP is welcome"). `ReplyCall`
