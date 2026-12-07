@@ -2800,5 +2800,5 @@ French shares with English ("non-trivial", "non-profit", "pour", "bravo") refuse
 times on one post of the watched author's. Those words now refuse a source only when it is not read as English at
 75% or more; French prose and the unambiguous French cues still refuse it, and nothing changes for our own text. A
 coach pick of the watched author's post is no longer held to the priority watch's two-minute window (the coach names
-posts up to four hours old, as the Operator's "do everything he says" asks); one Reply per post for ever, the parent
-like and the daily ceilings still hold.
+posts up to four hours old, as the Operator's "do everything he says" asks), nor to its selector review on the
+opened page; one Reply per post for ever, the parent like and the daily ceilings still hold.

@@ -197,7 +197,10 @@ def page_refusal(url, text, page):
         return why
     row = evidence(url, text)
     if broad():
-        if account.watched_url(url):
+        # 2026-12-07, 12:57: a coach pick of the watched author has no selector review (`source_refusal` lifts
+        # it for that exact status); its draft was refused here at the click.
+        from ..core import coach_picks
+        if account.watched_url(url) and not coach_picks.picked(url):
             from . import watch_curation
             # 2026-11-25: the opened page's `text` also carries a quoted post's text, the review
             # holds the outer text only; every watched quote post was refused here. Compare outer with outer.
