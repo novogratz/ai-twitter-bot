@@ -671,11 +671,13 @@ def _check_render(row: dict, now) -> int:
                 if page.get("busy") or not main:
                     render_store.update(row["id"], **fields)
                     return 1
-                cut = float(main.get("duration") or row.get("seconds") or 0)
-                near = max(1.5, 0.08 * cut)
-                new = [v for v in videos.values() if v["id"] not in seen and (
-                    (v.get("area") or 0) >= 10000
-                    or (min(v.get("width") or 0, v.get("height") or 0) >= 1000 and abs((v.get("duration") or 0) - cut) <= near))]
+                # A clip's file is as long as asked and as the cut its page shows (2026-12-06, 22:38: a 15 s 60 fps
+                # file of the WoW episode, shown large on the 30 s dance's page, was taken as the dance's own; the
+                # review saw a griffin ride). When the two disagree the page is confused and nothing is taken.
+                refs = [ref for ref in (float(row.get("seconds") or 0), float(main.get("duration") or 0)) if ref]
+                fits = lambda v: all(abs((v.get("duration") or 0) - ref) <= max(1.5, 0.08 * ref) for ref in refs)
+                new = [v for v in videos.values() if v["id"] not in seen and fits(v)
+                       and ((v.get("area") or 0) >= 10000 or min(v.get("width") or 0, v.get("height") or 0) >= 1000)]
                 new.sort(key=lambda v: (min(v.get("width") or 0, v.get("height") or 0) < 1000, -(v.get("area") or 0)))
                 for video in new[:4]:
                     facts = grok_imagine.clip_facts(video["id"])

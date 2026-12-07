@@ -1,3 +1,11 @@
+2026-12-06, 22:45, a clip's 60 fps file is as long as asked — At 22:38 the 30 s Mayahi dance's render check took a
+15 s 60 fps file of the WoW episode, shown large on its page (the dance started at 22:25 while the episode, re-queued
+by hand, still waited to post: two clips at once on Grok's side, against the one-at-a-time rule the check relies
+on). The new review caught it (4/10: "a fantasy ride on an armored griffin ... not the South Lawn dance") and the
+dance was made again. `studio._check_render` now takes only a file within max(1.5 s, 8%) of both the clip's requested
+length and the cut its page shows large; when those two disagree (that page showed the 15 s file large) nothing is
+taken. Every clip of the day matched both (30 s: 29.5 to 30.1 s, 15 s: 15.0 to 15.1, 10 s: 10.0).
+
 2026-12-06, 22:35, a WoW Forever episode is not a duplicate on the series words alone — At 22:20 the first clip the
 review passed (7/10, the royal gryphon episode) was refused at the post as a near-duplicate of the 10:26 episode: the
 two captions shared only "POV: Elon and Optimus just ... in WoW Forever", the series' own frame (Benoit's October
