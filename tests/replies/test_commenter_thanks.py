@@ -315,3 +315,21 @@ def test_a_commenter_we_replied_to_elsewhere_today_is_still_answered(thanking, m
     monkeypatch.setattr(reply_budget, "ceiling", lambda: 1400)
     monkeypatch.setattr(action_guard, "can_debate_turn", lambda author: (False, "debate turn cap reached (4/day)"))
     assert reply_admission.judge_comment(COMMENT).refusal is reply_admission.Refusal.DEBATE_TURN_CAP
+
+
+
+def test_a_refused_comment_answer_gets_one_rewrite_told_why(thanking, monkeypatch):
+    """2026-12-07, 04:14: "Wonders, plus a full dance number 😂" read as French ("plus") and the comment got no
+    answer: comment answers now get the one rewrite Replies get (2026-12-04)."""
+    pages = {COMMENT: {"url": COMMENT, "text": "Which wonder is this?", "parent_text": "post"}}
+    sent = _cycle(monkeypatch, pages)
+    asked = []
+
+    def generate(call, **k):
+        asked.append(k["fields"]["thanks_style"])
+        text = "Wonders, plus a full dance number 😂" if len(asked) == 1 else "All seven wonders and a dance floor 😂"
+        return reply_generator.Generation(reply_generator.Outcome.WRITTEN, "en", text, provider="grok", model="m")
+    monkeypatch.setattr(commenter_thanks.reply_generator, "generate", generate)
+    assert commenter_thanks.run_thanks_cycle() == 1
+    assert sent == [(COMMENT, "All seven wonders and a dance floor 😂", "Which wonder is this?")]
+    assert len(asked) == 2 and "YOUR FIRST ANSWER WAS REFUSED (English-only account" in asked[1]

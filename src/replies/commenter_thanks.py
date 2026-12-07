@@ -8,6 +8,7 @@ The mentions tab lists every reply to us. A comment is answered once, for ever
 (Replied store); the browser proves it sits directly under one of our posts and
 that we have not answered in that thread, so nobody gets a second turn.
 """
+import json
 import time
 from collections import Counter
 from datetime import timedelta
@@ -41,6 +42,13 @@ Their comment (from @{author}): "{tweet_text}"
 Output ONLY the reply text, or SKIP."""
 
 CALL = ReplyCall(PROMPT, Surface.REPLY, SOURCE, language=LanguageRule.ENGLISH, dossier=False, text_limit=600, timeout=40)
+
+
+def _text_refusal(url: str, text: str, previous: tuple) -> str:
+    """The final text rules of a comment answer, on this draft; "" when they pass. Only a text refusal counts:
+    the comment, the spacing and the rest are the send path's to judge."""
+    verdict = reply_admission.judge_thanks(url, text, recent=previous)
+    return verdict.reason if not verdict and verdict.refusal is Refusal.TEXT else ""
 _done = {}  # comment URL -> monotonic time; disposable, the Replied store is the record
 _reads = {}
 
@@ -215,10 +223,22 @@ def run_thanks_cycle():
             skipped["not under our post or not loaded"] += 1
             continue  # a plain mention, a deeper thread, or a page that did not load
         previous = recent()
-        generation = reply_generator.generate(CALL, author=verdict.author, text=page["text"], context=page["parent_text"], fields={
+        fields = {
             "thanks_style": ("The Operator's style for these replies: " + profile.thanks_style) if profile.thanks_style else "",
             "recent": ", ".join(repr(text) for text in previous) or "none yet",
-            "max_words": reply_admission.THANKS_MAX_WORDS, "max_chars": reply_admission.THANKS_MAX_CHARS})
+            "max_words": reply_admission.THANKS_MAX_WORDS, "max_chars": reply_admission.THANKS_MAX_CHARS}
+        generation = reply_generator.generate(CALL, author=verdict.author, text=page["text"], context=page["parent_text"],
+                                              fields=fields)
+        if generation.outcome is Outcome.WRITTEN and (why := _text_refusal(url, generation.text, previous)):
+            # 2026-12-07, 04:14: "Wonders, plus a full dance number 😂" read as French ("plus") and the comment got
+            # no answer. Replies get one rewrite told why (2026-12-04); a comment answer now does too.
+            log.info("[THANKS] Draft for %s would be refused (%s): one rewrite.", url, why)
+            retry = {**fields, "thanks_style": (fields["thanks_style"] + "\nYOUR FIRST ANSWER WAS REFUSED (" + why
+                                                + "). Do not reuse its wording: "
+                                                + json.dumps(generation.text, ensure_ascii=False)
+                                                + ". Write a different short answer in plain English.").strip()}
+            generation = reply_generator.generate(CALL, author=verdict.author, text=page["text"],
+                                                  context=page["parent_text"], fields=retry)
         if generation.outcome is not Outcome.WRITTEN:
             skipped["model " + generation.outcome.name.lower()] += 1
             if generation.outcome is Outcome.DECLINED:

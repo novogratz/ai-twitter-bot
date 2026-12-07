@@ -1,3 +1,9 @@
+2026-12-07, 04:20, a refused comment answer gets one rewrite — At 04:14 the answer "Wonders, plus a full dance
+number 😂" was refused as French ("plus" is a French marker, and the line had no English one), and at 03:21 "Same
+energy, he's not letting anything slide 🤣" as an unknown language; neither comment got an answer. Replies get one
+rewrite told why since 2026-12-04, comment answers had none. `commenter_thanks._text_refusal` reads the draft with
+`judge_thanks`'s text rules, and a refused draft is written once more with the reason. No check is loosened.
+
 2026-12-07, 04:00, every face-swap caption is checked before it posts — At 03:50 a 7/10 Trump remake was ready to
 post as "Good girls only, Donald Trump is checking the list ꒰ঌ": a sexual innuendo about him that also points at "the
 list" of a criminal case. Set aside by hand before its post (nothing published) and told to the lab. The review
