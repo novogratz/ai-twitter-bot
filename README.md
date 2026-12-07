@@ -31,6 +31,9 @@
   once first), so it never holds the others; the duplicate check reads a caption without its
   "(Name version)" tag, the name and the credit line. Captions name the person inside the sentence and
   differ from our last twelve. Each reviewed remake gets our 0-10 rating and a comment on its redothat page.
+  Every caption is checked before it posts (2026-12-07): no innuendo, no women the person picks or lists, no
+  lists, files, islands, scandals, crimes, courts or jail, nothing that mocks him; a refused caption gets one
+  rewrite, and a second refusal leaves the remake unposted.
 - **Growth** (`GROWTH_FOLLOW_ENABLED`, 2026-12-05): up to 15 relevant big AI accounts a day, spread from
   07:00 to 21:30, and up to 15 verified accounts that liked or reposted our posts: each is followed, its
   pinned post liked and answered once, and one other recent post liked.

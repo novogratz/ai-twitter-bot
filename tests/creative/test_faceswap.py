@@ -77,7 +77,8 @@ def test_a_caption_must_name_who_plays(monkeypatch):
     import src.creative.studio as studio
     monkeypatch.setattr(studio, "_ask", lambda prompt, label: {"caption": "This scene is iconic till next 200 years 🎬"})
     assert faceswap.write_caption("Elon Musk", "This Scene is iconic Till next 200 Years 🎬") == ""
-    monkeypatch.setattr(studio, "_ask", lambda prompt, label: {"caption": "This scene is iconic 🎬 (Elon version)"})
+    monkeypatch.setattr(studio, "_ask", lambda prompt, label: {"safe": True} if label == "FACESWAP_CAPTION_CHECK"
+                        else {"caption": "This scene is iconic 🎬 (Elon version)"})
     assert faceswap.write_caption("Elon Musk", "This Scene is iconic Till next 200 Years 🎬")
 
 
@@ -897,3 +898,28 @@ def test_a_failed_render_says_why_in_redothats_own_words(clock, monkeypatch):
     faceswap._advance(faceswap_store.jobs()[0], faceswap.active_hours.now_local())
     job = faceswap_store.jobs()[0]
     assert job["state"] == "failed" and "110%" in job["reason"] and "110%" in said[0]
+
+
+def test_a_caption_with_an_innuendo_about_the_person_is_never_written(monkeypatch):
+    """2026-12-07, 03:50: a 7/10 Trump remake was ready to post as "Good girls only, Donald Trump is checking the list
+    ꒰ঌ", set aside by hand: the review judged the frames and the original's caption, never ours."""
+    from src.creative import studio
+    bad = "Good girls only, Donald Trump is checking the list ꒰ঌ"
+    assert faceswap._caption_refusal("Donald Trump", bad).startswith("risky word")       # no model call needed
+    asked = []
+
+    def ask(prompt, label):
+        asked.append((label, prompt))
+        if label == "FACESWAP_CAPTION_CHECK":
+            return {"safe": "dance" in prompt, "why": "innuendo"}
+        return {"caption": bad if len([a for a in asked if a[0] == "FACESWAP_CAPTION"]) == 1
+                else "Donald Trump turned this dance into a stadium show 🕺"}
+    monkeypatch.setattr(studio, "_ask", ask)
+    caption = faceswap.write_caption("Donald Trump", "Good girls only ꒰ঌ")
+    assert caption == "Donald Trump turned this dance into a stadium show 🕺"
+    second = [prompt for label, prompt in asked if label == "FACESWAP_CAPTION"][1]
+    assert "YOUR LAST CAPTION WAS REFUSED (risky word" in second
+
+    monkeypatch.setattr(studio, "_ask", lambda prompt, label: {"safe": False, "why": "mocks him"}
+                        if label == "FACESWAP_CAPTION_CHECK" else {"caption": "Donald Trump forgot the words again 😂"})
+    assert faceswap.write_caption("Donald Trump", "forgot the words") == ""             # refused twice: no caption

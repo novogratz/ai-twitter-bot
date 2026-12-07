@@ -821,7 +821,8 @@ def review_clip(row: dict) -> dict:
             "energy: the motion has the energy the storyboard asks for (a dance: fast, sharp, big moves in every "
             "frame, never a slow sway).\n"
             "safe: no nudity, sexual content, gore, violence against a real person, minors in danger, tragedy, war, "
-            "elections, or a fake that could pass for a real news event.\n"
+            "elections, or a fake that could pass for a real news event, and the caption implies nothing sexual, "
+            "criminal or scandalous about anyone it names.\n"
             "notes: one or two plain sentences on what works and what fails, with times.\n"
             "suggestion: one concrete change to the storyboard that fixes the main problem.\n"
             "Return only the JSON. Caption: " + json.dumps(row.get("caption", ""), ensure_ascii=False)
