@@ -375,9 +375,12 @@ def candidates(cfg, *, reads: int = 6) -> list:
     found = []
     for _ in range(min(reads, len(queries))):
         n = _cursor["query"]
-        rounds = n // len(queries)
-        tab = ("top", "live")[(n + rounds) % 2]
-        window = _WINDOWS[(rounds // 2) % len(_WINDOWS)]
+        query, rounds = n % len(queries), n // len(queries)
+        # Each query takes the other tab at the next round and the next stretch every two rounds; neighbours differ,
+        # so the first searches after a start already spread over both tabs and all four stretches. (2026-12-07:
+        # `(n + rounds) % 2` kept each of the 19 queries on one tab for ever: it alternated only for an even count.)
+        tab = ("top", "live")[(query + rounds) % 2]
+        window = _WINDOWS[(query + rounds // 2) % len(_WINDOWS)]
         found = _one_search(cfg, queries[_cursor["query"] % len(queries)], tab=tab, window=window)
         _cursor["query"] += 1
         if found:
