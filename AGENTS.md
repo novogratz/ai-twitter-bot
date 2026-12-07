@@ -6,7 +6,9 @@ opening-frame check or by redothat. `faceswap._WINDOWS` splits the 30 days in fo
 the stretch ("Search (Top, days 7-14)"). Each query takes the other tab at the next round and the next stretch every
 two rounds, and neighbouring queries differ, so the first searches after a start spread over both tabs and every
 stretch. The 2026-12-06 tab rotation `(n + rounds) % 2` alternated only for an even number of queries: with 19,
-each query had stayed on one tab.
+each query had stayed on one tab. At 15:49 a search's nine usable clips gave three opening-frame declines and an
+8-minute pause: `_start` took three leads a turn, a bound on redothat's fetches; every usable clip is now screened
+and at most three reach redothat.
 
 2026-12-07, 13:50, Reply candidates read at Reply priority; routine work ages — After the 13:26 restart the feed
 sweep handled one candidate every 1.5 to 3 minutes: its exact-source read ran at routine priority and waited behind

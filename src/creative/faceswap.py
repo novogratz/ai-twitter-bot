@@ -425,12 +425,19 @@ def _start(cfg) -> bool:
             person, profile = request["person"], named[request["person"]]
         leads = [{"url": request["url"], "text": "", "likes": None, "why": f"sent by {request['from']} on Telegram"}]
     else:
-        leads = candidates(cfg)[:3]
+        # 2026-12-07: three leads a turn was a bound on redothat's fetches (2 to 3 minutes each); a lead the opening
+        # frame declines costs no fetch, and at 15:49 a search's nine usable clips gave three such declines and
+        # an 8-minute pause. Every usable clip is now screened; at most three reach redothat.
+        leads = candidates(cfg)
+    fetches = 0
     for lead in leads:
+        if fetches >= 3:
+            break
         if not request and (why := _frame_refusal(lead, person)):
             log.info("[FACESWAP] %s declined before redothat (%s).", lead["url"], why)
             store.decline(lead["url"], why)
             continue
+        fetches += 1
         try:
             started = redothat.submit(lead["url"], profile, max_seconds=settings.get("FACESWAP_MAX_SECONDS"))
         except redothat.RedothatError as exc:
