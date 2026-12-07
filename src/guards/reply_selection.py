@@ -123,6 +123,12 @@ def basic_refusal(url, text, *, source_language=""):
     if (direct or "?" in outer) and reply_intent._addressed_elsewhere(outer):
         return "addressed to another recipient"
     language = source_language or ((evidence(url, text).get("evidence") or {}).get("language", "") if broad() else "")
+    from ..core import coach_picks
+    if not language and coach_picks.picked(url):
+        # 2026-12-07: 24 of the coach's picks since December 6 were refused "detected unknown @ 0%" (a line of emoji,
+        # a name, a photo with three words). The coach read the post itself; its pick serves as X's English tag
+        # does, for that exact status only: detected French and the French cues still refuse.
+        language = "en"
     ok, reason = content_guard.validate(outer, kind="source", source_language=language)
     return "" if ok else "source content refused: " + reason
 
@@ -155,11 +161,16 @@ def source_refusal(url, text):
     if why := basic_refusal(url, text, source_language=language):
         return why
     if broad():
+        from ..core import coach_picks, courtesy
         if account.watched_url(url):
+            # 2026-12-07, the Operator: "follow what SI coach is saying in grok and do everything he says": a coach
+            # pick of the watched author's post needs no selector review of its own (eight were refused on it); the
+            # excluded topics above still apply.
+            if coach_picks.picked(url):
+                return ""
             if not selected or selected["text"] != text:
                 return "watched source lacks a current exact selective topic review"
             return "" if account.watched_topic_allowed(text, url=url) else "watched source outside configured topics"
-        from ..core import coach_picks, courtesy
         return ("" if account.matches_niche(text) or coach_picks.picked(url) or courtesy.allowed(url, "reply")
                 else "Reply requires AI/SI topic evidence in this post")
     if why := audience_refusal(x_urls.author(url)):

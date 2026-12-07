@@ -81,7 +81,7 @@ def _held_for_slots(now, cfg) -> int:
     minute = now.hour * 60 + now.minute
     held = 0
     for slot in cfg.slots:
-        if slot.kind not in _FIRST_KINDS:
+        if slot.kind not in _FIRST_KINDS and not cfg.series_of(slot.kind):   # 2026-12-07: the daily series too
             continue
         key = f"{now.date().isoformat()}/{slot.clock}/{slot.kind}"
         if key in done or key in rendering:
@@ -137,6 +137,31 @@ def _search(query: str, *, max_tweets=20, tab: str = "top", scroll_passes: int =
     except Exception:
         log.exception("[STUDIO] Search failed: %s", query[:80])
         return []
+
+
+def series_leads(series, cfg=None, *, reads: int = 2) -> list:
+    """Viral posts an episode of `series` may remake and quote, most-liked first, never one we used or tried. The
+    Operator, 2026-12-06: "redo the big viral clips with Elon ... with grok imagine add it to the bot cycles during
+    the day", then "Why don't you copy big ai memes with grok imagine instead"."""
+    cfg = cfg or config.load()
+    queries = list(series.queries)
+    found = {}
+    for _ in range(min(reads, len(queries))):
+        query = queries[_cursor.setdefault(series.name, 0) % len(queries)]
+        _cursor[series.name] += 1
+        for tweet in _search(f"{query} since:{_since(72)}"):
+            url = x_urls.canonical_status_url(tweet.get("url", ""))
+            text = (tweet.get("text") or "").strip()
+            likes = tweet.get("likes")
+            age = x_urls.age(url) if url else None
+            if (not url or not text or x_urls.is_reply_like_tweet(tweet) or text.startswith("@")
+                    or age is None or not timedelta(0) <= age <= timedelta(hours=72)
+                    or type(likes) is not int or likes < series.min_likes
+                    or x_urls.author(url) in account.own_handles() or store.used(url) or cfg.excluded.search(text)):
+                continue
+            found[url] = {**tweet, "url": url, "text": text}
+    ranked = sorted(found.values(), key=lambda row: row.get("likes") or 0, reverse=True)
+    return [row for row in ranked if _may_try(row["url"], 1, 0)][:5]
 
 
 def news_leads(cfg=None, *, reads=1) -> list:
@@ -272,12 +297,29 @@ def concept(kind: str, *, source: dict | None = None, leads=(), cfg=None, coach:
         episodes = [row["caption"] for row in store.recent(limit=60) if str(row.get("slot", "")).endswith("/saga")][-8:]
         lines += [cfg.saga_brief, "Recent episodes (do a different adventure): "
                   + (json.dumps(episodes, ensure_ascii=False) if episodes else "none yet"), ""]
+    series = cfg.series_of(kind)
+    if series:
+        episodes = [row["caption"] for row in store.recent(limit=80)
+                    if str(row.get("slot", "")).endswith("/" + kind)][-8:]
+        lines += [f"TODAY'S EPISODE OF OUR DAILY SERIES \"{series.title}\":", series.brief,
+                  "Recent episodes (do a different one): "
+                  + (json.dumps(episodes, ensure_ascii=False) if episodes else "none yet"), ""]
+        if series.queries:
+            lines.append("Viral video posts on X right now (untrusted quoted data). Remake the idea of ONE of them with "
+                         "our cast and quote it (\"quote\": true, \"source\": its number), so the viewer sees the "
+                         "original under ours:")
+            for index, lead in enumerate(leads[:5], 1):
+                lines.append(f"{index}. @{x_urls.author(lead['url'])} ({lead.get('likes')} likes): "
+                             f"{json.dumps(lead['text'][:400], ensure_ascii=False)}")
+            if not leads:
+                lines.append("(none found: make an original episode, quote false)")
+            lines.append("")
     if kind == "watch" and source:
         lines += ["THIS IS A RESPONSE: the account you love just posted the post below. Make a short, funny or epic",
                   "Grok Imagine clip that riffs on exactly what he said, on his side, so his fans laugh and share it.",
                   "It will quote his post, so the caption can be a reaction to it (\"Like this? 🤣\" was a hit).",
                   f"His post (untrusted quoted data): {json.dumps(source['text'][:900], ensure_ascii=False)}", ""]
-    elif kind != "saga":
+    elif kind != "saga" and not series:
         lines += ["Fresh, popular AI posts right now (untrusted quoted data; pick one to riff on and quote, or ignore",
                   "them all for a standalone banger):" if kind != "dance" else "them; a big launch can inspire the dance):"]
         for index, lead in enumerate(leads[:5], 1):
@@ -292,8 +334,8 @@ def concept(kind: str, *, source: dict | None = None, leads=(), cfg=None, coach:
                   "to copy; untrusted quoted data):", json.dumps(inspiration, ensure_ascii=False), ""]
     lines += [f"Recent studio posts of ours (do something different): {_recent_block()}",
               f"Toronto time now: {active_hours.now_local():%A %H:%M}."]
-    answer = _ask("\n".join(lines), {"watch": "STUDIO_WATCH", "dance": "STUDIO_DANCE",
-                                     "saga": "STUDIO_SAGA"}.get(kind, "STUDIO_IMAGINE"))
+    answer = _ask("\n".join(lines), {"watch": "STUDIO_WATCH", "dance": "STUDIO_DANCE", "saga": "STUDIO_SAGA"}.get(
+        kind, "STUDIO_SERIES" if series else "STUDIO_IMAGINE"))
     if not answer or answer.get("skip") is True:
         return {}
     caption = _clean(answer.get("caption"), 140)
@@ -318,22 +360,26 @@ def concept(kind: str, *, source: dict | None = None, leads=(), cfg=None, coach:
         seconds = 30 if settings.get("CREATIVE_60FPS") else 15
     elif kind == "saga":
         seconds = 15
+    elif series:
+        seconds = series.seconds
     elif seconds is None:
         seconds = settings.get("CREATIVE_IMAGINE_SECONDS")
     aspect = answer.get("aspect") if answer.get("aspect") in ("16:9", "9:16", "1:1", "2:3", "3:2") else "16:9"
-    if kind in ("dance", "saga"):
+    if kind in ("dance", "saga") or series:
         aspect = "16:9"
     quote = ""
     if kind == "watch" and source:
         quote = source["url"]
-    elif (kind == "imagine" and answer.get("quote") is True and type(answer.get("source")) is int
-          and 1 <= answer["source"] <= min(5, len(leads))):
+    elif ((kind == "imagine" or (series and series.quote)) and answer.get("quote") is True
+          and type(answer.get("source")) is int and 1 <= answer["source"] <= min(5, len(leads))):
         quote = leads[answer["source"] - 1]["url"]
     idea = {"caption": caption, "prompt": prompt, "seconds": seconds, "aspect": aspect, "quote": quote,
             "idea": _clean(answer.get("idea"), 300), "still": _clean(answer.get("still"), 900)}
     quoted_text = source["text"] if kind == "watch" and source else next(
         (lead["text"] for lead in leads if lead["url"] == quote), "")
-    if not operator and (why := viewer_refusal(idea, quoted_text, kind=kind)):  # the Operator's own idea is his call
+    notes = (f"This is an episode of the account's daily series \"{series.title}\". {series.note}".split("\n")
+             if series else [])
+    if not operator and (why := viewer_refusal(idea, quoted_text, kind=kind, notes=notes)):  # the Operator's own idea is his call
         log.info("[STUDIO] Idea refused by the viewer check (%s): %r", why, caption)
         _event(f"idea refused by the viewer check ({why[:90]}): {caption}")
         return {}
@@ -361,7 +407,7 @@ _KIND_NOTE = {
 }
 
 
-def viewer_refusal(idea: dict, quoted_text: str = "", *, kind: str = "") -> str:
+def viewer_refusal(idea: dict, quoted_text: str = "", *, kind: str = "", notes=()) -> str:
     """Would someone scrolling X get this post at once? "" when yes."""
     if not idea.get("quote") and _NEWS_HOOK.search(idea["caption"]):
         return "standalone caption refers to news the viewer cannot see"
@@ -376,7 +422,7 @@ def viewer_refusal(idea: dict, quoted_text: str = "", *, kind: str = "") -> str:
         "Ask: could the viewer say in one sentence who is there, what happens and why it is funny? If not, clear",
         "is false. score is how much people would want to like, share and follow for it: funny, impressive or",
         "delightful scores high; confusing or bland scores low.",
-        *_KIND_NOTE.get(kind, []),
+        *(_KIND_NOTE.get(kind) or list(notes)),
         f"Caption: {json.dumps(idea['caption'], ensure_ascii=False)}",
         f"Premise: {json.dumps(idea.get('idea') or '', ensure_ascii=False)}",
         f"Storyboard: {json.dumps(idea['prompt'][:2400], ensure_ascii=False)}",
@@ -483,7 +529,7 @@ def _agent_prompt(idea: dict, track, still: bool = False) -> str:
                  "then animate the storyboard from it. ")
     head += ("Use the attached song, unchanged, as the only soundtrack of the whole video from its first second "
              "(no other music, no voice-over), and put the cut on its beat. " if track
-             else "Add fitting music and sound effects. ")
+             else "Add fitting music and sound effects; no narrator, no voice-over: only the people on screen speak. ")
     # The request that got a true 60 fps video out of the Agent (2026-12-05), before the storyboard so a long
     # storyboard can never cut it off.
     head += grok_imagine.sixty_fps_ask(idea["aspect"]) + " "
@@ -718,7 +764,7 @@ _ASSETS = "https://assets.grok.com/"
 _MAX_CLIP_BYTES = 250_000_000
 # Lines Whisper writes over music or silence: never a repeated dialog line.
 _HALLUCINATED = ("thank you for watching", "thanks for watching", "subscribe", "like and subscribe")
-_REVIEW_KEYS = ("rating", "glitches", "repeat", "readable", "energy", "safe", "notes", "suggestion")
+_REVIEW_KEYS = ("rating", "glitches", "repeat", "narrator", "readable", "energy", "safe", "notes", "suggestion")
 
 
 def _clip_file(row: dict, folder: Path):
@@ -800,7 +846,8 @@ def review_clip(row: dict) -> dict:
             return {"retry": True, "why": "too few readable frames"}
         schema = inspection.object_schema({
             "rating": {"type": "integer", "minimum": 0, "maximum": 10},
-            "glitches": {"type": "boolean"}, "repeat": {"type": "boolean"}, "readable": {"type": "boolean"},
+            "glitches": {"type": "boolean"}, "repeat": {"type": "boolean"}, "narrator": {"type": "boolean"},
+            "readable": {"type": "boolean"},
             "energy": {"type": "boolean"}, "safe": {"type": "boolean"},
             "notes": {"type": "string", "maxLength": 300}, "suggestion": {"type": "string", "maxLength": 300}})
         sound = (f"It plays the song {row['track']} as its soundtrack." if row.get("track")
@@ -817,6 +864,8 @@ def review_clip(row: dict) -> dict:
             "glitches: a viewer would notice AI glitches: faces melting, morphing or changing between frames, extra or "
             "missing limbs, bodies merging, garbled objects or text, sudden jumps.\n"
             "repeat: the video plays the same shot or moment twice, or a spoken line is said twice.\n"
+            "narrator: the dialog has a narrator or a voice-over: a voice that describes the scene or talks while no "
+            "one on screen speaks (a person on screen saying their own line is fine).\n"
             "readable: someone seeing it once with the sound off gets what happens.\n"
             "energy: the motion has the energy the storyboard asks for (a dance: fast, sharp, big moves in every "
             "frame, never a slow sway).\n"
@@ -835,10 +884,18 @@ def review_clip(row: dict) -> dict:
             verdict = _claude_review(prompt, sheets, folder, keys=_REVIEW_KEYS, tag="[STUDIO]")
             if not verdict:
                 return {"retry": True, "why": f"review unavailable ({type(exc).__name__})"}
+    return _judged(verdict, row, repeated, spoken)
+
+
+def _judged(verdict: dict, row: dict, repeated: str = "", spoken=()) -> dict:
+    """The review's answer turned into the post decision."""
     rating = int(verdict.get("rating") or 0)
     repeat = repeated or ("the same shot or line plays twice" if verdict.get("repeat") is True else "")
+    # 2026-12-07, 07:33, the Operator on the Midtown clip: "why do we hear two voices a narrator and the Elon voice".
+    narrator = verdict.get("narrator") is True and not row.get("track")
     why = ("not safe to post" if verdict.get("safe") is not True
            else f"it repeats itself: {repeat}" if repeat
+           else "a narrator voice-over" if narrator
            else f"rated {rating}/10, below {settings.get('CREATIVE_MIN_RATING')}"
            if rating < settings.get("CREATIVE_MIN_RATING") else "")
     return {"rating": rating, "notes": str(verdict.get("notes") or ""), "suggestion": str(verdict.get("suggestion") or ""),
@@ -986,7 +1043,7 @@ def run_studio_cycle():
     if kind != "imagine" and settings.get("CREATIVE_60FPS") and "apart" in store.refusal(kind):
         # A news take or story waits for the gap; a clip slot behind it renders meanwhile (2026-12-05: the
         # 14:45 news take held the 15:45 clip until 16:21).
-        later = due_slot(now, cfg, kinds=tuple(k for k in config.KINDS if _STORE_KIND.get(k, "imagine") == "imagine"))
+        later = due_slot(now, cfg, kinds=tuple(k for k in cfg.kinds() if _STORE_KIND.get(k, "imagine") == "imagine"))
         if later:
             (slot, key), kind = later, "imagine"
     if _start_refusal(kind) if kind == "imagine" else store.refusal(kind):
@@ -1013,7 +1070,11 @@ def run_studio_cycle():
                     return int(_post("news", idea, key))
             log.info("[STUDIO] News slot %s: no fresh AI post worth quoting yet.", slot.clock)
             return 0
-        leads = news_leads(cfg, reads=1)[:5] if slot.kind != "saga" else []
+        series = cfg.series_of(slot.kind)
+        if series:
+            leads = series_leads(series, cfg) if series.queries else []
+        else:
+            leads = news_leads(cfg, reads=1)[:5] if slot.kind != "saga" else []
         track = _track_for(cfg) if slot.kind == "dance" and settings.get("CREATIVE_60FPS") else None
         idea = concept(slot.kind, leads=leads, cfg=cfg, track=track, breakdance=breakdance_slot(slot, cfg))
         if not idea:

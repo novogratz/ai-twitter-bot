@@ -7,12 +7,14 @@
   (tiny with emoji, short, warm, funny, now and then sharp), anti-repetition checks, one Reply per post for ever, one per author a day, never a
   post already answered by hand. Replies to our Replies get a heart, never a second Reply.
   The `grok` CLI is found in `~/.grok/bin` or `~/.local/bin` even when the launcher's PATH lacks them.
-- **Studio** (`CREATIVE_ENABLED`, `accounts/theaishrink/creative.toml`): fourteen Grok Imagine slots a day
-  (six 30 s dances on the Operator's songs, every other one a breakdance battle, mostly at the White House;
-  five majestic Elon & Optimus episodes in WoW Forever; three funny clips: an epic scene with one cool twist,
-  never a cooking or studio sketch), Trump and Elon in the middle of every clip, made on grok.com/imagine in Safari and
+- **Studio** (`CREATIVE_ENABLED`, `accounts/theaishrink/creative.toml`): twenty Grok Imagine slots a day
+  (five 30 s dances on the Operator's songs, every other one a breakdance battle, mostly at the White House;
+  four majestic Elon & Optimus episodes in WoW Forever; three funny clips: an epic scene with one cool twist;
+  and the Operator's daily series, two episodes each: Elon & Shivon, a cute couple moment; Elon, Optimus and Trump
+  in GTA 6; a cinematic showcase; a remake of a viral clip, quoting it), Elon and Optimus in the middle of every
+  clip and no Trump outside GTA 6, no narrator, made on grok.com/imagine in Safari and
   posted with Grok's own "Post to X" so X shows "Made with Grok Imagine"; six AI news takes quoting
-  the hottest fresh AI post; up to three extra posts from the coach's ideas. With `CREATIVE_60FPS` each
+  the hottest fresh AI post; up to six extra posts from the coach's ideas (`COACH_EXTRA_POSTS_PER_DAY` locally). With `CREATIVE_60FPS` each
   clip is made in Grok's Agent mode (with `CREATIVE_STILL_FIRST`, from an opening still ChatGPT draws in its
   own Safari tab), converted by the Agent with ffmpeg to 1080p at 60 fps, and posted
   only once its frame rate measures 50 fps or more. With `CREATIVE_REVIEW` an agent first rates the 60 fps
@@ -228,6 +230,11 @@ Ordinary Replies add something (no one-word comments) and ask more open question
 
 **2026-12-07:** a comment answer whose text the final rules refuse gets one rewrite told why, as Replies do; a
 refused rewrite leaves the comment for a later pass.
+
+**2026-12-07:** daily Grok Imagine series (`[series.*]` in creative.toml: couple, gta, cinematic, remake), Elon and
+Optimus the stars without Trump, no narrator (a review that hears one fails the clip); a comment on our post is liked
+before it is answered, and friendly comments are answered even under a political post; a coach pick passes an
+unknown-language post and the watched author's post.
 
 **2026-12-05:** comment answers first read the replies under our most commented posts (one X search every
 half hour, each post's replies at most every 15 minutes), then the mentions tab.

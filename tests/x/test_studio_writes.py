@@ -316,3 +316,41 @@ def test_a_face_swap_caption_naming_the_person_is_judged_without_the_name(monkey
     frame = twitter_client._swap_frame("Donald Trump walks into that interview owning his O(n³) mess\n\n"
                                        "Made with @grok and redothat.ai")
     assert "Donald Trump" in frame and "Trump" in frame and "Elon Musk" not in frame
+
+
+def _answer_harness(monkeypatch, likes):
+    from src.guards import active_hours, replied_store, reply_admission, reply_budget
+    from src.x import reply_metrics
+    steps = []
+    monkeypatch.setattr(active_hours, "may_reply", lambda: True)
+    monkeypatch.setattr(reply_admission, "judge_thanks",
+                        lambda url, text, recent=(): reply_admission.Verdict(None, author="fan", text=text))
+    monkeypatch.setattr(replied_store, "claim", lambda url: True)
+    monkeypatch.setattr(replied_store, "release", lambda url: steps.append("released"))
+    monkeypatch.setattr(twitter_client, "_open_or_abort", lambda *a, **k: True)
+    answers = iter(likes)
+    monkeypatch.setattr(safari, "_run_js", lambda js, *a, **k: steps.append("like") or next(answers))
+    monkeypatch.setattr(twitter_client, "_mark_liked", lambda url: steps.append("marked"))
+    monkeypatch.setattr(twitter_client, "_comment_target",
+                        lambda url, **k: steps.append("reply" if k.get("click") else "check") or {"url": url})
+    monkeypatch.setattr(reply_budget, "begin", lambda *a, **k: "")
+    monkeypatch.setattr(reply_budget, "confirmed", lambda url: None)
+    monkeypatch.setattr(twitter_client, "_submit_or_abort", lambda *a, **k: True)
+    monkeypatch.setattr(reply_metrics, "capture", lambda *a, **k: "https://x.com/thesimaximalist/status/2129911199001407493")
+    return steps
+
+
+def test_a_comment_is_liked_before_it_is_answered(live, monkeypatch):
+    """2026-12-07, the Operator in the lab group: "you forget to like replies before replying ... You should have liked
+    the reply 'looooool' ... Always like first"."""
+    steps = _answer_harness(monkeypatch, ["ready", "clicked", "already_liked"])
+    url = "https://x.com/fan/status/2129911199001407400"
+    assert twitter_client.thank_commenter(url, "Glad it got you 😂", expected_text="looooool") is WriteOutcome.SHIPPED
+    assert steps[:5] == ["like", "like", "like", "marked", "reply"]
+
+
+def test_a_comment_whose_like_is_not_confirmed_is_not_answered(live, monkeypatch):
+    steps = _answer_harness(monkeypatch, ["parent_not_ours"])
+    url = "https://x.com/fan/status/2129911199001407401"
+    assert twitter_client.thank_commenter(url, "Glad it got you 😂", expected_text="looooool") is WriteOutcome.REFUSED
+    assert "reply" not in steps and steps[-1] == "released"     # nothing clicked, the comment stays answerable

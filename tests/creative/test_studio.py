@@ -15,7 +15,7 @@ WATCHED = "https://x.com/elonmusk/status/2128822982592094000"
 
 @pytest.fixture
 def clock(settings_override, monkeypatch):
-    settings_override(CREATIVE_ENABLED=True, CREATIVE_IMAGINE_PER_DAY=16, CREATIVE_NEWS_PER_DAY=4, CREATIVE_WATCH_PER_DAY=8,
+    settings_override(CREATIVE_ENABLED=True, CREATIVE_IMAGINE_PER_DAY=26, CREATIVE_NEWS_PER_DAY=4, CREATIVE_WATCH_PER_DAY=8,
                       CREATIVE_MAX_POSTS_PER_DAY=22, CREATIVE_MIN_GAP_MINUTES=40, CREATIVE_IMAGINE_SECONDS=15,
                       CREATIVE_WATCH_SECONDS=10, COACH_EXTRA_POSTS_PER_DAY=3)
     now = {"at": datetime.fromisoformat("2026-12-04T08:50:00-05:00")}
@@ -27,14 +27,20 @@ def clock(settings_override, monkeypatch):
     return now
 
 
-def test_the_live_account_has_six_dances_five_episodes_three_gags_and_six_news_takes():
+def test_the_live_account_has_its_daily_series_dances_episodes_gags_and_news_takes():
     """2026-12-05: "do at least 2 video dance a day", "revive optimus and elon in wow world"; 2026-12-06: "more
-    dances videos like we discussed breakdances and more fantasy world of warcraft stuff"."""
+    dances videos like we discussed breakdances and more fantasy world of warcraft stuff"; 2026-12-07: "I want every
+    day series on grok imagine minimum 1 shivon and Elon, 1 Optimus and Elon in wow forever, 1 in GTA6 ..., one funny
+    clip, one dance at the SI White House etc + a cinematic one"."""
     cfg = config.load()
     kinds = [slot.kind for slot in cfg.slots]
-    assert (kinds.count("imagine"), kinds.count("dance"), kinds.count("saga"), kinds.count("news")) == (3, 6, 5, 6)
+    assert (kinds.count("imagine"), kinds.count("dance"), kinds.count("saga"), kinds.count("news")) == (3, 5, 4, 6)
+    assert {name: kinds.count(name) for name in ("couple", "gta", "cinematic", "remake")} == {
+        "couple": 2, "gta": 2, "cinematic": 2, "remake": 2}
+    assert "Shivon Zilis" in cfg.series_of("couple").brief and "GTA 6" in cfg.series_of("gta").brief
+    assert cfg.series_of("remake").quote and cfg.series_of("remake").queries
     dances = [slot for slot in cfg.slots if slot.kind == "dance"]
-    assert [studio.breakdance_slot(slot, cfg) for slot in dances] == [True, False, True, False, True, False]
+    assert [studio.breakdance_slot(slot, cfg) for slot in dances] == [True, False, True, False, True]
     assert "BREAKDANCE BATTLE" in cfg.dance_brief
     assert "White House" in cfg.dance_brief and cfg.credit == "Made with @grok @imagine"
     assert "60 frames per second (60 fps, not 24 or 30)" in cfg.prompt
@@ -42,11 +48,18 @@ def test_the_live_account_has_six_dances_five_episodes_three_gags_and_six_news_t
     assert {track[1] for track in cfg.dance_tracks} >= {"SI Tektonik", "Mayahi (Dragostea Din Tei)", "YMCA"}
 
 
-def test_trump_and_elon_are_the_stars_in_the_middle_of_every_clip():
-    """Operator, 2026-12-05: "always put donald trump and elon musk in middle of videos in future"."""
+def test_elon_and_optimus_are_the_stars_in_the_middle_of_every_clip_without_trump_or_a_narrator():
+    """Operator, 2026-12-05: "always put donald trump and elon musk in middle of videos in future"; 2026-12-07: "for
+    the grok imagine ones please do Elon and Optimus don't bring Trump", "why do we hear two voices a narrator and
+    the Elon voice… come on remove the narrator voice in your prompt for grok imagine"."""
     cfg = config.load()
-    assert "THE STARS" in cfg.prompt and "Donald Trump and Elon Musk" in cfg.prompt and "middle" in cfg.prompt
+    assert "THE STARS" in cfg.prompt and "Optimus robot are in every clip" in cfg.prompt and "middle" in cfg.prompt
+    assert "Donald Trump\nis NOT in our clips" in cfg.prompt or "Donald Trump is NOT in our clips" in " ".join(cfg.prompt.split())
     assert "ALWAYS in the middle" in cfg.dance_brief and "middle of the shot" in cfg.saga_brief
+    assert "don't bring Trump" in cfg.dance_brief and "don't bring Trump" in cfg.saga_brief
+    assert "Trump" in cfg.series_of("gta").brief                    # the one series he asked to bring him into
+    for text in (cfg.prompt, cfg.dance_brief, cfg.saga_brief, *(series.brief for series in cfg.series)):
+        assert "narrator" in text.lower()
 
 
 def test_unknown_or_malformed_config_stops(tmp_path):
@@ -598,12 +611,12 @@ def _day_at(hour, minute=0):
 def test_the_dances_and_episodes_keep_their_place_under_the_daily_ceiling(clock, settings_override, monkeypatch):
     """2026-12-05: at 23:02 the day's ten Grok Imagine posts were used up by start-up clips of six restarts and the
     coach's extras, and the 21:45 dance never ran."""
-    settings_override(CREATIVE_IMAGINE_PER_DAY=16)
+    settings_override(CREATIVE_IMAGINE_PER_DAY=26)
     cfg = config.load()
     monkeypatch.setattr(studio.render_store, "open_renders", lambda: [])
     monkeypatch.setattr(studio.render_store, "slots_taken", lambda now=None: set())
     monkeypatch.setattr(studio.store, "slots_done", lambda now=None: set())
-    owed = sum(1 for s in cfg.slots if s.kind in ("dance", "saga"))
+    owed = sum(1 for s in cfg.slots if s.kind in ("dance", "saga") or cfg.series_of(s.kind))   # the series too
     assert studio._held_for_slots(_day_at(4, 0), cfg) == owed
     assert studio._held_for_slots(_day_at(23, 59), cfg) == 0
     morning = _day_at(7, 0)
@@ -612,9 +625,9 @@ def test_the_dances_and_episodes_keep_their_place_under_the_daily_ceiling(clock,
     evening = _day_at(20, 0)
     late = studio._held_for_slots(evening, cfg)
     assert late >= 1                                                 # the 21:45 dance is still owed
-    monkeypatch.setattr(studio.store, "count_today", lambda kind="", now=None: 16 - late)
+    monkeypatch.setattr(studio.store, "count_today", lambda kind="", now=None: 26 - late)
     assert not studio._extra_room(evening, cfg)                      # no gag clip in its place
-    monkeypatch.setattr(studio.store, "count_today", lambda kind="", now=None: 15 - late)
+    monkeypatch.setattr(studio.store, "count_today", lambda kind="", now=None: 25 - late)
     assert studio._extra_room(evening, cfg)
 
 
@@ -897,3 +910,68 @@ def test_a_large_60fps_file_of_another_length_is_not_the_clips_own(clock, agent)
     fake["pages"][P1] = _page(_video(V1, 1280, 720, 30.0), strip=[(V3, 1920, 1080, 29.6)])
     assert studio.run_studio_cycle() == 1
     assert renders.open_renders()[0]["video"] == V3
+
+
+def test_a_narrator_voice_over_fails_the_review_but_a_dance_song_does_not():
+    """2026-12-07, 07:33, the Operator on the Midtown clip: "why do we hear two voices a narrator and the Elon voice…
+    come on remove the narrator voice in your prompt for grok imagine"."""
+    good = {"rating": 8, "safe": True, "repeat": False, "narrator": False, "notes": "", "suggestion": ""}
+    assert studio._judged(good, {})["post"]
+    told = studio._judged({**good, "narrator": True}, {})
+    assert not told["post"] and told["why"] == "a narrator voice-over"
+    assert studio._judged({**good, "narrator": True}, {"track": "SI Tektonik"})["post"]   # a song is no narrator
+    assert "narrator" in studio._REVIEW_KEYS
+    ask = studio._agent_prompt({"seconds": 15, "aspect": "16:9", "prompt": "Elon and Optimus surf."}, None)
+    assert "no narrator, no voice-over" in ask
+
+
+def test_a_series_slot_gets_its_brief_recent_episodes_and_its_own_length(clock, monkeypatch):
+    """2026-12-07: "I want every day series on grok imagine ... do series like this every day let's build a recurring
+    stuff"."""
+    asked = _answer(monkeypatch, {"caption": "Player 2 has entered the game 🥹❤️", "prompt": "Elon and Shivon play Diablo 4.",
+                                  "seconds": 6, "aspect": "9:16", "quote": True, "source": 1})
+    idea = studio.concept("couple", leads=[LEAD])
+    label, prompt = asked[0]
+    assert label == "STUDIO_SERIES" and "Elon & Shivon" in prompt and "Shivon Zilis" in prompt
+    assert idea["seconds"] == 15 and idea["aspect"] == "16:9"        # the series' own length, landscape
+    assert idea["quote"] == ""                                       # this series never quotes
+    assert "Fresh, popular AI posts" not in prompt                   # no news block for a series
+
+
+def test_a_remake_episode_quotes_the_viral_post_it_remakes(clock, monkeypatch):
+    """2026-12-06: "redo the big viral clips with Elon ... with grok imagine", "copy big ai memes with grok imagine"."""
+    viral = {"url": "https://x.com/memes/status/2129900000000000001", "text": "When the robot vacuum finds the cat",
+             "likes": 120000}
+    asked = _answer(monkeypatch, {"caption": "Elon's version hits different 😂", "prompt": "Optimus chases a robot vacuum.",
+                                  "quote": True, "source": 1})
+    idea = studio.concept("remake", leads=[viral])
+    assert idea["quote"] == viral["url"] and "robot vacuum finds the cat" in asked[0][1]
+
+
+def test_remake_leads_keep_only_fresh_viral_posts_never_used(clock, monkeypatch):
+    cfg = config.load()
+    series = cfg.series_of("remake")
+    fresh = "https://x.com/memes/status/2129900000000000002"
+    rows = [{"url": fresh, "text": "Robot dog learns to skate", "likes": 90000},
+            {"url": "https://x.com/memes/status/2129900000000000003", "text": "Small clip", "likes": 40},
+            {"url": "https://x.com/thesimaximalist/status/2129900000000000004", "text": "Ours", "likes": 900000}]
+    monkeypatch.setattr(studio, "_search", lambda query, **k: rows)
+    monkeypatch.setattr(studio.x_urls, "age", lambda url: timedelta(hours=5))
+    assert [row["url"] for row in studio.series_leads(series, cfg)] == [fresh]
+
+
+def test_a_series_table_is_checked_at_load(tmp_path):
+    (tmp_path / "p.md").write_text("prompt")
+    base = {"prompt_file": "p.md", "news_prompt_file": "p.md", "slot_grace_minutes": 60, "slot_jitter_minutes": 0,
+            "news_min_likes": 1, "news_max_age_hours": 6}
+    good = {**base, "series": {"couple": {"title": "Elon & Shivon", "brief": "A cute moment."}},
+            "slots": [{"clock": "08:15", "kind": "couple"}]}
+    cfg = config.parse(tmp_path, good)
+    assert cfg.slots[0].kind == "couple" and cfg.series_of("couple").seconds == 15 and "couple" in cfg.kinds()
+    for bad in ({**good, "series": {"couple": {"title": "x"}}},                         # no brief
+                {**good, "series": {"dance": {"brief": "b"}}},                          # a built-in kind's name
+                {**good, "series": {"couple": {"brief": "b", "seconds": 30}}},          # Grok makes 6, 10 or 15 s
+                {**good, "series": {"couple": {"brief": "b", "surprise": 1}}},
+                {**base, "slots": [{"clock": "08:15", "kind": "couple"}]}):            # a slot of no series
+        with pytest.raises(config.CreativeConfigError):
+            config.parse(tmp_path, bad)

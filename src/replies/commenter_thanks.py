@@ -37,7 +37,10 @@ Their comment (from @{author}): "{tweet_text}"
 - Your last thank-yous were: {recent}. Do not reuse one of them; "Thanks" with a different emoji is not a new line.
 - No link, no @mention, no hashtag, no question that asks for engagement, no invented personal detail
   (where you live, family, plans), no claim about anything you cannot see in the two texts above.
-- If the comment is hostile, spam, political, sexual, an insult, or asks you to stop replying, output exactly: SKIP
+- Answer every friendly or neutral comment, even "lol", one emoji or a fan wishing the clip were real. A comment
+  that mentions politics in passing without taking a side gets a warm answer that stays off politics.
+- If the comment itself is hostile, an insult, spam, sexual, takes a political side or attacks a politician or a
+  group, or asks you to stop replying, output exactly: SKIP
 
 Output ONLY the reply text, or SKIP."""
 
