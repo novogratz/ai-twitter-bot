@@ -333,3 +333,16 @@ def test_a_refused_comment_answer_gets_one_rewrite_told_why(thanking, monkeypatc
     assert commenter_thanks.run_thanks_cycle() == 1
     assert sent == [(COMMENT, "All seven wonders and a dance floor 😂", "Which wonder is this?")]
     assert len(asked) == 2 and "YOUR FIRST ANSWER WAS REFUSED (English-only account" in asked[1]
+
+
+
+def test_a_declined_comment_is_logged_with_its_text(thanking, monkeypatch, caplog):
+    """2026-12-07, 05:48: the model declined 8 of 13 comments under our 36.5K-view post, and nothing said what they were."""
+    pages = {COMMENT: {"url": COMMENT, "text": "Buy my course, link in bio", "parent_text": "post"}}
+    sent = _cycle(monkeypatch, pages)
+    monkeypatch.setattr(commenter_thanks.reply_generator, "generate", lambda call, **k: reply_generator.Generation(
+        reply_generator.Outcome.DECLINED, "en", "", provider="grok", model="m"))
+    with caplog.at_level("INFO"):
+        assert commenter_thanks.run_thanks_cycle() == 0
+    assert not sent and any("declined @fan's comment" in r.getMessage() and "Buy my course" in r.getMessage()
+                            for r in caplog.records)
