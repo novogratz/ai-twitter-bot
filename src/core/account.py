@@ -92,6 +92,9 @@ class Account:
     reply_excluded_handles: tuple[str, ...] = ()  # Reply-only; independent likes/reposts remain eligible
     engagement_niche_only: bool = False
     auto_engage_all_topics: bool = False
+    # Operator, 2026-12-07: "auto reply ... all Elon musk post", "Make sure you reply to all of them": a watched
+    # author's post needs no topic of `watched_topics` for a Reply; the exclusions still refuse.
+    watched_reply_all_topics: bool = False
     watched_reposts_independent: bool = False
     priority_quotes_enabled: bool = False
     self_reposts_enabled: bool = False
@@ -161,6 +164,8 @@ def watched_topic_allowed(text: str, *, url: str = "") -> bool:
     if (loaded.relevance.off_topic.search(plain)
             or loaded.watched_excluded_topics and loaded.watched_excluded_topics.search(plain)):
         return False
+    if loaded.watched_reply_all_topics:
+        return True
     positive = loaded.watched_topics.search(plain) if loaded.watched_topics else matches_niche(plain)
     return bool(positive
                 or loaded.watched_extra_topics and loaded.watched_extra_topics.search(plain))
@@ -202,7 +207,7 @@ def _parse(name: str, folder: str, shown: str, data: dict) -> Account:
                            "english_only": bool, "publication_si_wording": bool,
                            "auto_engage_handles": list, "reply_excluded_handles": list,
                            "engagement_niche_only": bool,
-                           "auto_engage_all_topics": bool, "watched_reposts_independent": bool,
+                           "auto_engage_all_topics": bool, "watched_reply_all_topics": bool, "watched_reposts_independent": bool,
                            "priority_quotes_enabled": bool, "self_reposts_enabled": bool,
                            "thank_commenters": bool, "thanks_style": str, "watched_reply_style": str,
                            "watched_action_share": float, "video_share_queries": list,
@@ -244,6 +249,7 @@ def _parse(name: str, folder: str, shown: str, data: dict) -> Account:
         reply_excluded_handles=tuple(dict.fromkeys(h.lower() for h in excluded)),
         engagement_niche_only=top.get("engagement_niche_only", False),
         auto_engage_all_topics=top.get("auto_engage_all_topics", False),
+        watched_reply_all_topics=top.get("watched_reply_all_topics", False),
         watched_reposts_independent=top.get("watched_reposts_independent", False),
         priority_quotes_enabled=top.get("priority_quotes_enabled", False),
         self_reposts_enabled=top.get("self_reposts_enabled", False),

@@ -23,7 +23,7 @@ def url(author="elonmusk", age=20, n=0):
 @pytest.fixture(autouse=True)
 def fast(monkeypatch, settings_override, memory_ledger):
     clock(monkeypatch, NOW)
-    profile = replace(account.current(), auto_engage_all_topics=False)
+    profile = replace(account.current(), auto_engage_all_topics=False, watched_reply_all_topics=False)
     monkeypatch.setattr(account, "current", lambda: profile)
     age = x_urls.age
     monkeypatch.setattr(x_urls, "age", lambda parent, now=None: age(parent, now or active_hours.now_local()))
@@ -316,3 +316,36 @@ def test_unready_reply_never_holds_independent_actions(monkeypatch, reason):
     if reason == "excluded":
         monkeypatch.setattr(reply_admission, "judge_parent", lambda *a: reply_admission.Verdict(reply_admission.Refusal.REPLY_EXCLUDED))
     assert not priority_watch._yield_for_prepared_reply(source["url"], watch_curation.selected(source["url"]))
+
+
+def test_the_operator_can_have_every_non_excluded_watched_post_answered(monkeypatch):
+    """Operator, 2026-12-07: "auto reply ... all Elon musk post", "Make sure you reply to all of them". With
+    watched_reply_all_topics a watched post needs no AI subject and the selector's bar is 6; politics and the other
+    exclusions still refuse, and other authors gain nothing."""
+    plain = "My favorite gaming movie is out today."
+    assert not account.watched_topic_allowed(plain, url=url())
+    assert not watch_curation.reviewed(approve(page(text=plain)))
+    profile = replace(account.current(), watched_reply_all_topics=True)
+    monkeypatch.setattr(account, "current", lambda: profile)
+    assert account.watched_topic_allowed(plain, url=url())
+    assert not account.watched_topic_allowed(plain, url=url("someone_else"))
+    assert not account.watched_topic_allowed("Grok proves the election was stolen.", url=url())
+    watch_curation._reviews.clear()
+    assert watch_curation.reviewed(approve(page(text=plain), quality=6))
+    watch_curation._reviews.clear()
+    assert not watch_curation.reviewed(approve(page(text=plain), quality=5))
+    watch_curation._reviews.clear()
+    assert not watch_curation.reviewed(approve(page(text=plain), political=True))
+
+
+def test_the_selector_asks_for_every_post_only_when_the_account_does(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(reply_generator, "generate", lambda call, **kw: seen.update(kw["fields"]) or
+                        reply_generator.Generation(reply_generator.Outcome.WRITTEN, "en", "{}"))
+    curated_reposts._fast_review(page())
+    assert "three posts in ten" in seen["selectivity"] and seen["quality_floor"] == 8
+    profile = replace(account.current(), watched_reply_all_topics=True)
+    monkeypatch.setattr(account, "current", lambda: profile)
+    curated_reposts._fast_review(page())
+    assert "as many of this author's posts" in seen["selectivity"] and seen["quality_floor"] == 6
+    assert seen["watched_topics"].startswith("any subject")

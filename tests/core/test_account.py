@@ -131,7 +131,8 @@ def test_the_account_keeps_its_schedule_and_sources_after_the_rename():
     assert loaded.reply_si_wording is True
     assert loaded.publication_si_wording is True
     assert loaded.previous_handles == ("TheAIShrink",)
-    assert loaded.auto_engage_handles == ("elonmusk",)
+    # 2026-12-07: the Operator's Elon parody account joined the watch, every post answered when it can be.
+    assert loaded.auto_engage_handles == ("elonmusk", "elonmuskaoc") and loaded.watched_reply_all_topics
     # Operator, 2026-12-04: "any Elon musk tweet directly like and retweet as fast as possible".
     assert loaded.auto_engage_all_topics and loaded.watched_reposts_independent
     assert loaded.watched_action_share == 1.0
@@ -157,14 +158,14 @@ def test_reply_exclusions_are_optional_case_insensitive_and_unique(accounts, fre
 
 @pytest.mark.parametrize("value", ['["@bad"]', '["not a handle"]', '[42]', '"Alias"'])
 def test_watch_handles_are_validated(accounts, fresh, value):
-    accounts("theaishrink", THEAISHRINK.replace('auto_engage_handles = ["elonmusk"]',
+    accounts("theaishrink", THEAISHRINK.replace('auto_engage_handles = ["elonmusk", "elonmuskaoc"]',
                                                f"auto_engage_handles = {value}"))
     with pytest.raises(settings.SettingsError, match="auto_engage_handles"):
         account.load("theaishrink")
 
 
 def test_watch_handles_are_case_insensitive_and_unique(accounts, fresh):
-    accounts("theaishrink", THEAISHRINK.replace('auto_engage_handles = ["elonmusk"]',
+    accounts("theaishrink", THEAISHRINK.replace('auto_engage_handles = ["elonmusk", "elonmuskaoc"]',
                                                'auto_engage_handles = ["Builder", "BUILDER", "other"]'))
     assert account.load("theaishrink").auto_engage_handles == ("builder", "other")
 

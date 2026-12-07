@@ -376,3 +376,18 @@ def test_reply_backoff_preserves_a_longer_configured_retry(watched, settings_ove
 
 
 pytestmark = pytest.mark.usefixtures("open_topic_account")
+
+
+def test_two_watched_authors_share_one_latest_search(watched, monkeypatch):
+    """2026-12-07: the Operator's Elon parody account joined the watch; a second search every 90 s would have
+    doubled the watch's share of Safari. One Latest search reads both; each author keeps its own boundary."""
+    profile = replace(account.current(), auto_engage_handles=("builder", "fan"))
+    monkeypatch.setattr(account, "current", lambda: profile)
+    watch.STATE.write({handle: (active_hours.now_local() - timedelta(days=1)).isoformat() for handle in ("builder", "fan")})
+    first, second = fresh("builder", n=1), fresh("fan", n=2)
+    queries = []
+    monkeypatch.setattr(scraper, "scrape_x_search", lambda query, **kw: queries.append(query) or [
+        {"url": first, "text": "A new Starship launch is coming"}, {"url": second, "text": "Elon did it again"}])
+    watch.run_priority_watch_cycle()
+    assert queries == ["(from:builder OR from:fan) -filter:replies -filter:retweets"]
+    assert set(watch._pending) == {first, second}

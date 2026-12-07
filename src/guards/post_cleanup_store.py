@@ -10,6 +10,9 @@ most), then the post is kept: a missing number is never read as zero.
 Operator, 2026-12-06: "you should delete even the manual posts if they dont meet the 1k views in
 16hours". With POST_CLEANUP_MANUAL, the posts made by hand on the profile are judged the same way
 from the moment that rule began (`manual_since`); the job finds them on the Posts tab (`manual`).
+Operator, 2026-12-07: "delete the posts of the day that are low quality with low views - I let you judge how a
+successful post is or not. Let's focus on the one that make views. Do this periodically 3 to 4 times a day".
+Day passes (`day_passes`) at POST_CLEANUP_DAY_TIMES judge today's posts from POST_CLEANUP_DAY_HOURS on.
 """
 from datetime import datetime, timedelta
 
@@ -19,7 +22,8 @@ from ..core.state_store import GUARDED, StateFile
 from . import active_hours, creative_store
 from ..x import x_urls
 
-STATE = StateFile("post_cleanup.json", {"since": "", "posts": {}, "manual_since": "", "manual": {}}, GUARDED)
+STATE = StateFile("post_cleanup.json", {"since": "", "posts": {}, "manual_since": "", "manual": {}, "day_passes": []},
+                  GUARDED)
 MAX_READS = 6
 _PER_RUN = 3
 
@@ -30,6 +34,7 @@ def _data() -> dict:
     data.setdefault("posts", {})
     data.setdefault("manual_since", "")
     data.setdefault("manual", {})
+    data.setdefault("day_passes", [])
     return data
 
 
@@ -96,6 +101,19 @@ def eligible(url: str) -> bool:
     decided = _data()["posts"].get(url, {}).get("decision")
     return decided not in ("kept", "deleted") and any(
         x_urls.canonical_status_url(row["url"]) == url for row in _ours(since))
+
+
+def day_pass_done(key: str) -> bool:
+    """A day pass ("YYYY-MM-DD HH:MM") already run; a restart never runs it twice."""
+    return key in _data()["day_passes"]
+
+
+def mark_day_pass(key: str) -> None:
+    with STATE._lock:
+        data = _data()
+        if key not in data["day_passes"]:
+            data["day_passes"] = (data["day_passes"] + [key])[-40:]
+            STATE.write(data)
 
 
 def _note(url: str, **fields) -> dict:

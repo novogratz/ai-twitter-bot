@@ -81,7 +81,7 @@ WATCH_BOUNDS = {"PRIORITY_WATCH_NOTIFICATIONS": False, "MEME_REPOST_ENABLED": Fa
                 "PRIORITY_WATCH_REPLY_RETRY_MAX_SECONDS": 900, "PRIORITY_WATCH_CATCHUP_SCROLLS": 3,
                 "PRIORITY_REPOST_MIN_SECONDS": 60, "PRIORITY_QUOTE_DAILY_CAP": 2,
                 "PRIORITY_QUOTE_INTERVAL_MINUTES": 240}
-CREATIVE_BOUNDS = {"CREATIVE_RENDERS_IN_FLIGHT": 1, "CREATIVE_RENDER_CHECK_SECONDS": 150, "CREATIVE_RENDER_TIMEOUT_MINUTES": 50, "QUOTE_SCAN_MINUTES": 20, "QUOTE_THANKS_PER_CYCLE": 3, "GROWTH_FOLLOWS_PER_DAY": 15, "FOLLOWBACK_BIG_PER_DAY": 15, "FOLLOWBACK_BIG_MIN_FOLLOWERS": 1000, "FOLLOWBACK_SCAN_MINUTES": 30, "GROWTH_MINUTES": 10, "CREATIVE_LIFE_PER_DAY": 0, "POST_CLEANUP_HOURS": 16, "POST_CLEANUP_MIN_VIEWS": 1000, "FACESWAP_PER_DAY": 6, "FACESWAP_IN_FLIGHT": 2, "FACESWAP_STARTS_PER_DAY": 24, "FACESWAP_MIN_RATING": 7, "CREATIVE_MIN_RATING": 6, "FACESWAP_MAX_SECONDS": 30, "FACESWAP_REPORT_MINUTES": 30, "CREATIVE_IMAGINE_PER_DAY": 6, "CREATIVE_NEWS_PER_DAY": 4, "CREATIVE_WATCH_PER_DAY": 8,
+CREATIVE_BOUNDS = {"CREATIVE_RENDERS_IN_FLIGHT": 1, "CREATIVE_RENDER_CHECK_SECONDS": 150, "CREATIVE_RENDER_TIMEOUT_MINUTES": 50, "QUOTE_SCAN_MINUTES": 20, "QUOTE_THANKS_PER_CYCLE": 3, "GROWTH_FOLLOWS_PER_DAY": 15, "FOLLOWBACK_BIG_PER_DAY": 15, "FOLLOWBACK_BIG_MIN_FOLLOWERS": 1000, "FOLLOWBACK_SCAN_MINUTES": 30, "GROWTH_MINUTES": 10, "CREATIVE_LIFE_PER_DAY": 0, "POST_CLEANUP_HOURS": 16, "POST_CLEANUP_MIN_VIEWS": 1000, "POST_CLEANUP_DAY_HOURS": 3, "POST_CLEANUP_DAY_VIEWS_PER_HOUR": 0, "FACESWAP_PER_DAY": 6, "FACESWAP_IN_FLIGHT": 2, "FACESWAP_STARTS_PER_DAY": 24, "FACESWAP_MIN_RATING": 7, "CREATIVE_MIN_RATING": 6, "FACESWAP_MAX_SECONDS": 30, "FACESWAP_REPORT_MINUTES": 30, "CREATIVE_IMAGINE_PER_DAY": 6, "CREATIVE_NEWS_PER_DAY": 4, "CREATIVE_WATCH_PER_DAY": 8,
                    "CREATIVE_MAX_POSTS_PER_DAY": 18, "CREATIVE_MIN_GAP_MINUTES": 40, "CREATIVE_WATCH_GAP_MINUTES": 10,
                    "CREATIVE_IMAGINE_SECONDS": 15, "CREATIVE_WATCH_SECONDS": 10, "CREATIVE_WATCH_MAX_AGE_MINUTES": 45,
                    "COACH_READ_MINUTES": 15, "COACH_REPLIES_PER_REPORT": 8, "COACH_EXTRA_POSTS_PER_DAY": 3}
@@ -195,7 +195,7 @@ def test_live_account_uses_automatic_broad_replies_and_fast_scoped_elon_actions(
     assert shown["follows"] == shown["originals"] == 0
     assert settings.get("REPLY_ALL_DAY") is False
     assert settings.get("MEME_REPOST_ENABLED") is False
-    assert account.current().auto_engage_handles == ("elonmusk",)
+    assert account.current().auto_engage_handles == ("elonmusk", "elonmuskaoc")
     assert account.current().reply_excluded_handles == ()
 
 
@@ -210,9 +210,10 @@ def test_dry_run_reports_fixed_boost_and_combined_manual_reservation(dry_run, mo
     assert shown["maximum_replies_per_day"] == shown["planned_daily_total_cap"] == 200
     assert shown["advisory_reply_targets"] == [200, 200]
     assert shown["normal_advisory_reply_targets"] == [60, 80]
-    assert shown["daily_draft_limit"] == 197
+    # Three reserved Replies per watched author; two watched authors since 2026-12-07.
+    assert shown["daily_draft_limit"] == 194
     assert shown["draft_session_limit"] == 50
-    assert shown["remaining_watched_reserve"] == 3
+    assert shown["remaining_watched_reserve"] == 6
     assert shown["workload_boost"] == {"active": True, "starts_on": "2026-11-20", "expires_on": "2026-11-24"}
 
 

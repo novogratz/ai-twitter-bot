@@ -361,3 +361,11 @@ def test_a_comment_answer_follows_its_own_rules_not_the_shared_reply_delivery(se
     assert "DELIVERY" not in prompt
     ordinary = reply_generator.ReplyCall("Reply to: {tweet_text}", commenter_thanks.CALL.surface, "TEST")
     assert "DELIVERY" in reply_generator._prompt(ordinary, "someone", "A post", "", "en", {})
+
+
+def test_a_lone_emoji_answers_a_comment_and_may_come_back(thanking):
+    """Operator, 2026-12-07: "just an emoticon ❤️ is always better than a weirdly AI long response"."""
+    assert reply_admission.judge_thanks(COMMENT, "❤️")
+    assert reply_admission.judge_thanks(COMMENT, "❤️", recent=("❤️", "😂"))
+    assert reply_admission.judge_thanks(COMMENT, "😂🔥")
+    assert "ONLY one or two emoji" in commenter_thanks.PROMPT and "{recent}" in commenter_thanks.PROMPT

@@ -463,6 +463,11 @@ def boosted_manual(mode, settings_override, monkeypatch):
                       REPLY_MANUAL_DISCOVERY=True, REPLY_MANUAL_ORDINARY=True,
                       REPLY_REVIEW_ONLY=False, MAX_REPLIES_PER_DAY=80,
                       REPLY_DAILY_TARGET_MIN=60, REPLY_DAILY_TARGET_MAX=80)
+    # The reservation is per watched author: one, as on 2026-11-20 (the live list has two since 2026-12-07).
+    from dataclasses import replace
+    from src.core import account
+    profile = replace(account.current(), auto_engage_handles=("elonmusk",))
+    monkeypatch.setattr(account, "current", lambda: profile)
     return now
 
 

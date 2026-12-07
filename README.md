@@ -44,10 +44,12 @@
 - **Quotes of our posts** (`QUOTE_THANKS_ENABLED`): each quote of one of our posts of the last 36 hours is
   liked and answered once.
 - **Everyday stories**: three short funny posts a day in the persona's voice (`CREATIVE_LIFE_PER_DAY`),
-  typed in X's composer; six news takes a day (six news slots).
+  typed in X's composer; up to eight news takes a day (eight news slots, `CREATIVE_NEWS_PER_DAY`).
 - New studio and face-swap posts with fewer than 1,000 views after 16 hours are deleted
   (`POST_CLEANUP_ENABLED`); Replies and older posts are never touched. With `POST_CLEANUP_MANUAL`
   (2026-12-06) the posts made by hand from then on are judged the same way; the pinned post never.
+  Day passes (2026-12-07, `POST_CLEANUP_DAY_VIEWS_PER_HOUR`) at 11:00, 15:00, 19:00 and 23:00 delete today's posts
+  that are 3 hours old or more and under that many views per hour of age, six a pass at most.
 - **Elon**: every new original liked and reposted at once, and answered with a Grok Imagine clip
   that quotes it.
 - **Coach** (`COACH_CHAT_URL`): the Grok coach's half-hourly report is read every 15 minutes; its
@@ -230,6 +232,11 @@ Ordinary Replies add something (no one-word comments) and ask more open question
 
 **2026-12-07:** a comment answer whose text the final rules refuse gets one rewrite told why, as Replies do; a
 refused rewrite leaves the comment for a later pass.
+
+**2026-12-07 (evening):** a comment on our post is answered with one or two emoji most of the time, words only for a
+question. Grok Imagine is off locally (the Operator's "stop with the grok imagine"). A second watched author, the
+Operator's Elon parody account, is read in the same Latest search as Elon; with `watched_reply_all_topics` every
+watched post a short warm Reply fits is answered, politics and the other exclusions still refused.
 
 **2026-12-07:** daily Grok Imagine series (`[series.*]` in creative.toml: couple, gta, cinematic, remake), Elon and
 Optimus the stars without Trump, no narrator (a review that hears one fails the clip); a comment on our post is liked
