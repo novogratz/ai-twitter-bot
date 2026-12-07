@@ -324,6 +324,13 @@ def _prepare_source(job, candidate, cycle):
     if not settings.get("REPLY_INVITED_ONLY"):
         return candidate
     from ..guards import reply_intent, reply_selection
+    # 2026-12-07: the follower floor first (a cached count costs nothing): 22 small accounts in three hours had
+    # their page opened, about 8 s of Safari each, only to be refused for it afterwards.
+    if why := _audience_refusal(candidate):
+        log.info("[%s] Author refused (%s): %s", job.label, why, candidate.url)
+        cycle.refusals["author below follower floor"] += 1
+        cycle.completed.add(candidate.url)
+        return None
     ready_feed = (settings.get("REPLY_BROAD_DISCOVERY") and settings.get("REPLY_FOR_YOU_FIRST")
                   and candidate.source == "FEED-SWEEP-FEED")
     # A fresh parent already found on For You is ready work: do not queue its
@@ -356,11 +363,6 @@ def _prepare_source(job, candidate, cycle):
     if not verdict:
         log.info("[%s] Full source refused (%s): %s", job.label, verdict.reason, candidate.url)
         cycle.refusals[verdict.refusal.value] += 1
-        cycle.completed.add(candidate.url)
-        return None
-    if why := _audience_refusal(candidate):
-        log.info("[%s] Author refused (%s): %s", job.label, why, candidate.url)
-        cycle.refusals["author below follower floor"] += 1
         cycle.completed.add(candidate.url)
         return None
     return refreshed
