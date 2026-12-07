@@ -78,6 +78,9 @@ class ReplyCall:
     provider: str | None = None
     profile: CallProfile = TEXT_PROFILE
     timeout: int | None = None
+    # The shared DELIVERY block (length, "SKIP is welcome"). A job whose template carries its own delivery and
+    # SKIP rules leaves it out (2026-12-07: under it, a fan's "I wish these were reel" was declined).
+    delivery: bool = True
 
     def __post_init__(self):
         if not isinstance(self.surface, Surface):
@@ -196,7 +199,7 @@ def _prompt(call: ReplyCall, author: str, text: str, context: str, language: str
         "domain": account.current().domain,
         "reply_max_chars": min(REPLY_MAX_CHARS, call.max_chars or REPLY_MAX_CHARS),
     })
-    delivery = _delivery(author) if call.profile.output is Output.TEXT else ""
+    delivery = _delivery(author) if call.delivery and call.profile.output is Output.TEXT else ""
     memory = _recent_memory()
     return "\n\n".join(filter(None, [personality_store.render_voice(language), prompt, delivery,
                                     memory, reply_wording.prompt_block(), *anchors]))
