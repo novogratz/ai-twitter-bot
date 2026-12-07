@@ -1,3 +1,11 @@
+2026-12-07, 09:40, the composer's resting progressbars are not a send — The Post-button wait of 08:55 held both GIF
+Replies after it (09:24, 09:34), and every GIF Reply from 08:43 had failed. Read live at 09:36 on an empty draft (bot
+stopped, nothing posted): with a GIF the Post button is enabled, and the dialog holds two progressbars at rest, a 3 px
+bar along its top at aria-valuenow 0 (there with or without media) and the character-count circle
+(`dual-phase-countdown-circle`). `_COMPOSER_LEFT` read any progressbar as "busy": after a keystroke X ignored, the
+Post button was never clicked (the 2026-12-06 fallback could not fire), and `_post_ready` always timed out. Only a bar
+under way (aria-valuenow above 0, or none) now counts as sending, beside a disabled button.
+
 2026-12-07, 08:56, every Reply likes what it answers — Benoit: "please always like a post when you reply to a post
 and like a reply when you reply to a reply". Locally `REPLY_PARENT_LIKE_SHARE=1.0` (0.8 since November 29, when
 one Reply in five shipped without a like to look less like a bot): every Reply, coach picks included, first likes

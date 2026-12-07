@@ -116,7 +116,12 @@ _COMPOSER_LEFT = r"""(() => { const vis = e => !!e && e.getClientRects().length 
     .filter(e => /^tweetTextarea_\d+$/.test(e.getAttribute('data-testid') || ''))
     .map(e => e.innerText || '').join(' ').trim();
   if (!b || !text) return 'closed';
-  if (b.getAttribute('aria-disabled') === 'true' || b.disabled || d.querySelector('[role="progressbar"]')) return 'busy';
+  // Read live 2026-12-07, 09:36: every open dialog holds two progressbars at rest, a 3 px bar along its top at
+  // aria-valuenow 0 and the character-count circle (dual-phase-countdown-circle). Only a bar under way is sending.
+  const sending = [...d.querySelectorAll('[role="progressbar"]')]
+    .filter(p => !p.closest('[data-testid="dual-phase-countdown-circle"]'))
+    .some(p => { const v = p.getAttribute('aria-valuenow'); return v === null || Number(v) > 0; });
+  if (b.getAttribute('aria-disabled') === 'true' || b.disabled || sending) return 'busy';
   if (__CLICK__) { b.click(); return 'clicked'; }
   return 'open'; })()"""
 
