@@ -350,3 +350,20 @@ def test_broad_mode_requires_the_author_follower_floor(followers, allowed, setti
     assert pipeline._audience_refusal(replace(candidate, coach="angle")) == "" and not read
     settings_override(REPLY_BROAD_MIN_FOLLOWERS=0)
     assert pipeline._audience_refusal(candidate) == "" and not read
+
+
+def test_a_small_account_is_refused_before_its_page_is_opened(monkeypatch, settings_override):
+    """2026-12-07: 22 small accounts in three hours had their page opened (about 8 s of Safari each) only to be refused
+    for the follower floor afterwards."""
+    from src.replies import direct_reply
+    from src.x import twitter_client
+    from tests.helpers import fresh
+    settings_override(REPLY_BROAD_DISCOVERY=True, REPLY_CURATED_MODE=True, REPLY_INVITED_ONLY=True,
+                      REPLY_BROAD_MIN_FOLLOWERS=1000)
+    opened = []
+    monkeypatch.setattr(twitter_client, "read_reply_source", lambda url: opened.append(url) or {"text": "SI model"})
+    monkeypatch.setattr(reply_selection, "profile", lambda author, refresh=False: {"followers": 360})
+    job = pipeline.Job("speed", "SPEED", direct_reply.reply_call)
+    cycle = pipeline.Cycle()
+    assert pipeline._prepare_source(job, pipeline.Candidate(fresh("fragment"), "SI model", "SEARCH-HOT"), cycle) is None
+    assert opened == [] and cycle.refusals["author below follower floor"] == 1

@@ -1,3 +1,11 @@
+2026-12-07, 13:25, fewer wasted page reads for Replies — From 12:00 to 13:20 the bot sent 5 Replies; the `[SAFARI]`
+reports showed Safari busy all the time and the Reply jobs waiting two to three minutes per turn. Two reads were
+waste: the coach job opened every post its report picked (about 8 s each) before the pipeline refused 7 of 8 as
+already answered, since the coach names the same posts report after report; a pick in the Replied store is now
+skipped unopened (`coach.run_coach_cycle`, logged "answered before, not opened"). And the follower floor was read
+after the post's page: 22 small accounts in three hours were opened for nothing; `_prepare_source` now asks
+`_audience_refusal` first (a cached count costs no read). No rule changes.
+
 2026-12-07, 12:50, an English post with "non-", "pour" or "bravo" is English; the coach's Elon picks keep no
 two-minute window — 86 sources were refused today "English-only account: detected en @ 100%": for someone else's
 post `content_guard.validate` also refused words French shares with English ("non-trivial", "non-profit", "pour",

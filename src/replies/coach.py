@@ -116,8 +116,16 @@ def run_coach_cycle():
         log.warning("[COACH] %s", line[:300])
     actions = reply_actions(report)[:settings.get("COACH_REPLIES_PER_REPORT")]
     candidates = []
+    from ..guards import replied_store
+    replied = replied_store.load_replied()
+    answered = 0
     for action in actions:
         coach_picks.pick(action["url"])
+        # 2026-12-07: the coach names the same posts report after report; each was opened (about 8 s of Safari)
+        # only for the pipeline to refuse it as already answered, 7 of 8 picks a report at noon.
+        if action["url"] in replied:
+            answered += 1
+            continue
         with work_priority.scope(work_priority.REPLY):
             page = twitter_client.read_reply_source(action["url"])
         if not page or not page.get("text"):
@@ -127,5 +135,6 @@ def run_coach_cycle():
                                                    coach=action["text"], likes=page.get("likes"), views=page.get("views")))
     cycle = reply_pipeline.Cycle()
     shipped = reply_pipeline.run(JOB, candidates, cycle, max_generations=len(candidates)) if candidates else 0
-    log.info("[COACH] Report %s: %d picks, %d answered; refusals=%s", clock, len(actions), shipped, dict(cycle.refusals))
+    log.info("[COACH] Report %s: %d picks, %d answered; %d answered before, not opened; refusals=%s", clock,
+             len(actions), shipped, answered, dict(cycle.refusals))
     return shipped

@@ -128,3 +128,19 @@ def test_the_reply_click_lets_a_coach_pick_of_the_watched_author_through_after_t
     from src.x import twitter_client
     source = inspect.getsource(twitter_client.reply_to_tweet)
     assert "and not watch_curation.fresh(tweet_url)\n                    and not coach_picks.picked(tweet_url))" in source
+
+
+def test_a_pick_we_already_answered_is_never_opened(following, monkeypatch):
+    """2026-12-07: the coach names the same posts report after report; at noon 7 of 8 picks were opened (about 8 s of
+    Safari each) only for the pipeline to refuse them as already answered."""
+    from src.guards import replied_store
+    first = "https://x.com/Jason/status/2128958470540116256"
+    replied = replied_store.CanonReplied()
+    replied.update([first])
+    monkeypatch.setattr(replied_store, "load_replied", lambda: replied)
+    opened = []
+    monkeypatch.setattr(coach.twitter_client, "read_reply_source",
+                        lambda url: opened.append(url) or {"text": "the full source of " + url, "likes": 3})
+    assert coach.run_coach_cycle() == 1
+    assert first not in opened and len(opened) == 1
+    assert coach_picks.picked(first)                     # still a pick: its own rules still hold elsewhere
