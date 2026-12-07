@@ -849,3 +849,24 @@ def test_a_new_episode_is_not_a_near_duplicate_on_the_series_words_alone(monkeyp
     assert content_guard.is_duplicate(SAGA_NIGHT)                       # the series words alone made it one
     assert not content_guard.is_duplicate(SAGA_NIGHT, frame=frame)
     assert content_guard.is_duplicate(SAGA_MORNING, frame=twitter_client._studio_frame(SAGA_MORNING))  # a rerun still is
+
+
+def test_a_large_60fps_file_of_another_length_is_not_the_clips_own(clock, agent):
+    """2026-12-06, 22:38: a 15 s 60 fps file of the WoW episode, shown large on the 30 s dance's page, was taken
+    as the dance's own; the review saw a griffin ride and the dance was made again for nothing."""
+    fake, renders, _ = agent
+    assert studio.run_studio_cycle() == 1                                      # a 30 s dance
+    _later(clock, 3)
+    fake["pages"][P1] = _page(_video(V2, 1920, 1080, 15.0))                   # shown large, 15 s
+    fake["facts"][V2] = {"fps": 60.0, "width": 1920, "height": 1080, "duration": 15.0, "audio": True}
+    assert studio.run_studio_cycle() == 1
+    row = renders.open_renders()[0]
+    assert row["state"] == "rendering" and not fake["posted"]
+    _later(clock, 3)                                                           # still shown large: nothing taken
+    fake["pages"][P1] = _page(_video(V2, 1920, 1080, 15.0), strip=[(V3, 1920, 1080, 29.6)])
+    fake["facts"][V3] = {"fps": 60.0, "width": 1920, "height": 1080, "duration": 29.6, "audio": True}
+    assert studio.run_studio_cycle() == 1 and renders.open_renders()[0]["state"] == "rendering"
+    _later(clock, 3)                                                           # its own 30 s cut, then its 60 fps file
+    fake["pages"][P1] = _page(_video(V1, 1280, 720, 30.0), strip=[(V3, 1920, 1080, 29.6)])
+    assert studio.run_studio_cycle() == 1
+    assert renders.open_renders()[0]["video"] == V3
