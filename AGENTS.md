@@ -8,6 +8,9 @@ sexual pose, sexual content, a child, violence, tragedy, protest or politics, no
 screenshot declines the clip (kept with the declined sources). A frame that cannot be read or judged never blocks.
 Links sent in the lab group skip it. Benoit's other ask, a redothat recipe chosen per video with @TresPoliBot, is
 open: our remakes still use the default recipe, with a rating and comment on each.
+Live from 11:56 every verdict was logged "Claude review unreadable" ('{"ok": false, "why": "two people, revealing
+outfits with bare midriff"}'): `_claude_review` asked every review for a 0-10 rating, and the check let the clips
+through, an anime clip with several people included. A review without a rating now needs only its own keys.
 
 2026-12-07, 09:40, the composer's resting progressbars are not a send — The Post-button wait of 08:55 held both GIF
 Replies after it (09:24, 09:34), and every GIF Reply from 08:43 had failed. Read live at 09:36 on an empty draft (bot

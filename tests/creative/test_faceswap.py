@@ -968,3 +968,17 @@ def test_the_frame_check_never_blocks_when_it_cannot_run(settings_override, monk
     assert faceswap._frame_refusal({"url": lead["url"], "poster": ""}, "Donald Trump") == ""
     settings_override(FACESWAP_FRAME_CHECK=False)
     assert faceswap._frame_refusal(lead, "Donald Trump") == ""
+
+
+def test_the_claude_review_reads_a_verdict_without_a_rating(monkeypatch, tmp_path):
+    """2026-12-07, 11:56: every opening-frame verdict ('{"ok": false, "why": ...}') was logged unreadable, since the
+    parser asked every review for a 0-10 rating; an anime clip with several people then went to redothat."""
+    import subprocess
+    answers = iter(['{"ok": false, "why": "two people, revealing outfits"}\n', '{"rating": 8, "notes": "ok"}',
+                    '{"notes": "no rating"}'])
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout=next(answers), stderr=""))
+    monkeypatch.setattr("src.core.llm_client._cli_path", lambda name: name)
+    assert faceswap._claude_review("p", [], tmp_path, keys=("ok", "why")) == {"ok": False,
+                                                                               "why": "two people, revealing outfits"}
+    assert faceswap._claude_review("p", [], tmp_path)["rating"] == 8
+    assert faceswap._claude_review("p", [], tmp_path) == {}                      # a rating review without its rating

@@ -269,7 +269,12 @@ def _claude_review(prompt: str, sheets, folder, keys=_SWAP_KEYS, tag: str = "[FA
         verdict = json.loads(match.group(0)) if match else {}
     except ValueError:
         verdict = {}
-    if not isinstance(verdict, dict) or type(verdict.get("rating")) is not int or not 0 <= verdict["rating"] <= 10:
+    # A rating review needs its 0-10 rating; any other review (2026-12-07: the opening-frame check's ok and why,
+    # whose every verdict read as unreadable at 11:56) needs all its keys.
+    readable = isinstance(verdict, dict) and (
+        type(verdict.get("rating")) is int and 0 <= verdict["rating"] <= 10 if "rating" in keys
+        else all(key in verdict for key in keys))
+    if not readable:
         log.info("%s Claude review unreadable (rc=%s): %r", tag, done.returncode, (done.stdout or done.stderr)[:200])
         return {}
     return verdict
