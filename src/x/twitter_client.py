@@ -1932,6 +1932,24 @@ _SWAP_TAG = re.compile(r"\(([^()]{2,40}?) version\)", re.I)
 _CREDIT_LINE = re.compile(r"^[ \t]*made with @grok\b.*$", re.I | re.M)
 
 
+def _studio_frame(caption: str) -> tuple:
+    """What every studio caption of a series repeats: the Account's `caption_frame` words (creative.toml) and the
+    cast's names in the caption, with their parts. The near-duplicate check reads a caption without them.
+
+    2026-12-06, 22:20: a 7/10 WoW Forever episode was refused as a near-duplicate of the 10:26 one: they shared
+    only the series' "POV: Elon and Optimus just ... in WoW Forever"."""
+    try:
+        from ..creative import config as creative_config
+        cfg = creative_config.load()
+        frame = list(cfg.caption_frame)
+        cast = [person for person, _label in cfg.faceswap_profiles]
+    except Exception:
+        frame, cast = [], []
+    names = [person for person in cast if person and person.casefold() in (caption or "").casefold()]
+    parts = [part for name in names for part in name.split() if len(part) >= 3]
+    return tuple(frame + names + parts)
+
+
 def _swap_frame(caption: str) -> tuple:
     """What every face-swap caption repeats: the "(Donald Trump version)" tag, the cast's names and their
     parts, and the credit line. The near-duplicate check reads a caption without them.
@@ -2105,7 +2123,7 @@ def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 1
             why = "" if ok else reason
         if not why and respect_list.scrub_text_or_skip(caption)[1]:
             why = "respect list"
-        if not why and content_guard.is_duplicate(caption):
+        if not why and content_guard.is_duplicate(caption, frame=_studio_frame(caption)):
             why = "near-duplicate of a recent post"
         if not why and not active_hours.is_active():
             why = "outside Waking hours"

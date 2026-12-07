@@ -1,3 +1,10 @@
+2026-12-06, 22:35, a WoW Forever episode is not a duplicate on the series words alone — At 22:20 the first clip the
+review passed (7/10, the royal gryphon episode) was refused at the post as a near-duplicate of the 10:26 episode: the
+two captions shared only "POV: Elon and Optimus just ... in WoW Forever", the series' own frame (Benoit's October
+pinned post). As for face swaps at 07:00, the studio's post check now reads a caption without its series words
+(`caption_frame` in creative.toml, the Account's own) and without the cast's names (`twitter_client._studio_frame`);
+the exact-text check still reads all of it. The refused clip was made ready again by hand after the restart.
+
 2026-12-06, 22:30, Grok Imagine clips reviewed before they post; four nights awake — Benoit in the lab group at
 11:03, on our 10:26 WoW Forever episode: "This was trash ... we hear two times the dialog and quality is really bad",
 on the 10:08 Christmas clip "This one was good", then "Please have an agent reviewing the grok imagine video before
