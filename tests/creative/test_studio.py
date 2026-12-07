@@ -802,3 +802,32 @@ def test_a_line_said_twice_is_a_repeat_but_not_whispers_filler():
 def test_a_clip_file_is_only_ever_fetched_from_groks_asset_host(tmp_path):
     for url in ("", "https://evil.example/clip.mp4", "file:///etc/passwd", "https://assets.grok.com/users/a/x.mov"):
         assert studio._clip_file({"file": url}, tmp_path) is None
+
+
+def test_a_clip_not_yet_shared_is_fetched_inside_a_grok_tab_never_the_front_one(monkeypatch, tmp_path):
+    """2026-12-06, 22:15: Grok's asset host answered 403 for the ready clip (a shared clip is public); the page's
+    session fetches it, in slices of the bytes it holds."""
+    import base64
+    from src.x import grok_imagine
+    data = b"\x00\x00\x00\x18ftypmp42" + bytes(range(256)) * 4000           # about a megabyte: two slices
+    calls = []
+
+    def run_js(code, wait=15, target_prefix=None, log_prefix=""):
+        calls.append(target_prefix)
+        if code == "location.origin":
+            return "https://grok.com"
+        if "fetch(" in code:
+            assert '"https://assets.grok.com/users/u/generated/v/generated_video.mp4"' in code
+            return "ok"
+        if code.startswith("JSON.stringify([window.__gvb"):
+            return json.dumps([len(data), ""])
+        if "subarray(" in code:
+            at = int(code.split("subarray(")[1].split(",")[0])
+            return base64.b64encode(data[at:at + 750000]).decode()
+        return "ok"
+    monkeypatch.setattr(grok_imagine.safari, "_run_js", run_js)
+    monkeypatch.setattr(grok_imagine.time, "sleep", lambda s: None)
+    path = grok_imagine.fetch_clip("https://assets.grok.com/users/u/generated/v/generated_video.mp4", tmp_path / "c.mp4")
+    assert path.read_bytes() == data and set(calls) == {"https://grok.com"}
+    with pytest.raises(grok_imagine.ImagineError):
+        grok_imagine.fetch_clip("https://evil.example/v.mp4", tmp_path / "d.mp4")

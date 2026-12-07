@@ -647,6 +647,76 @@ def discard_composer() -> bool:
     return False
 
 
+_ASSETS = "https://assets.grok.com/"
+_FETCH = r"""(() => { window.__gvb = null; window.__gve = null;
+  fetch(__URL__, {credentials: 'include'})
+    .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })
+    .then(b => { window.__gvb = new Uint8Array(b); })
+    .catch(e => { window.__gve = String(e); });
+  return 'ok'; })()"""
+_SLICE = r"""(() => { const u = window.__gvb.subarray(__AT__, __AT__ + 750000); let s = '';
+  for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
+  return btoa(s); })()"""
+
+
+def fetch_clip(url: str, target, *, timeout: int = 180, max_bytes: int = 250_000_000):
+    """A clip's file fetched inside a signed-in grok.com tab other than the front one, handed back in base64
+    slices of the bytes the page holds. Grok's asset host serves a clip not yet shared only with the session
+    (403 without it, measured 2026-12-06, 22:15; a shared one is public), and the front tab stays the bot's.
+    No Safari lock, as redothat's background tab. Raises ImagineError."""
+    import base64
+    from pathlib import Path
+    if not (str(url).startswith(_ASSETS) and str(url).endswith(".mp4")):
+        raise ImagineError("not a Grok clip file")
+    origin = "https://grok.com"
+
+    def js(code: str, wait: int = 15) -> str:
+        return safari._run_js(code, wait, target_prefix=origin, log_prefix="[IMAGINE]") or ""
+
+    opened = False
+    if js("location.origin", 8) != origin:
+        if not safari.open_background_tab(PAGE):
+            raise ImagineError("no grok.com tab for the fetch")
+        opened = True
+        deadline = time.monotonic() + 25
+        while time.monotonic() < deadline and js("document.readyState", 8) != "complete":
+            time.sleep(1)
+    try:
+        if js(_FETCH.replace("__URL__", json.dumps(url))) != "ok":
+            raise ImagineError("clip fetch did not start")
+        deadline, size = time.monotonic() + timeout, 0
+        while time.monotonic() < deadline:
+            time.sleep(1.5)
+            try:
+                size, error = json.loads(js("JSON.stringify([window.__gvb ? window.__gvb.length : 0, "
+                                            "window.__gve || ''])", 8) or '[0, ""]')
+            except (TypeError, ValueError):
+                size, error = 0, ""
+            if error:
+                raise ImagineError(f"clip fetch failed ({str(error)[:80]})")
+            if size:
+                break
+        else:
+            raise ImagineError("clip fetch did not finish")
+        if size > max_bytes:
+            raise ImagineError(f"clip too large ({size} bytes)")
+        parts = []
+        for at in range(0, size, 750_000):
+            part = js(_SLICE.replace("__AT__", str(at)), 30)
+            if not part:
+                raise ImagineError("clip slice unreadable")
+            parts.append(base64.b64decode(part))
+        data = b"".join(parts)
+    finally:
+        js("(() => { window.__gvb = null; window.__gve = null; return 'ok'; })()", 8)
+        if opened:
+            safari.close_background_tab(PAGE)
+    if len(data) != size or data[4:8] != b"ftyp":
+        raise ImagineError("fetched clip is not an MP4")
+    Path(target).write_bytes(data)
+    return Path(target)
+
+
 def close_tab_on(*hosts: str) -> bool:
     """Close the front tab only when it shows one of `hosts`: never a tab of the Operator's."""
     url = front_url()

@@ -720,25 +720,15 @@ _REVIEW_KEYS = ("rating", "glitches", "repeat", "readable", "energy", "safe", "n
 
 
 def _clip_file(row: dict, folder: Path):
-    """The clip's 60 fps file from Grok's asset host, which serves it without cookies (measured 2026-12-06): no
-    Safari. None when it cannot be read."""
-    import shutil
-    import urllib.request
+    """The clip's 60 fps file, fetched inside a signed-in grok.com background tab: Grok's asset host serves a clip
+    not yet shared only with the session (403 without it, 2026-12-06). None when it cannot be read."""
     url = str(row.get("file") or "")
     if not url.startswith(_ASSETS) or not url.endswith(".mp4"):
         return None
-    path = folder / "clip.mp4"
-    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Safari/605.1.15"})
     try:
-        with urllib.request.urlopen(request, timeout=60) as answer, open(path, "wb") as out:
-            got = 0
-            while chunk := answer.read(1 << 20):
-                got += len(chunk)
-                if got > _MAX_CLIP_BYTES:
-                    return None
-                out.write(chunk)
-    except (OSError, ValueError) as exc:
-        log.info("[STUDIO] Clip file %s unreadable (%s).", url, type(exc).__name__)
+        path = grok_imagine.fetch_clip(url, folder / "clip.mp4", max_bytes=_MAX_CLIP_BYTES)
+    except grok_imagine.ImagineError as exc:
+        log.info("[STUDIO] Clip file %s unreadable (%s).", url, exc)
         return None
     return path if path.stat().st_size > 100_000 else None
 
