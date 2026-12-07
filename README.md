@@ -15,7 +15,10 @@
   the hottest fresh AI post; up to three extra posts from the coach's ideas. With `CREATIVE_60FPS` each
   clip is made in Grok's Agent mode (with `CREATIVE_STILL_FIRST`, from an opening still ChatGPT draws in its
   own Safari tab), converted by the Agent with ffmpeg to 1080p at 60 fps, and posted
-  only once its frame rate measures 50 fps or more. The songs stay in `accounts/<account>/dance_music/`,
+  only once its frame rate measures 50 fps or more. With `CREATIVE_REVIEW` an agent first rates the 60 fps
+  clip from ten frames and its dialog (transcribed on the Mac with Whisper); under `CREATIVE_MIN_RATING` (6), or
+  saying a line twice, it is made once more from a storyboard rewritten from the review, and dropped (kept in
+  `creative_renders.json`) when that one fails too. The songs stay in `accounts/<account>/dance_music/`,
   out of git.
 - **Face swaps** (`FACESWAP_ENABLED`, 2026-12-05): viral clips with one or two big, clear faces
   remade on redothat.ai in Safari with Elon, Trump, Jensen or Dario in turn, reviewed on sampled

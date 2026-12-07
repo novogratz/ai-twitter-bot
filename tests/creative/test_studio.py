@@ -710,3 +710,95 @@ def test_the_operators_ending_closes_every_agent_request_even_after_a_long_story
     assert asked.endswith(studio._OPERATOR_ENDING) and len(asked) <= 3950
     assert "60 fps) during the entire video" in asked and "one final round" in asked
     assert "dynamic and energetic" in asked and "slow smooth camera" not in asked
+
+
+V3 = "9f1c2d3e-0000-4000-8000-000000000003"
+
+
+def _ready_dance(clock, fake, renders, video, page_main=V1):
+    """Start the 08:45 dance (or its redo) and bring its 60 fps `video` onto its page."""
+    _later(clock, 3)
+    fake["pages"][P1] = _page(_video(page_main, 1280, 720, 30.0), strip=[(video, 1920, 1080, 29.5)])
+    fake["facts"][video] = {"fps": 60.0, "width": 1920, "height": 1080, "duration": 29.5, "audio": True}
+    assert studio.run_studio_cycle() == 1
+
+
+def test_a_clip_under_the_bar_is_made_once_more_from_a_fixed_storyboard_then_dropped(clock, agent, settings_override,
+                                                                                      monkeypatch):
+    """The Operator, 2026-12-06, 11:03: "Please have an agent reviewing the grok imagine video before posting. If the
+    grade is not good enough, update prompt and update video on grok imagine. If it's still not satisfying after a
+    second prompt, discard it and save it in your data base." """
+    fake, renders, _ = agent
+    settings_override(CREATIVE_REVIEW=True, CREATIVE_MIN_RATING=7)
+    said = []
+    from src.creative import lab_chat
+    monkeypatch.setattr(lab_chat, "say", lambda text: said.append(text) or True)
+    reviewed = []
+    monkeypatch.setattr(studio, "review_clip", lambda row: reviewed.append(row["id"]) or {
+        "rating": 4, "notes": "faces morph at 3 s, the dancers barely move", "suggestion": "one wide shot, fast hits",
+        "post": False, "why": "rated 4/10, below 7", "transcript": ""})
+    asked = _answer(monkeypatch, {"caption": "TECKTONIK AT THE WHITE HOUSE 🇺🇸🕺🔥",
+                                  "prompt": "The SI team dances, Trump and Elon in the middle",
+                                  "skip": False})
+    assert studio.run_studio_cycle() == 1                                      # the dance starts
+    _ready_dance(clock, fake, renders, V2)
+    first = renders.open_renders()[0]
+    assert (first["state"], first["file"]) == ("ready", "")
+
+    _answer(monkeypatch, {"prompt": "FIXED: one wide shot of the South Lawn, fast hits on every beat"})
+    assert studio.run_studio_cycle() == 1                                      # reviewed 4/10: made again
+    assert renders.get(first["id"])["state"] == "redone" and renders.get(first["id"])["rating"] == 4
+    redo = renders.open_renders()[0]
+    assert (redo["attempt"], redo["first"], redo["track"], redo["slot"], redo["caption"]) == (
+        2, first["id"], "SI Tektonik", first["slot"], first["caption"])
+    prompt, audio = fake["submitted"][-1]
+    assert "FIXED: one wide shot" in prompt and audio.name == "si_tektonik.mp3"
+    assert "rated 4/10" in said[-1] and "Made again once" in said[-1]
+
+    _ready_dance(clock, fake, renders, V3)                                     # the redo's own 60 fps version
+    assert renders.get(redo["id"])["video"] == V3
+    assert studio.run_studio_cycle() == 1                                      # second review fails: dropped
+    gone = renders.get(redo["id"])
+    assert gone["state"] == "rejected" and gone["rating"] == 4 and "faces morph" in gone["review"]
+    assert "dropped after 2 tries" in said[-1] and not fake["posted"]
+    assert first["slot"] in renders.slots_taken(clock["at"]) and studio.due_slot(clock["at"]) is None
+    assert reviewed == [first["id"], redo["id"]]
+
+
+def test_a_clip_at_the_bar_posts_after_its_review(clock, agent, settings_override, monkeypatch):
+    fake, renders, _ = agent
+    settings_override(CREATIVE_REVIEW=True, CREATIVE_MIN_RATING=7)
+    monkeypatch.setattr(studio, "review_clip", lambda row: {
+        "rating": 8, "notes": "clean, fast", "suggestion": "", "post": True, "why": "", "transcript": ""})
+    assert studio.run_studio_cycle() == 1
+    _ready_dance(clock, fake, renders, V2)
+    assert studio.run_studio_cycle() == 1 and not fake["posted"]             # the review
+    assert renders.open_renders()[0]["rating"] == 8
+    assert studio.run_studio_cycle() == 1 and len(fake["posted"]) == 1       # then the post
+
+
+def test_a_review_that_never_runs_does_not_stop_the_studio(clock, agent, settings_override, monkeypatch):
+    fake, renders, _ = agent
+    settings_override(CREATIVE_REVIEW=True)
+    monkeypatch.setattr(studio, "review_clip", lambda row: {"retry": True, "why": "review unavailable (TimeoutExpired)"})
+    assert studio.run_studio_cycle() == 1
+    _ready_dance(clock, fake, renders, V2)
+    for _ in range(studio._REVIEW_TRIES):
+        assert studio.run_studio_cycle() == 1 and not fake["posted"]
+    row = renders.open_renders()[0]
+    assert row["review"].startswith("unreviewed") and row["review_tries"] == studio._REVIEW_TRIES
+    assert studio.run_studio_cycle() == 1 and len(fake["posted"]) == 1
+
+
+def test_a_line_said_twice_is_a_repeat_but_not_whispers_filler():
+    """2026-12-06: the 10:26 WoW episode said "The capital is open." twice ("we hear two times the dialog")."""
+    wow = [[0.0, 9.2, "The capital is open."], [9.2, 10.2, "The capital is open."], [10.2, 12.0, "We ride at sunrise."]]
+    assert studio._repeated_line(wow) == "The capital is open."
+    assert studio._repeated_line([[0, 1, "Thank you for watching!"], [1, 2, "Thank you for watching!"]]) == ""
+    assert studio._repeated_line([[0, 1, "Let's go!"], [1, 2, "Let's go!"]]) == ""              # two words: a cheer
+    assert studio._repeated_line([[0, 1, "We ride at sunrise."], [1, 2, "The capital is open."]]) == ""
+
+
+def test_a_clip_file_is_only_ever_fetched_from_groks_asset_host(tmp_path):
+    for url in ("", "https://evil.example/clip.mp4", "file:///etc/passwd", "https://assets.grok.com/users/a/x.mov"):
+        assert studio._clip_file({"file": url}, tmp_path) is None

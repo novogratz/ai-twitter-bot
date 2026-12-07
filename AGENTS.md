@@ -1,3 +1,21 @@
+2026-12-06, 22:30, Grok Imagine clips reviewed before they post; four nights awake — Benoit in the lab group at
+11:03, on our 10:26 WoW Forever episode: "This was trash ... we hear two times the dialog and quality is really bad",
+on the 10:08 Christmas clip "This one was good", then "Please have an agent reviewing the grok imagine video before
+posting. If the grade is not good enough, update prompt and update video on grok imagine. If it's still not
+satisfying after a second prompt, discard it and save it in your data base." The lab bot passed it on and it waited
+until 22:00. With `CREATIVE_REVIEW` (on locally) a clip whose 60 fps version is found is reviewed before its post
+(`studio._review_render`): its file comes straight from Grok's asset host (served without cookies: no Safari), its
+dialog is transcribed on the Mac by Whisper small through `uv run --with mlx-whisper` (not for a dance, whose song
+repeats on purpose), and ten frames go to a fresh Codex session, Claude while Codex is locked
+(`faceswap._claude_review` now takes the keys it asks for). Under `CREATIVE_MIN_RATING` (6), not safe, or a line of
+three words or more said twice (`studio._repeated_line`), the storyboard is rewritten by Grok from the review and
+the clip made once more (`attempt` 2); a second failure leaves it `rejected` in `creative_renders.json` with its
+rating, review and dialog, holding its slot and source. Run live on the two clips he named: the WoW episode 5/10,
+"The capital is open." at 0.0 s and 9.2 s; the Christmas clip 6/10, hence the bar at 6. A review that cannot run is
+tried five times, then the clip posts unreviewed. At 11:26: "Don't sleep for 4 days straight":
+`AWAKE_72H_START=2026-12-06T23:00:00-05:00` and `SKIP_SLEEP_NIGHT_DATE=2026-12-09` locally keep the bot awake the
+nights of December 6 to 9.
+
 2026-12-06, 20:00, crazy fast dances, single-shot face swaps, our own links — Benoit in the lab group at 19:37,
 on our 19:35 Tektonik dance: "It doesn't look like they are dancing crazy breakdance we need them to do fast
 movement dances this sucks get better for future grok imagine". The dance brief (creative.toml, read at each studio

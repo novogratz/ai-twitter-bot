@@ -2754,3 +2754,14 @@ first-viewer, excluded topics, the 16-hour view rule) is unchanged.
 use chat gpt to generate photos". With `CREATIVE_STILL_FIRST` a Grok Imagine clip starts from an opening still
 ChatGPT draws in Safari; nothing is published by ChatGPT, the post is still Grok's own clip through Post to X,
 under every check of the studio.
+
+2026-12-06, every Grok Imagine clip reviewed before it posts; four nights awake — The Operator in the lab group at
+11:03, on a WoW Forever episode: "we hear two times the dialog and quality is really bad", then "Please have an
+agent reviewing the grok imagine video before posting. If the grade is not good enough, update prompt and update
+video on grok imagine. If it's still not satisfying after a second prompt, discard it and save it in your data
+base." With `CREATIVE_REVIEW` a clip posts only once a fresh session rates it `CREATIVE_MIN_RATING` (6) or more on
+ten frames and its dialog, safe, and without a line said twice; otherwise it is made once more from a storyboard
+rewritten from the review, and a second failure drops it for good (its slot and source are not made again that
+day). This adds a check; no limit is raised. At 11:26: "Don't sleep for 4 days straight": `AWAKE_72H_START`
+(December 6, 23:00 Toronto, 72 hours) and `SKIP_SLEEP_NIGHT_DATE` (December 9) keep the bot awake the nights of
+December 6 to 9; normal sleep comes back on the night of December 10. Stop requests still win.
