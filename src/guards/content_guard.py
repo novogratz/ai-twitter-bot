@@ -673,9 +673,14 @@ def validate(text: str, kind: str = "original", *, source_language: str = "", so
                        and not any(m in folded for m in _FR_MARKERS if m not in (" on ", " son ")))
         title = ((short_title and kind == "original" or short_reaction and kind == "reply")
                  and (lang == "unknown" or shared_only) and len(text) <= 45)
+        # 2026-12-07: an English source holding a word both languages share ("non-trivial", "non-profit",
+        # "pour", "bravo") was refused as French although read as English at 80-100%: 86 refusals in a day, 80
+        # of them one post of the watched author's, re-read at every turn. Those words refuse a source only when
+        # the detector does not read it as English; French prose and the unambiguous French cues still refuse.
+        confident_english = lang == "en" and conf >= 0.75
         if ((lang != "en" and not short_english and not source_english and not title)
                 or reply_language.looks_french(prose) or _UNAMBIGUOUS_FRENCH_CUES.search(prose)
-                or (kind == "source" and _FRENCH_REPLY_CUES.search(prose))):
+                or (kind == "source" and not confident_english and _FRENCH_REPLY_CUES.search(prose))):
             return (False, f"English-only account: detected {lang} @ {conf:.0%}")
     return (True, "")
 

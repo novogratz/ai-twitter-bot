@@ -345,9 +345,12 @@ def _prepare_source(job, candidate, cycle):
         lane = reply_selection.source_lane(candidate.url, text, candidate.source)
         reply_selection.remember(candidate.url, text, lane, page)
     refreshed = replace(candidate, text=text, likes=page.get("likes"), views=page.get("views"))
-    if reply_selection.broad() and account.watched_url(candidate.url):
+    from ..core import coach_picks
+    if reply_selection.broad() and account.watched_url(candidate.url) and not coach_picks.picked(candidate.url):
         from ..guards import watch_curation
         # 2026-11-25: this still carried the old sixty seconds after the window became a setting.
+        # 2026-12-07: never on a coach pick: the coach names the watched author's posts minutes or hours later, and
+        # each report from 12:00 lost its Elon pick as "buffered source freshness expired".
         refreshed = replace(refreshed, expires_at=x_urls.posted_at(candidate.url).timestamp() + watch_curation.window())
     verdict = _parent_verdict(job, refreshed)
     if not verdict:

@@ -2793,3 +2793,12 @@ and like a reply when you reply to a reply". This supersedes the November 29 sha
 "one Reply in five ships without a like"): locally 1.0, so every Reply first likes its exact parent and the like is
 seen on the page; a comment on our post is liked before its answer. A like that cannot be confirmed still stops the
 Reply. No other like, follow or Reply limit changes.
+
+2026-12-07, an English source is not French for one shared word; the coach's Elon picks keep no two-minute window —
+86 sources were refused in a day as "English-only account: detected en @ 100%": for someone else's post, words
+French shares with English ("non-trivial", "non-profit", "pour", "bravo") refused it whatever the detector read, 80
+times on one post of the watched author's. Those words now refuse a source only when it is not read as English at
+75% or more; French prose and the unambiguous French cues still refuse it, and nothing changes for our own text. A
+coach pick of the watched author's post is no longer held to the priority watch's two-minute window (the coach names
+posts up to four hours old, as the Operator's "do everything he says" asks); one Reply per post for ever, the parent
+like and the daily ceilings still hold.
