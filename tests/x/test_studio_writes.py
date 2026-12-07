@@ -370,3 +370,13 @@ def test_a_post_button_still_disabled_after_a_gif_holds_the_send(monkeypatch):
     assert not twitter_client._post_ready(5)
     monkeypatch.setattr(twitter_client, "_composer_left", lambda *, click: "closed")
     assert twitter_client._post_ready(5)                    # nothing to wait for: the send goes on as before
+
+
+
+def test_the_composer_check_ignores_the_resting_bar_and_the_character_circle():
+    """2026-12-07, 09:36, read live on an empty draft with a GIF: the Post button enabled, and two progressbars at
+    rest, the top bar at aria-valuenow 0 and the character-count circle. The old check read either as sending: the
+    Post button was never clicked after an ignored keystroke, and every GIF Reply from 08:43 failed."""
+    script = twitter_client._COMPOSER_LEFT
+    assert "dual-phase-countdown-circle" in script and "aria-valuenow" in script
+    assert "d.querySelector('[role=\"progressbar\"]')" not in script
