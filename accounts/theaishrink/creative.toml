@@ -93,9 +93,10 @@ Tesla and SpaceX are ALWAYS in the middle of the formation and of every shot, th
 at most three of: Jensen Huang of Nvidia, Sam Altman of OpenAI, Dario Amodei of Anthropic, Mark Zuckerberg
 of Meta, a Tesla Optimus robot. Name each one with the company in the prompt. A tight, joyful, perfectly
 synchronized choreography on THE SONG GIVEN BELOW (its own dance style), a beat drop, confetti or flags,
-everyone smiling and looking great. DYNAMIC AND ENERGETIC (2026-12-06: "more dynamic dance it feels a bit
-slow"): fast, sharp, high-energy moves on every beat (hits, jumps, spins, slides, power moves), never a slow
-sway. CLEAN RENDER (2026-12-06: "so many glitches"): a wide shot of the whole group with one smooth, fast
+everyone smiling and looking great. CRAZY FAST (2026-12-06: "more dynamic dance it feels a bit slow", then
+"we need them to do fast movement dances"): full speed from the first frame to the last, sharp hits on every
+beat, jumps, spins, slides, and on every drop breakdance power moves (windmills, flares, flips); never a slow
+sway, never a pause. CLEAN RENDER (2026-12-06: "so many glitches"): a wide shot of the whole group with one smooth, fast
 camera move riding the beat (a push-in or a half orbit), then at most one cut to a medium shot of Trump and
 Elon; no shaky or whipping camera, no crowd close to the lens, hands empty.
 Tie it to today when there is a reason (a holiday, a big launch, Friday, a record): costumes, props and
@@ -104,9 +105,10 @@ BREAKDANCE BATTLE (every other dance; the Operator, 2026-12-06: "more dances vid
 breakdances"): when the line below says so, the dance is a breakdance battle in a circle of cheering cast and
 crowd on the same kind of grand stage: President Donald Trump and Elon Musk at the front of the circle in the
 middle of the frame, hyping and doing big toprock steps on the beat, while ONE dancer at a time in the centre
-(a Tesla Optimus robot, then Elon Musk) does a few clean power moves: toprock, a smooth backspin, one big
-freeze pose that lands on the beat drop, the crowd exploding. One steady wide shot of the circle, at most one
-cut to Trump and Elon cheering; big simple moves, never a tangle of limbs. The caption
+(a Tesla Optimus robot, then Elon Musk) goes crazy at full speed (2026-12-06: "It doesn't look like they are
+dancing crazy breakdance"): rapid footwork, windmills, flares, a headspin, an air flip, chained without a
+pause, one big freeze on the beat drop, the crowd exploding. One wide shot of the circle with a fast smooth
+orbit, at most one cut to Trump and Elon cheering. The caption
 is short and festive, in capitals when it celebrates something, with two to six emoji, like "HAPPY
 THANKSGIVING 🇺🇸🇺🇸❤️❤️🦃🦃"; the credit line is added for you."""
 
@@ -118,7 +120,7 @@ dance_tracks = [
   { file = "si_tektonik.mp3", title = "SI Tektonik", moves = "tecktonik electro dance: fast windmill arms, hands circling the head, sharp sliding footwork" },
   { file = "mayahi.mp3", title = "Mayahi (Dragostea Din Tei)", moves = "the Numa Numa party dance: big arm waves, head bobs, jumping in sync, pure joy" },
   { file = "ymca.m4a", title = "YMCA", moves = "the YMCA dance: arms spelling Y-M-C-A together on the chorus, clapping, marching in place" },
-  { file = "agi_is_coming.mp3", title = "AGI is Coming", moves = "an epic stadium anthem dance: slow powerful build, then a huge synchronized drop with fists in the air" },
+  { file = "agi_is_coming.mp3", title = "AGI is Coming", moves = "an epic stadium anthem dance: fast pounding steps from the first beat, a huge synchronized drop with jumps and fists in the air" },
   { file = "just_elon.m4a", title = "Just Elon", moves = "a cool swagger dance: shoulder shimmies, finger points at the camera, Elon spotlighted in the center" },
 ]
 
@@ -162,6 +164,11 @@ credit = "Made with @grok @imagine"
 # and a film-news clip both came back with the original face (1/10). No scene, movie or trailer queries, and
 # every search leaves film and TV posts out.
 faceswap_queries = [
+  # The Operator, 2026-12-06, 16:12: "Usually when the face is close to caméra it works better / And when there
+  # is only 1 caméra plan in the video": three searches for single-shot, close-face clips first.
+  "(\"talking to the camera\" OR \"front camera\" OR facetime OR \"mirror selfie\" OR \"in the car\" OR \"car video\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(\"lip sync\" OR lipsync OR \"sing along\" OR singalong OR \"mouthing the words\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(\"get ready with me\" OR grwm OR \"day in my life\" OR \"honest opinion\" OR \"hot take\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
   "(speech OR monologue OR \"stand up\" OR standup OR comedian) filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
   "(interview OR podcast OR \"street interview\" OR \"asked him\" OR \"asked her\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
   "(dance OR dancing OR \"dance challenge\" OR choreography OR \"dance trend\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",

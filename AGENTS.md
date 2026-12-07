@@ -1,3 +1,15 @@
+2026-12-06, 20:00, crazy fast dances, single-shot face swaps, our own links — Benoit in the lab group at 19:37,
+on our 19:35 Tektonik dance: "It doesn't look like they are dancing crazy breakdance we need them to do fast
+movement dances this sucks get better for future grok imagine". The dance brief (creative.toml, read at each studio
+turn) now asks for CRAZY FAST dances: full speed from the first frame to the last, sharp hits on every beat, and
+breakdance power moves (windmills, flares, flips) on every drop, never a slow sway or a pause; in a breakdance
+battle each dancer chains rapid footwork, windmills, flares, a headspin and an air flip without a pause. At 16:12:
+"Usually when the face is close to caméra it works better / And when there is only 1 caméra plan in the video":
+three face-swap searches for single-shot, close-face clips (talking to the camera, car and mirror selfies, lip sync,
+GRWM) come first. His 19:37 link was ".../status/<id>/video/1?a=..." and the /video/1 suffix hid that it was our own
+post: it was queued as a face-swap source (twice today; redothat could not fetch either). `lab_chat._ours` reads
+the status part of a share link.
+
 2026-12-06, 17:00, a failed render says why — Three remakes in a row failed at 16:34, 16:38 and 16:50, logged as a
 bare "failed"; redothat's home page showed "The painted face exceeds 110% of the source face width." for each (five
 today, Trump, Jensen and Elon alike, told to the lab group by hand at 16:55). The generation page shows the reason

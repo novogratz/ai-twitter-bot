@@ -140,10 +140,18 @@ def poll() -> list:
 DELETE = re.compile(r"\b(delete|remove|take (?:it |this )?down|supprime|efface)\b", re.I)
 
 
+# A status link as X's share button writes it: the status, then perhaps /video/1 or /photo/1 and a query.
+_STATUS_PART = re.compile(r"https?://(?:www\.|mobile\.|m\.)?(?:x|twitter)\.com/[A-Za-z0-9_]{1,15}/status/\d+", re.I)
+
+
 def _ours(link: str) -> str:
-    """The canonical URL when the link is a status of ours, else ""."""
+    """The canonical URL when the link is a status of ours, else "".
+
+    2026-12-06, 19:37: Benoit sent our 19:35 clip as ".../status/<id>/video/1?a=...&s=46" with his feedback on it;
+    the /video/1 suffix hid that it was ours and it was queued as a face-swap source (twice that day)."""
     from ..x import x_urls
-    url = x_urls.canonical_status_url(link) or ""
+    found = _STATUS_PART.match(link or "")
+    url = x_urls.canonical_status_url(found.group(0) if found else link) or ""
     return url if url and x_urls.author(url) in account.own_handles() else ""
 
 
