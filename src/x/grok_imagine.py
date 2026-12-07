@@ -648,11 +648,27 @@ def discard_composer() -> bool:
 
 
 _ASSETS = "https://assets.grok.com/"
-_FETCH = r"""(() => { window.__gvb = null; window.__gve = null;
-  fetch(__URL__, {credentials: 'include'})
-    .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })
-    .then(b => { window.__gvb = new Uint8Array(b); })
-    .catch(e => { window.__gve = String(e); });
+# The file comes in 4 MB ranges: in a hidden tab never shown, the whole file in one request never arrived (2026-12-07,
+# 02:45: pending for minutes, no bytes, no error), while a 3 MB range came back in 307 ms in that same tab.
+_FETCH = r"""(() => { window.__gvb = null; window.__gve = null; window.__gvp = 0;
+  const url = __URL__, step = 4000000, parts = [];
+  const next = at => fetch(url, {credentials: 'include', headers: {Range: 'bytes=' + at + '-' + (at + step - 1)}})
+    .then(r => {
+      if (r.status === 416) return null;
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.arrayBuffer().then(b => ({status: r.status, bytes: new Uint8Array(b)}));
+    })
+    .then(got => {
+      if (got) { parts.push(got.bytes); window.__gvp += got.bytes.length; }
+      if (!got || got.status === 200 || got.bytes.length < step) {
+        const all = new Uint8Array(window.__gvp); let o = 0;
+        for (const p of parts) { all.set(p, o); o += p.length; }
+        window.__gvb = all; return;
+      }
+      if (window.__gvp > __MAX__) throw new Error('too large');
+      return next(at + step);
+    });
+  next(0).catch(e => { window.__gve = String(e); });
   return 'ok'; })()"""
 _SLICE = r"""(() => { const u = window.__gvb.subarray(__AT__, __AT__ + 750000); let s = '';
   for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
@@ -682,7 +698,7 @@ def fetch_clip(url: str, target, *, timeout: int = 180, max_bytes: int = 250_000
         while time.monotonic() < deadline and js("document.readyState", 8) != "complete":
             time.sleep(1)
     try:
-        if js(_FETCH.replace("__URL__", json.dumps(url))) != "ok":
+        if js(_FETCH.replace("__URL__", json.dumps(url)).replace("__MAX__", str(int(max_bytes)))) != "ok":
             raise ImagineError("clip fetch did not start")
         deadline, size = time.monotonic() + timeout, 0
         while time.monotonic() < deadline:
