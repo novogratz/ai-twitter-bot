@@ -103,3 +103,65 @@ def test_manual_posts_are_never_judged_unless_the_operator_turned_it_on(posts, m
     monkeypatch.setattr(reply_metrics, "own_posts", lambda **k: pytest.fail("profile read"))
     monkeypatch.setattr(twitter_client, "delete_own_post", lambda url: pytest.fail("deleted"))
     post_cleanup.run_post_cleanup_cycle()
+
+
+# Operator, 2026-12-07: "delete the posts of the day that are low quality with low views - I let you judge how a
+# successful post is or not ... Do this periodically 3 to 4 times a day", then "I mean delete on Twitter as well".
+def _row(now, hours_ago, views, n, pinned=False):
+    return {"url": f"https://x.com/thesimaximalist/status/21300000000000000{n:02d}", "at": now - timedelta(hours=hours_ago),
+            "text": f"post {n}", "views": views, "likes": 1, "pinned": pinned}
+
+
+@pytest.fixture
+def day(posts, settings_override):
+    settings_override(POST_CLEANUP_HOURS=16, POST_CLEANUP_DAY_VIEWS_PER_HOUR=100, POST_CLEANUP_DAY_HOURS=3,
+                      POST_CLEANUP_DAY_TIMES="11:00,15:00,19:00,23:00")
+    return active_hours.now_local().replace(hour=15, minute=30, second=0, microsecond=0)
+
+
+def test_a_post_of_the_day_needs_100_views_an_hour_up_to_the_16_hour_floor(day):
+    assert post_cleanup.day_floor(timedelta(hours=3)) == 300
+    assert post_cleanup.day_floor(timedelta(hours=5, minutes=30)) == 550
+    assert post_cleanup.day_floor(timedelta(hours=20)) == 1000
+
+
+def test_each_day_pass_runs_once_within_two_hours_of_its_time(day, settings_override):
+    key = post_cleanup.day_pass_due(day)
+    assert key == f"{day.date().isoformat()} 15:00"
+    assert post_cleanup.day_pass_due(day.replace(hour=10, minute=59)) == ""
+    assert post_cleanup.day_pass_due(day.replace(hour=17, minute=0)) == ""
+    assert post_cleanup.day_pass_due(day.replace(hour=11, minute=0)).endswith(" 11:00")
+    post_cleanup_store.mark_day_pass(key)
+    assert post_cleanup.day_pass_due(day) == ""
+    settings_override(POST_CLEANUP_DAY_VIEWS_PER_HOUR=0)
+    assert post_cleanup.day_pass_due(day.replace(hour=19, minute=5)) == ""
+
+
+def test_a_day_pass_deletes_only_old_weak_unpinned_posts_weakest_first(day, monkeypatch):
+    rows = [_row(day, 4, 250, 1), _row(day, 1, 40, 2), _row(day, 4, 900, 3), _row(day, 6, 10, 4, pinned=True),
+            _row(day, 7, 120, 5), _row(day, 5, None, 6)]
+    monkeypatch.setattr(reply_metrics, "last_own_posts", lambda max_age_seconds=3600: rows)
+    deleted = []
+    monkeypatch.setattr(twitter_client, "delete_own_post", lambda url: deleted.append(url) or WriteOutcome.SHIPPED)
+    post_cleanup._day_pass(day, "key")
+    assert deleted == [rows[4]["url"], rows[0]["url"]]
+    assert post_cleanup_store.STATE.read()["posts"][rows[0]["url"]]["decision"] == "deleted"
+    assert post_cleanup_store.day_pass_done("key")
+
+
+def test_a_day_pass_deletes_six_at_most(day, monkeypatch):
+    rows = [_row(day, 5, n, n) for n in range(10)]
+    monkeypatch.setattr(reply_metrics, "last_own_posts", lambda max_age_seconds=3600: rows)
+    deleted = []
+    monkeypatch.setattr(twitter_client, "delete_own_post", lambda url: deleted.append(url) or WriteOutcome.SHIPPED)
+    post_cleanup._day_pass(day, "key")
+    assert deleted == [row["url"] for row in rows[:6]]
+
+
+def test_a_misread_page_judges_nothing_and_the_pass_comes_back(day, monkeypatch):
+    rows = [_row(day, 5, None, 1), _row(day, 5, None, 2), _row(day, 5, 10, 3)]
+    monkeypatch.setattr(reply_metrics, "last_own_posts", lambda max_age_seconds=3600: [])
+    monkeypatch.setattr(reply_metrics, "own_posts_today", lambda max_views=10: rows)
+    monkeypatch.setattr(twitter_client, "delete_own_post", lambda url: pytest.fail("deleted"))
+    post_cleanup._day_pass(day, "key")
+    assert not post_cleanup_store.day_pass_done("key")

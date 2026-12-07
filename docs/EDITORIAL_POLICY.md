@@ -2802,3 +2802,17 @@ times on one post of the watched author's. Those words now refuse a source only 
 coach pick of the watched author's post is no longer held to the priority watch's two-minute window (the coach names
 posts up to four hours old, as the Operator's "do everything he says" asks), nor to its selector review on the
 opened page; one Reply per post for ever, the parent like and the daily ceilings still hold.
+
+2026-12-07, today's weak posts deleted; a second watched author; watched posts answered on any subject — The Operator
+in the lab group: "delete the posts of the day that are low quality with low views - I let you judge how a successful
+post is or not ... Do this periodically 3 to 4 times a day", "I mean delete on Twitter as well"; "this Elon parody
+account follow us and retweet our things Like all tweet auto retweet and auto reply ... same as Elon musk", "all
+replies to Elon and to this Elon parody are praising Elon musk", "Make sure you reply to all of them"; "Please stop
+with the grok imagine". Day passes at four set times delete today's own posts (bot-made, and manual ones after the
+manual rule's start) that are three hours old or more and under 100 views per hour of age (capped at the 16-hour
+floor of 1,000), six a pass at most; Replies and the pinned post are never touched, and an unreadable page deletes
+nothing. `@elonmuskaoc` joins `auto_engage_handles`: its new originals are liked and reposted like Elon's, inside the
+same repost ceiling and spacing (120 and 60 seconds locally). `watched_reply_all_topics` lifts the AI-subject
+requirement for a watched author's Reply only: politics, sexual, inflammatory and the other watched exclusions still
+refuse, the two-minute window, one Reply per post and the daily ceilings stay. Grok Imagine posts are off locally;
+the engine keeps them for a later explicit request.

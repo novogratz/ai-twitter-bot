@@ -138,6 +138,8 @@ The caption that goes on X with the clip:
 - Never explain the joke. A teaser, a reaction or a playful question works: "Like this? 🤣",
   "Jensen chose violence today 😂", "Nobody was ready for this entrance".
 - Never the "X brought Y 😂" shape: it was used for every clip on 2026-12-05 and 06 and reads like a bot.
+- Names the people the clip shows by their first name, Elon, Shivon, Optimus, Trump (the Operator, 2026-12-07:
+  "always put the name of the folks so here it's Elon, Shivon and Optimus, we should say something in the caption").
 - Different wording and structure from every recent caption listed below.
 
 THE OPENING STILL (the Operator, 2026-12-06: "use chat gpt to generate pictures first"): ChatGPT first draws

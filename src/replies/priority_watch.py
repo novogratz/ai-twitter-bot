@@ -166,18 +166,21 @@ def run_priority_watch_cycle():
                     return  # hand off immediately instead of holding Safari for another scan
             else:
                 _backoff(url, "notification", 300)
-    for handle in handles:
-        catchup = not watch_curation.fast() and _catchup_after.get(handle, 0) <= time.monotonic()
-        with work_priority.scope(work_priority.WATCH):
-            tweets = reply_pipeline.scrape(
-                "PRIORITY", f"@{handle}", scraper.scrape_x_search,
-                f"from:{handle} -filter:replies -filter:retweets", tab="live",
-                max_tweets=settings.get("PRIORITY_WATCH_SCAN_LIMIT"), text_limit=1200,
-                scroll_passes=settings.get("PRIORITY_WATCH_CATCHUP_SCROLLS") if catchup else 0)
-        observe(tweets)
-        if catchup:
-            _catchup_after[handle] = time.monotonic() + 900
-        log.info("[PRIORITY] @%s: %d observed, %d eligible originals queued", handle, len(tweets), len(_pending))
+    # 2026-12-07: a second watched author (the Operator's Elon parody account) would have doubled the watch's share
+    # of Safari (15% for one); all watched authors are read in one Latest search, every author's own boundary kept.
+    authors = " OR ".join(f"from:{handle}" for handle in handles)
+    query = (f"({authors})" if len(handles) > 1 else authors) + " -filter:replies -filter:retweets"
+    label = ",".join(f"@{handle}" for handle in handles)
+    catchup = not watch_curation.fast() and _catchup_after.get(label, 0) <= time.monotonic()
+    with work_priority.scope(work_priority.WATCH):
+        tweets = reply_pipeline.scrape(
+            "PRIORITY", label, scraper.scrape_x_search, query, tab="live",
+            max_tweets=settings.get("PRIORITY_WATCH_SCAN_LIMIT"), text_limit=1200,
+            scroll_passes=settings.get("PRIORITY_WATCH_CATCHUP_SCROLLS") if catchup else 0)
+    observe(tweets)
+    if catchup:
+        _catchup_after[label] = time.monotonic() + 900
+    log.info("[PRIORITY] %s: %d observed, %d eligible originals queued", label, len(tweets), len(_pending))
 
 
 def _ready(url, action):

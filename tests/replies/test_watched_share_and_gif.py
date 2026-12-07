@@ -58,8 +58,8 @@ def test_gif_query_is_a_few_plain_words_or_nothing(value, query):
 def test_selector_prompt_carries_the_operator_style_proportion_and_gif_field():
     from src.replies import curated_reposts
     template = curated_reposts.FAST_CALL.template
-    assert "three posts in ten" in template and "{watched_style}" in template and "gif" in template
-    assert "never a quota" in template
+    assert "{selectivity}" in template and "{watched_style}" in template and "gif" in template
+    assert "three posts in ten" in curated_reposts._SELECTIVE and "never a quota" in curated_reposts._SELECTIVE
 
 
 def test_reply_path_attaches_a_gif_only_when_asked_and_never_requires_it():

@@ -34,7 +34,7 @@ def test_the_live_account_has_its_daily_series_dances_episodes_gags_and_news_tak
     clip, one dance at the SI White House etc + a cinematic one"."""
     cfg = config.load()
     kinds = [slot.kind for slot in cfg.slots]
-    assert (kinds.count("imagine"), kinds.count("dance"), kinds.count("saga"), kinds.count("news")) == (3, 5, 4, 6)
+    assert (kinds.count("imagine"), kinds.count("dance"), kinds.count("saga"), kinds.count("news")) == (3, 5, 4, 8)
     assert {name: kinds.count(name) for name in ("couple", "gta", "cinematic", "remake")} == {
         "couple": 2, "gta": 2, "cinematic": 2, "remake": 2}
     assert "Shivon Zilis" in cfg.series_of("couple").brief and "GTA 6" in cfg.series_of("gta").brief

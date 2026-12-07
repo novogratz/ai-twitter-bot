@@ -25,16 +25,22 @@ from . import reply_generator, reply_pipeline
 from .reply_generator import LanguageRule, Outcome, ReplyCall
 
 SOURCE = "THANKS"
+# Operator, 2026-12-07, in the lab group: "We got flagged there [blockedforaireply.com] so let's be smart when we
+# reply and not look weird. Especially when people reply on our posts, just an emoticon ❤️ is always better than
+# a weirdly AI long response."
 PROMPT = """Someone commented on YOUR post. Answer them once, the way a creator who is glad they came by would.
 
 Your post: "{original_tweet}"
 Their comment (from @{author}): "{tweet_text}"
 
 {thanks_style}
-- One short line, at most {max_words} words and {max_chars} characters, that answers what THEY said and adds something
-  (never just "thanks"): a compliment gets a warm thank-you with a detail, a joke gets the laugh back, a simple
-  question about the post gets a few-word answer. Make them feel welcome. One emoji that fits their mood, at the end.
-- Your last thank-yous were: {recent}. Do not reuse one of them; "Thanks" with a different emoji is not a new line.
+- Most of the time, about three answers in four, answer with ONLY one or two emoji that fit their mood, no words:
+  ❤️ for love, praise or a fan, 😂 or 🤣 for a joke or a "lol", 🔥 for hype, 🙏 for kind words, 🥹 for something
+  touching, 💯 for agreement, 🫡 for respect. A real creator hearts a comment; a long polished answer reads as a bot.
+- Use words only when they ask a simple question about the post or say something an emoji would not answer. Then
+  a quick casual answer of 2 to 8 words, the way a person types on a phone (lowercase is fine), with one emoji. At
+  most {max_words} words and {max_chars} characters. Never a thank-you speech, never "Thanks for ...".
+- Your last answers were: {recent}. Vary them the way a person does; a lone ❤️ may come back, but never three in a row.
 - No link, no @mention, no hashtag, no question that asks for engagement, no invented personal detail
   (where you live, family, plans), no claim about anything you cannot see in the two texts above.
 - Answer every friendly or neutral comment, even "lol", one emoji or a fan wishing the clip were real. A comment

@@ -36,6 +36,7 @@ slots = [
   { clock = "07:40", kind = "news" },
   { clock = "08:15", kind = "couple" },
   { clock = "08:45", kind = "imagine" },
+  { clock = "09:05", kind = "news" },
   { clock = "09:30", kind = "gta" },
   { clock = "10:15", kind = "remake" },
   { clock = "10:45", kind = "news" },
@@ -54,6 +55,7 @@ slots = [
   { clock = "17:45", kind = "news" },
   { clock = "18:45", kind = "dance" },
   { clock = "19:30", kind = "life" },
+  { clock = "20:00", kind = "news" },
   { clock = "20:15", kind = "imagine" },
   { clock = "20:45", kind = "saga" },
   { clock = "21:45", kind = "dance" },
@@ -223,10 +225,11 @@ Shivon Zilis of Neuralink as a sweet couple in one warm, wholesome everyday or f
 side on the couch and cheering a win, cooking pancakes together (cooking is fine in this series), a ping-pong rally in a
 sunny garden, building a Lego rocket on the floor, stargazing next to a Starship model, a snowball fight, dancing in the
 kitchen. Both smiling and laughing, playful glances, a high five or a hug at the payoff; a Tesla Optimus robot may help in
-the background. Sweet and family-friendly: never romantic innuendo, never a kiss close-up, nothing sexual. Warm golden
+the background. Both tall with long legs, in true proportions, never short or stocky (the Operator, 2026-12-07: "make shivon
+and Elon legs a bit longuer"). Sweet and family-friendly: never romantic innuendo, never a kiss close-up, nothing sexual. Warm golden
 light, cozy details, one smooth camera move. No narrator: only Elon or Shivon speak, at most one short line each. It is a
-standalone post: quote is false. The caption is short and sweet with one or two hearts ("Player 2 has entered the game
-🥹❤️"); the credit line is added for you."""
+standalone post: quote is false. The caption is short and sweet with one or two hearts and names them, Elon and Shivon
+(and Optimus when he is there) ("Elon and Shivon, player 2 has entered the game 🥹❤️"); the credit line is added for you."""
 
 [series.gta]
 title = "Elon in GTA 6"

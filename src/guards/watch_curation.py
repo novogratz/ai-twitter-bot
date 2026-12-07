@@ -103,6 +103,12 @@ def remember(page, verdict, *, provider="", model=""):
                                 language=page.get("language", ""), provider=provider, model=model)
 
 
+def _quality_floor() -> int:
+    """8 for a selective watch; 6 when the Account answers every post it can (Operator, 2026-12-07: "Make sure you
+    reply to all of them")."""
+    return 6 if fast() and account.current().watched_reply_all_topics else 8
+
+
 def reviewed(page):
     from . import reply_selection
     row = _reviews.get(page.get("url"), {})
@@ -116,7 +122,7 @@ def reviewed(page):
             and row.get("text") == page.get("text") and row.get("media_id") == page.get("media_id", "")
             and 0 <= time.time() - row.get("at", 0) <= 1800
             and all(verdict.get(k) is True for k in ("approved", "useful", "supported"))
-            and type(verdict.get("quality")) in (int, float) and 8 <= verdict["quality"] <= 10
+            and type(verdict.get("quality")) in (int, float) and _quality_floor() <= verdict["quality"] <= 10
             and (not fast() or not reply_selection.basic_refusal(
                 page["url"], page["text"], source_language=row.get("language", ""))))
 

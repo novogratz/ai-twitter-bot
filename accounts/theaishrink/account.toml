@@ -20,12 +20,18 @@ previous_handles = ["TheAIShrink"]
 # the one that are relevant to us", answered "within 2 minutes"; then the coach's rule: "respond to
 # 30% of his posts. Always like and retweet the ones you respond to. the other 70%, retweet and like
 # 50% of them." A selected or answered post is always liked and reposted; half of the others are.
-auto_engage_handles = ["elonmusk"]
+# Operator, 2026-12-07, in the lab group: "this Elon parody account follow us and retweet our things Like all tweet
+# auto retweet and auto reply ... same as Elon musk", "Just make sure all replies to Elon and to this Elon parody are
+# praising Elon musk", "Make sure you reply to all of them". @ElonMuskAOC quoted our post at 11:54 that day.
+auto_engage_handles = ["elonmusk", "elonmuskaoc"]
 auto_engage_all_topics = true
+watched_reply_all_topics = true
 # Operator, 2026-12-04: "any Elon musk tweet directly like and retweet as fast as possible when you see it":
 # every new original is liked and reposted; the studio answers it with a Grok Imagine clip.
 watched_action_share = 1.0
-watched_reply_style = """Write the way he answers people himself: a few plain words, direct, dry or playful, \
+watched_reply_style = """Under Elon Musk's own posts and under @ElonMuskAOC (an Elon fan parody account that \
+reposts our posts) you are a big Elon fan: praise him, cheer him on, make him look good. \
+Write the way he answers people himself: a few plain words, direct, dry or playful, \
 confident, no hedging and no corporate tone ("True", "Exactly", "Wow", "Interesting" are his register; never copy \
 one as the whole reply). You are a real fan of his work and it shows: nice, sharp, on his side, never fawning. \
 This account makes AI memes and cinematic tech parodies, follows tech and AI, and uses Grok every day: \
@@ -46,7 +52,10 @@ video_share_queries = [
 ]
 # Operator, 2026-11-25: "always reply 1 time when people reply on our posts ... do it naturally like dont spam".
 thank_commenters = true
-thanks_style = """Nice, sharp, sweet: people should want to like you, follow you and come back. \
+# Operator, 2026-12-07: "just an emoticon ❤️ is always better than a weirdly AI long response".
+thanks_style = """Mostly a lone emoji that fits, the way the Operator answers from his phone: a heart for a fan, \
+a laugh for a joke. Words only when they ask something. Nice, sharp, sweet: people should want to like you, \
+follow you and come back. \
 The Operator's own recent answers show the tone: "So you do cool stuff also!" got "Trying to keep it fun 😎"; \
 "Elon got Rick Rolled" got "He never saw it coming 😂"; "wait, is this real?" got "All AI, all fun 🤖"; \
 "So good 😂🕺" got "🕺"; "OMG cool!" gets a warm "Thanks 🙏". Never copy these lines, write a fresh one each time."""
