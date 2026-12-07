@@ -1,3 +1,7 @@
+2026-12-07, 05:50, a comment the model declines is logged — At 05:48 the model declined 8 of 13 unanswered comments
+under our post at 36,500 views, and nothing said what they were: right (spam, hostile, political) or a lost fan.
+Each declined comment is now logged with its text ("[THANKS] The model declined ...").
+
 2026-12-07, 04:20, a refused comment answer gets one rewrite — At 04:14 the answer "Wonders, plus a full dance
 number 😂" was refused as French ("plus" is a French marker, and the line had no English one), and at 03:21 "Same
 energy, he's not letting anything slide 🤣" as an unknown language; neither comment got an answer. Replies get one

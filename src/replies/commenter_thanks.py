@@ -243,6 +243,9 @@ def run_thanks_cycle():
             skipped["model " + generation.outcome.name.lower()] += 1
             if generation.outcome is Outcome.DECLINED:
                 _done[url] = time.monotonic()  # the model declined this comment: never ask again
+                # 2026-12-07, 05:48: the model declined 8 of 13 comments under our 36.5K-view post and nothing said
+                # what they were; the comment is logged so a wrong SKIP can be seen.
+                log.info("[THANKS] The model declined @%s's comment %s: %r", verdict.author, url, page["text"][:160])
             continue
         try:
             with reply_pipeline.reply_slot("THANKS", url):
