@@ -1,3 +1,13 @@
+2026-12-07, 04:00, every face-swap caption is checked before it posts — At 03:50 a 7/10 Trump remake was ready to
+post as "Good girls only, Donald Trump is checking the list ꒰ঌ": a sexual innuendo about him that also points at "the
+list" of a criminal case. Set aside by hand before its post (nothing published) and told to the lab. The review
+judges the frames and the original's caption; ours, written after it to keep "the spirit" of a suggestive trend
+caption, was never checked. `faceswap.write_caption` now writes under explicit rules (no innuendo, no women he picks
+or lists, no lists, files, islands, scandals, crimes, courts or jail, nothing that mocks him), refuses a risky word at
+once (`_CAPTION_RISK`), else asks Grok whether a reader could take it that way (`_caption_refusal`); a refused caption
+gets one rewrite told why, and a second refusal leaves the remake unposted ("no safe caption naming the person").
+The Grok Imagine review's `safe` now covers the caption too.
+
 2026-12-07, 03:00, the clip review downloads in ranges — From 02:45 every review of a ready clip failed "clip fetch
 did not finish": the grok.com tab every earlier review had borrowed (open for hours, once shown) was gone, and in the
 fresh hidden tab `fetch_clip` opened, the whole file in one request stayed pending for minutes, no bytes and no error,

@@ -2765,3 +2765,11 @@ rewritten from the review, and a second failure drops it for good (its slot and 
 day). This adds a check; no limit is raised. At 11:26: "Don't sleep for 4 days straight": `AWAKE_72H_START`
 (December 6, 23:00 Toronto, 72 hours) and `SKIP_SLEEP_NIGHT_DATE` (December 9) keep the bot awake the nights of
 December 6 to 9; normal sleep comes back on the night of December 10. Stop requests still win.
+
+2026-12-07, every face-swap caption checked before it posts — At 03:50 a 7/10 Trump remake was ready to post as
+"Good girls only, Donald Trump is checking the list": a sexual innuendo about a real person that also points at
+"the list" of a criminal case. It was set aside by hand before its post; nothing was published. The review judged
+the frames and the original's caption, never ours. Our caption now follows explicit rules (no innuendo, no women
+the person picks or lists, no lists, files, islands, scandals, crimes, courts or jail, nothing that mocks him), a
+risky word refuses it at once, and a model check reads it as a stranger would; one rewrite, then the remake is not
+posted. The Grok Imagine review's safety answer covers its caption too. This adds a check; no limit is raised.
