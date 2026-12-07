@@ -675,43 +675,53 @@ _SLICE = r"""(() => { const u = window.__gvb.subarray(__AT__, __AT__ + 750000); 
   return btoa(s); })()"""
 
 
+# The fetch runs in a tab of its own on this page of Grok's origin, a plain text file the bot never shows in its front
+# tab. 2026-12-07, 06:22: a fresh grok.com/imagine tab answered the address before its page committed, and its blank
+# placeholder answered readyState "complete"; the fetch started there was wiped when grok.com's page arrived ("clip
+# fetch did not finish", the script's own variable never set in the page that loaded). A tab found by origin alone
+# could also be the bot's front tab, which the Reply jobs navigate away mid-fetch.
+_FETCH_PAGE = "https://grok.com/robots.txt"
+
+
 def fetch_clip(url: str, target, *, timeout: int = 180, max_bytes: int = 250_000_000):
-    """A clip's file fetched inside a signed-in grok.com tab other than the front one, handed back in base64
+    """A clip's file fetched inside a signed-in grok.com tab of its own, never the front one, handed back in base64
     slices of the bytes the page holds. Grok's asset host serves a clip not yet shared only with the session
-    (403 without it, measured 2026-12-06, 22:15; a shared one is public), and the front tab stays the bot's.
-    No Safari lock, as redothat's background tab. Raises ImagineError."""
+    (403 without it, measured 2026-12-06, 22:15; a shared one is public). No Safari lock, as redothat's background
+    tab. Raises ImagineError."""
     import base64
     from pathlib import Path
     if not (str(url).startswith(_ASSETS) and str(url).endswith(".mp4")):
         raise ImagineError("not a Grok clip file")
-    origin = "https://grok.com"
 
     def js(code: str, wait: int = 15) -> str:
-        return safari._run_js(code, wait, target_prefix=origin, log_prefix="[IMAGINE]") or ""
+        return safari._run_js(code, wait, target_url=_FETCH_PAGE, log_prefix="[IMAGINE]") or ""
 
-    opened = False
-    if js("location.origin", 8) != origin:
-        if not safari.open_background_tab(PAGE):
-            raise ImagineError("no grok.com tab for the fetch")
-        opened = True
-        deadline = time.monotonic() + 25
-        while time.monotonic() < deadline and js("document.readyState", 8) != "complete":
-            time.sleep(1)
+    safari.close_background_tab(_FETCH_PAGE)           # a leftover of a stopped process
+    if not safari.open_background_tab(_FETCH_PAGE):
+        raise ImagineError("no grok.com tab for the fetch")
     try:
+        deadline = time.monotonic() + 30
+        while js("location.href + '|' + document.readyState", 8) != _FETCH_PAGE + "|complete":
+            if time.monotonic() > deadline:
+                raise ImagineError("the grok.com tab did not load")
+            time.sleep(1)
         if js(_FETCH.replace("__URL__", json.dumps(url)).replace("__MAX__", str(int(max_bytes)))) != "ok":
             raise ImagineError("clip fetch did not start")
         deadline, size = time.monotonic() + timeout, 0
         while time.monotonic() < deadline:
             time.sleep(1.5)
             try:
-                size, error = json.loads(js("JSON.stringify([window.__gvb ? window.__gvb.length : 0, "
-                                            "window.__gve || ''])", 8) or '[0, ""]')
+                size, error, alive = json.loads(js(
+                    "JSON.stringify([window.__gvb ? window.__gvb.length : 0, window.__gve || '', "
+                    "typeof window.__gvp === 'number'])", 8) or '[0, "", true]')
             except (TypeError, ValueError):
-                size, error = 0, ""
+                size, error, alive = 0, "", True
             if error:
                 raise ImagineError(f"clip fetch failed ({str(error)[:80]})")
             if size:
                 break
+            if not alive:
+                raise ImagineError("the fetch page was replaced")
         else:
             raise ImagineError("clip fetch did not finish")
         if size > max_bytes:
@@ -724,9 +734,7 @@ def fetch_clip(url: str, target, *, timeout: int = 180, max_bytes: int = 250_000
             parts.append(base64.b64decode(part))
         data = b"".join(parts)
     finally:
-        js("(() => { window.__gvb = null; window.__gve = null; return 'ok'; })()", 8)
-        if opened:
-            safari.close_background_tab(PAGE)
+        safari.close_background_tab(_FETCH_PAGE)
     if len(data) != size or data[4:8] != b"ftyp":
         raise ImagineError("fetched clip is not an MP4")
     Path(target).write_bytes(data)
