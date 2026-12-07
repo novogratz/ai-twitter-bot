@@ -1,3 +1,14 @@
+2026-12-07, 12:50, an English post with "non-", "pour" or "bravo" is English; the coach's Elon picks keep no
+two-minute window — 86 sources were refused today "English-only account: detected en @ 100%": for someone else's
+post `content_guard.validate` also refused words French shares with English ("non-trivial", "non-profit", "pour",
+"bravo") whatever the detector read. 80 of them were one post of Elon's from 02:16, re-read for the like and the
+repost of the priority watch at every turn. Those words now refuse a source only when it is not read as English at
+75% or more (`confident_english`); French prose, `_UNAMBIGUOUS_FRENCH_CUES` and the checks on our own text are
+unchanged. Every coach report from 12:00 lost its Elon pick as "buffered source freshness expired": the full source
+read gave a watched post the priority watch's two-minute window (`reply_pipeline._prepare_source`), and the Reply
+click refused it too; a coach pick (`coach_picks.picked`) of the watched author keeps neither. One Reply per post,
+the parent like and the daily ceilings still apply.
+
 2026-12-07, 11:40, a face-swap source's opening frame is read before redothat — Benoit: "For ReDoThat we going to
 need better ones". Of the morning's remakes the review turned down a swap that landed on the wrong person (3/10), one
 with a sexual emoji on screen and one on a body in a low-cut mini Santa dress (4/10, "not safe"), each after a 20 to

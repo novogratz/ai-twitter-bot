@@ -93,3 +93,38 @@ def test_advice_to_post_or_reply_less_never_reaches_the_studio():
     out = coach.ideas_text(report)
     assert "pancake" in out and "karaoke" in out
     assert "Post less" not in out and "Slow down" not in out and "breathe" not in out
+
+
+def test_a_coach_pick_of_the_watched_author_keeps_no_two_minute_window(monkeypatch, settings_override, promotion_account):
+    """2026-12-07: every coach report from 12:00 lost its Elon pick as "buffered source freshness expired": the full
+    source read gave a watched post the priority watch's two-minute window, which a coach pick never has."""
+    import time
+    from src.guards import reply_selection
+    from src.guards.reply_admission import Verdict
+    from src.replies import direct_reply
+    from src.x import twitter_client
+    from tests.helpers import fresh
+    settings_override(REPLY_CURATED_MODE=True, REPLY_BROAD_DISCOVERY=True, REPLY_INVITED_ONLY=True)
+    coach_picks.clear()
+    picked, watched = fresh("elonmusk", minutes=40), fresh("elonmusk", minutes=40, n=1)
+    coach_picks.pick(picked)
+    monkeypatch.setattr(twitter_client, "read_reply_source", lambda url: {"text": "Grok 5 soon", "likes": 90000})
+    monkeypatch.setattr(reply_selection, "remember", lambda *args: None)
+    monkeypatch.setattr(reply_selection, "source_lane", lambda *args: "tech")
+    judged = []
+    monkeypatch.setattr(reply_pipeline, "_parent_verdict",
+                        lambda job, candidate: judged.append(candidate) or Verdict(None, author="elonmusk"))
+    job = reply_pipeline.Job("coach", "COACH", direct_reply.reply_call)
+    for url in (picked, watched):
+        reply_pipeline._prepare_source(job, reply_pipeline.Candidate(url, "Grok 5 soon", "COACH/elonmusk"),
+                                       reply_pipeline.Cycle())
+    assert judged[0].expires_at is None                           # the coach's pick: no window
+    assert judged[1].expires_at is not None and judged[1].expires_at <= time.time()   # the watch's own: still two minutes
+    coach_picks.clear()
+
+
+def test_the_reply_click_lets_a_coach_pick_of_the_watched_author_through_after_two_minutes():
+    import inspect
+    from src.x import twitter_client
+    source = inspect.getsource(twitter_client.reply_to_tweet)
+    assert "and not watch_curation.fresh(tweet_url)\n                    and not coach_picks.picked(tweet_url))" in source

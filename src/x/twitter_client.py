@@ -1653,7 +1653,9 @@ def reply_to_tweet(tweet_url: str, reply_text: str, *, debate_turn: bool = False
                 return WriteOutcome.REFUSED
             from ..guards import watch_curation
             from ..core import account
-            if watch_curation.fast() and account.watched_url(tweet_url) and not watch_curation.fresh(tweet_url):
+            from ..core import coach_picks
+            if (watch_curation.fast() and account.watched_url(tweet_url) and not watch_curation.fresh(tweet_url)
+                    and not coach_picks.picked(tweet_url)):      # a coach pick has no two-minute window (2026-12-07)
                 log.info("[REPLY] Watched source missed its first-minute window; leaving draft unsent.")
                 return WriteOutcome.REFUSED
             from ..guards import reply_selection
