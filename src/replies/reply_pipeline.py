@@ -331,11 +331,11 @@ def _prepare_source(job, candidate, cycle):
         cycle.refusals["author below follower floor"] += 1
         cycle.completed.add(candidate.url)
         return None
-    ready_feed = (settings.get("REPLY_BROAD_DISCOVERY") and settings.get("REPLY_FOR_YOU_FIRST")
-                  and candidate.source == "FEED-SWEEP-FEED")
-    # A fresh parent already found on For You is ready work: do not queue its
-    # exact-source read behind another secondary discovery scan.
-    with work_priority.scope(work_priority.REPLY if ready_feed else work_priority.BACKGROUND):
+    # A candidate already found is ready work: its exact-source read goes before routine reads. 2026-12-07: at
+    # routine priority each read waited one to three minutes behind face-swap searches, quote lists and reports,
+    # and each Reply lane reads one candidate at a time (five Replies from 12:00 to 13:20). A routine waiter still
+    # gets its turn after `work_priority.AGE_SECONDS`.
+    with work_priority.scope(work_priority.REPLY):
         page = twitter_client.read_reply_source(candidate.url)
     if not page or not page.get("text"):
         log.info("[%s] Exact full source unavailable: %s", job.label, candidate.url)

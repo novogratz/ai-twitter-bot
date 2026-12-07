@@ -1,3 +1,11 @@
+2026-12-07, 13:50, Reply candidates read at Reply priority; routine work ages — After the 13:26 restart the feed
+sweep handled one candidate every 1.5 to 3 minutes: its exact-source read ran at routine priority and waited behind
+face-swap searches, quote lists, reports and cleanups (`[SAFARI]` waits of 55 to 184 s), and each Reply lane reads
+one candidate at a time, so the lanes shipped 1 Reply in 16 minutes. `_prepare_source` now reads at Reply priority
+for every candidate (it did only for a For You-first candidate). The Safari queue was strict priority with no aging:
+a routine waiter that has waited `work_priority.AGE_SECONDS` (90) now ranks as Reply work in its order of arrival,
+so routine jobs still get their turn; watched work stays first.
+
 2026-12-07, 13:25, fewer wasted page reads for Replies — From 12:00 to 13:20 the bot sent 5 Replies; the `[SAFARI]`
 reports showed Safari busy all the time and the Reply jobs waiting two to three minutes per turn. Two reads were
 waste: the coach job opened every post its report picked (about 8 s each) before the pipeline refused 7 of 8 as

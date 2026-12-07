@@ -40,7 +40,8 @@ def urls(rows):
     return [row.url for row in rows]
 
 
-@pytest.mark.parametrize("source,priority", [("FEED-SWEEP-FEED", 1), ("SEARCH-FRESH", 2)])
+# 2026-12-07: every candidate's source read is Reply work (routine waiters age into Reply rank instead).
+@pytest.mark.parametrize("source,priority", [("FEED-SWEEP-FEED", 1), ("SEARCH-FRESH", 1)])
 def test_ready_for_you_source_read_precedes_secondary_discovery(
         monkeypatch, settings_override, source, priority):
     from src.core import work_priority
