@@ -1,3 +1,14 @@
+2026-12-07, 19:35, Replies 20 s apart plus up to 15 s, six stories a day — Benoit in the lab group at 18:12: "You
+got to push more we want 1k+ replies per day and we want lots of posts", then "push super hard". From 19:05, with a
+Reply's source read in a hidden tab, every Reply lane had a draft waiting and the sends were the limit: each Reply
+waited 25 s plus 0 to 35 s after the last one, then took 20 to 26 s to send, about 50 an hour with comment answers,
+short of the 53 an hour that 1,000 a day needs over 19 waking hours. Locally `MIN_SECONDS_BETWEEN_REPLIES=20` and
+`REPLY_JITTER_SECONDS=15` (25 and 35 since December 4): up to about 65 an hour when drafts are ready; the daily
+ceiling (1,400 with uncertain sends), the parent like, one Reply per post and per author a day, the text rules and
+the receipts are unchanged. With Grok Imagine off since 18:45, three everyday-story slots join the three
+(11:15, 18:15, 21:15, each at least 25 minutes from every other slot), `CREATIVE_LIFE_PER_DAY=6` locally (the
+ceiling).
+
 2026-12-07, 19:10, a Reply's source and the watch search read in hidden tabs — The `[SAFARI]` reports had Safari
 busy all the time, the Reply lanes waiting behind every other job, and the Operator asked for "way more replies".
 Read live while the bot ran: X draws a status page and a Latest search in a hidden Safari tab (`visibilityState`
