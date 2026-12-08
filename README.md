@@ -43,7 +43,7 @@
   heart); answers wait for the next Reply slot ahead of ordinary Replies, up to 10 a pass.
 - **Quotes of our posts** (`QUOTE_THANKS_ENABLED`): each quote of one of our posts of the last 36 hours is
   liked and answered once.
-- **Everyday stories**: up to six short funny posts a day in the persona's voice (`CREATIVE_LIFE_PER_DAY`),
+- **Everyday stories**: three short funny posts a day in the persona's voice (`CREATIVE_LIFE_PER_DAY`),
   typed in X's composer; up to eight news takes a day (eight news slots, `CREATIVE_NEWS_PER_DAY`).
 - New studio and face-swap posts with fewer than 1,000 views after 16 hours are deleted
   (`POST_CLEANUP_ENABLED`); Replies and older posts are never touched. With `POST_CLEANUP_MANUAL`
