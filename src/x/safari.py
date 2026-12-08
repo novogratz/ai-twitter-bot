@@ -179,12 +179,14 @@ def open_url(url: str) -> bool:
 
 
 def open_background_tab(url: str) -> bool:
-    """Add a tab at the end of the front window without making it the current one: the bot's front tab
-    stays where it is (verified live, 2026-12-06)."""
+    """Add a tab at the start of the front window without making it the current one: the bot's front tab
+    stays where it is (verified live, 2026-12-06). Never at the end (2026-12-07, 19:44): a job's tab opens at the
+    end, and when it closes Safari selects its left neighbour, so a hidden tab there became the current tab and the
+    next job's close took it; placed first, it stayed hidden for 90 s of the bot's tab cycles."""
     return _run_applescript(f'''
     tell application "Safari"
         if (count of windows) > 0 then
-            tell front window to make new tab at end of tabs with properties {{URL:"{_escape_for_applescript(url)}"}}
+            tell front window to make new tab at beginning of tabs with properties {{URL:"{_escape_for_applescript(url)}"}}
         end if
     end tell
     ''', timeout_s=OPEN_TIMEOUT_S)
@@ -200,7 +202,7 @@ _in_flight_lock = threading.Lock()
 
 @contextlib.contextmanager
 def background_tab(url: str):
-    """Open the x.com page `url` in a tab of its own at the end of the front window, never the current tab, and
+    """Open the x.com page `url` in a tab of its own at the start of the front window, never the current tab, and
     close it after; yields False when it could not be opened (two at once at most, one per address)."""
     if not _X_PAGE.fullmatch(url or "") or not _BACKGROUND.acquire(timeout=20):
         yield False

@@ -97,3 +97,12 @@ def test_two_hidden_pages_at_most_and_one_per_address(tabs, monkeypatch):
         with safari.background_tab(STATUS) as same:
             assert first and not same
     assert tabs == [("open", STATUS), ("close", STATUS)] and not safari._in_flight
+
+
+def test_a_background_tab_opens_first_in_the_window_never_last(monkeypatch):
+    """2026-12-07, 19:44: a hidden tab at the end became the current tab when the job's tab to its right closed
+    (Safari selects the left neighbour), and the next job's close took it."""
+    scripts = []
+    monkeypatch.setattr(safari, "_run_applescript", lambda script, timeout_s=0: scripts.append(script) or True)
+    assert safari.open_background_tab("https://x.com/builder/status/2130000000000000001")
+    assert "make new tab at beginning of tabs" in scripts[0] and "at end of tabs" not in scripts[0]

@@ -1,3 +1,11 @@
+2026-12-07, 19:50, background tabs open first in the window — From 19:43 the hidden reads came back empty and two
+tabs "could not be closed": Safari's front window held only the home tab, a job's tab opens at the end, and when the
+job closed it Safari selected its left neighbour, the hidden tab added at the end, which became the current tab
+(`run_js_in_tab` skips it) until the next job's close took it. Every background tab (X reads, redothat, ChatGPT,
+Grok's fetch tab) now opens at the start of the front window (`safari.open_background_tab`); read live, one placed
+there stayed hidden through 90 s of the bot's tab cycles. A read that still finds nothing falls back to the front tab
+as before.
+
 2026-12-07, 19:35, Replies 20 s apart plus up to 15 s, six stories a day — Benoit in the lab group at 18:12: "You
 got to push more we want 1k+ replies per day and we want lots of posts", then "push super hard". From 19:05, with a
 Reply's source read in a hidden tab, every Reply lane had a draft waiting and the sends were the limit: each Reply
