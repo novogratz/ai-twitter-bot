@@ -1,0 +1,99 @@
+"""2026-12-07: a Reply's exact-source read and a one-screen X search run in a hidden tab of their own.
+
+Read live that day: X draws a status page and a Latest search in a hidden Safari tab (document.visibilityState
+"hidden") in about two seconds, while the bot keeps working in the front tab. Such a read takes no turn of the front
+tab; one that finds nothing there is done in the front tab as before."""
+import json
+
+import pytest
+
+from src.x import repost_page, safari, scraper, twitter_client
+
+STATUS = "https://x.com/builder/status/2130000000000000001"
+
+
+@pytest.fixture
+def tabs(monkeypatch, settings_override):
+    settings_override(X_BACKGROUND_READS=True)
+    events = []
+    monkeypatch.setattr(safari, "open_background_tab", lambda url: events.append(("open", url)) or True)
+    monkeypatch.setattr(safari, "close_background_tab", lambda url: events.append(("close", url)) or True)
+    monkeypatch.setattr(safari, "_in_flight", set())
+    monkeypatch.setattr(twitter_client.time, "sleep", lambda s: None)
+    monkeypatch.setattr(scraper.time, "sleep", lambda s: None)
+    return events
+
+
+class Locked:
+    def __enter__(self):
+        raise AssertionError("took the front tab")
+
+    def __exit__(self, *a):
+        return False
+
+
+def test_only_an_x_page_opens_in_a_background_tab():
+    for url in ("https://example.com/a", "javascript:alert(1)", 'https://x.com/a" & quit', ""):
+        with pytest.raises(ValueError):
+            safari.run_js_in_tab("1", url)
+
+
+def test_a_source_is_read_in_its_own_tab_without_the_front_tab(tabs, monkeypatch):
+    monkeypatch.setattr(safari, "_safari_lock", Locked())
+    reads = []
+    monkeypatch.setattr(safari, "run_js_in_tab", lambda js, prefix, timeout_s=15: reads.append(prefix) or json.dumps(
+        {"url": STATUS, "text": "A new model", "likes": 9}))
+    page = twitter_client.read_reply_source(STATUS)
+    assert page["text"] == "A new model" and reads == [STATUS]
+    assert tabs == [("open", STATUS), ("close", STATUS)]
+
+
+def test_a_source_the_hidden_tab_cannot_read_goes_to_the_front_tab(tabs, monkeypatch):
+    monkeypatch.setattr(safari, "run_js_in_tab", lambda *a, **k: "__no_tab__")
+    front = []
+    monkeypatch.setattr(twitter_client, "_open_or_abort", lambda url, tag: front.append(url) or True)
+    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(repost_page, "read", lambda url, mode="read", tab="": {} if tab else {"url": url, "text": "ok"})
+    assert twitter_client.read_reply_source(STATUS) == {"url": STATUS, "text": "ok"}
+    assert front == [STATUS] and tabs[-1] == ("close", STATUS)
+
+
+def test_the_switch_off_keeps_every_read_in_the_front_tab(tabs, settings_override, monkeypatch):
+    settings_override(X_BACKGROUND_READS=False)
+    monkeypatch.setattr(safari, "open_background_tab", lambda url: pytest.fail("opened a background tab"))
+    monkeypatch.setattr(twitter_client, "_open_or_abort", lambda url, tag: True)
+    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(repost_page, "read", lambda url, mode="read", tab="": {"url": url, "text": "ok"})
+    assert twitter_client.read_reply_source(STATUS)["text"] == "ok"
+
+
+def test_a_one_screen_search_runs_in_its_own_tab_and_never_counts_a_blank_page(tabs, monkeypatch):
+    monkeypatch.setattr(safari, "_safari_lock", Locked())
+    answers = iter(["NO_ARTICLES", "NO_ARTICLES", json.dumps([{"u": STATUS, "t": "hello", "a": "Builder"}])])
+    monkeypatch.setattr(safari, "run_js_in_tab", lambda js, prefix, timeout_s=15: next(answers))
+    monkeypatch.setattr(scraper, "_record_blank_page", lambda **k: pytest.fail("counted a blank page"))
+    tweets = scraper.scrape_x_search("from:builder -filter:replies", tab="live", scroll_passes=0)
+    assert [t["url"] for t in tweets] == [STATUS]
+    assert tabs[0][0] == "open" and tabs[0][1].startswith("https://x.com/search?q=from%3Abuilder") and tabs[-1][0] == "close"
+
+
+def test_a_search_the_hidden_tab_never_draws_goes_to_the_front_tab(tabs, monkeypatch):
+    monkeypatch.setattr(safari, "run_js_in_tab", lambda *a, **k: "NO_ARTICLES")
+    monkeypatch.setattr(scraper, "_record_blank_page", lambda **k: pytest.fail("counted a blank page"))
+    front = []
+    monkeypatch.setattr(safari, "open_url", lambda url: front.append(url) or False)
+    assert scraper.scrape_x_search("from:builder", tab="live", scroll_passes=0) == []
+    assert front and tabs[-1][0] == "close"
+
+
+def test_a_deeper_search_stays_in_the_front_tab(tabs, monkeypatch):
+    monkeypatch.setattr(safari, "open_background_tab", lambda url: pytest.fail("opened a background tab"))
+    monkeypatch.setattr(safari, "open_url", lambda url: False)
+    assert scraper.scrape_x_search("AI agents", tab="top", scroll_passes=2) == []
+
+
+def test_two_hidden_pages_at_most_and_one_per_address(tabs, monkeypatch):
+    with safari.background_tab(STATUS) as first:
+        with safari.background_tab(STATUS) as same:
+            assert first and not same
+    assert tabs == [("open", STATUS), ("close", STATUS)] and not safari._in_flight

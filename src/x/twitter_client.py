@@ -1239,6 +1239,8 @@ def read_reply_source(url: str) -> dict:
     url = x_urls.canonical_status_url(url)
     if not url:
         return {}
+    if settings.get("X_BACKGROUND_READS") and (page := _background_source(url)):
+        return page
     with safari._safari_lock:
         try:
             if not _open_or_abort(url, "REPLY-SOURCE"):
@@ -1253,6 +1255,23 @@ def read_reply_source(url: str) -> dict:
             return {}
         finally:
             safari.close_front_tab()
+
+
+def _background_source(url: str) -> dict:
+    """The exact source read in a hidden tab of its own, without a turn of the front tab (2026-12-07: from 13:55 the
+    Reply lanes held about half of Safari's time and waited behind every other job); {} sends it to the front tab."""
+    from . import repost_page
+    with safari.background_tab(url) as opened:
+        if not opened:
+            return {}
+        time.sleep(2)
+        for _ in range(8):
+            page = repost_page.read(url, "meme_read", tab=url)
+            if page:
+                return page
+            time.sleep(1)
+    log.info("[REPLY-SOURCE] Nothing read in a background tab for %s; reading it in the front tab.", url)
+    return {}
 
 
 # Status IDs whose Reply dialog would not open (reply-restricted parents),

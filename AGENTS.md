@@ -1,3 +1,15 @@
+2026-12-07, 19:10, a Reply's source and the watch search read in hidden tabs — The `[SAFARI]` reports had Safari
+busy all the time, the Reply lanes waiting behind every other job, and the Operator asked for "way more replies".
+Read live while the bot ran: X draws a status page and a Latest search in a hidden Safari tab (`visibilityState`
+"hidden") in about two seconds, and X keeps the address as typed. With `X_BACKGROUND_READS` (on locally) a Reply's
+exact-source read (`twitter_client.read_reply_source`, 5 to 6 s of the front tab before) and a one-screen search
+(`scraper.scrape_x_search` with `scroll_passes=0`: the watched authors' Latest search every 90 s, 9 to 10 s and 15%
+of the front tab before) open their page in a tab of their own at the end of the front window
+(`safari.background_tab`, two at once at most, one per address), read it with `safari.run_js_in_tab` (never the
+current tab of the front window) and close it; no Safari lock is taken. A read that finds nothing there is done in
+the front tab as before, and a hidden page still loading never counts as a blank page (only the front tab's reads
+restart Safari). Live: Elon's post read in 2.3 s with its text, views and likes, a search in 2.4 s with six posts.
+
 2026-12-07, 18:45, Grok Imagine off, a day cleanup, a heart for a comment, the Elon parody account — Benoit in the
 lab group: "Please stop with the grok imagine it's shit" (14:49; the lab bot answered "I'll stop queueing Grok Imagine"
 and nothing stopped it), "delete the posts of the day that are low quality with low views - I let you judge how a

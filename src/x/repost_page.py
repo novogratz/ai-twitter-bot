@@ -83,7 +83,7 @@ SCRIPT = r"""(() => {
 })()"""
 
 
-def read(url: str, mode: str = "read") -> dict:
+def read(url: str, mode: str = "read", *, tab: str = "") -> dict:
     if mode not in {"read", "open", "confirm", "open_quote", "quote",
                     "meme_read", "meme_open", "meme_confirm",
                     "self_read", "self_open", "self_confirm", "self_undo_open", "self_undo_confirm"}:
@@ -96,7 +96,9 @@ def read(url: str, mode: str = "read") -> dict:
     script = script.replace("__SELF__", json.dumps(sorted(account.own_handles())))
     script = script.replace("__MODE__", json.dumps(mode))
     try:
-        data = json.loads(safari._run_js(script, 10, log_prefix="[PRIORITY]") or "null")
+        raw = (safari.run_js_in_tab(script, tab, 10) if tab and mode == "meme_read"
+               else safari._run_js(script, 10, log_prefix="[PRIORITY]"))
+        data = json.loads(raw or "null")
     except (TypeError, ValueError):
         return {}
     return data if isinstance(data, dict) and x_urls.canonical_status_url(data.get("url")) == url else {}
