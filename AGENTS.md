@@ -1,3 +1,10 @@
+2026-12-07, 20:35, a post whose replies are all too old rests half an hour — Benoit at 18:11: "bot is not responding
+enough to all replies on our posts". From 20:00 to 20:28 no comment was answered: the comment pass read three posts of
+December 6 thirteen times (about a sixth of Safari's time), found 30 replies "not yet answered" each time, and dropped
+every one without a word, each past `THANKS_MAX_AGE_HOURS` (24). `commenter_thanks._post_comments` now keeps only a
+reply young enough to answer, logs the ones past the limit, and leaves a post whose read found none alone for half an
+hour (in memory), so today's posts get the reads. New comments on a resting post still come through the mentions tab.
+
 2026-12-07, 19:35, Replies 20 s apart plus up to 15 s, six stories a day — Benoit in the lab group at 18:12: "You
 got to push more we want 1k+ replies per day and we want lots of posts", then "push super hard". From 19:05, with a
 Reply's source read in a hidden tab, every Reply lane had a draft waiting and the sends were the limit: each Reply

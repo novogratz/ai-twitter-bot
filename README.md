@@ -248,7 +248,8 @@ before redothat, and a poor or unsafe source never takes a render. A comment ans
 block that leaned toward SKIP.
 
 **2026-12-05:** comment answers first read the replies under our most commented posts (one X search every
-half hour, each post's replies at most every 15 minutes), then the mentions tab.
+half hour, each post's replies at most every 15 minutes), then the mentions tab. Since 2026-12-07 only replies under
+24 hours old are kept, and a post with none to answer rests half an hour.
 
 **2026-11-25:** the bot thanks each person who comments on our posts, once (`thank_commenters`,
 `commenter_thanks_job`; every comment in a post's first thirty minutes). For the watched author it answers about three
