@@ -106,6 +106,8 @@ def hot(now=None):
 _last_cycle = 0.0
 _POSTS = {"urls": [], "at": 0.0}  # our commented posts, from one search, kept _POSTS_SECONDS
 _POSTS_SECONDS = 1800
+_QUIET: dict = {}  # "c<status id>" -> monotonic time before which that post's replies are not read again
+_QUIET_SECONDS = 1800
 
 
 def commented_posts() -> list:
@@ -141,18 +143,33 @@ def commented_posts() -> list:
 
 def _post_comments(now) -> list:
     """The replies under our most commented posts: two posts a pass, each read at most every
-    THANKS_POST_SCAN_MINUTES. Each reply is still checked on its own page before an answer."""
+    THANKS_POST_SCAN_MINUTES. Each reply is still checked on its own page before an answer.
+
+    Only a reply young enough to answer (THANKS_MAX_AGE_HOURS) is kept, and a post whose read finds none is left
+    alone for half an hour: 2026-12-07, 20:00-20:28, three posts of December 6 were read thirteen times, 30 replies
+    "not yet answered" every time, each past the 24 hours and dropped without a word, no answer at all, about a
+    sixth of Safari's time. New comments on a resting post still come through the mentions tab."""
     urls, read = [], 0
+    maximum_age = timedelta(hours=settings.get("THANKS_MAX_AGE_HOURS"))
     for post in commented_posts():
         if read >= 2:
             break
         key = "c" + x_urls.status_id(post)
+        if _QUIET.get(key, 0.0) > time.monotonic():
+            continue
         at = growth_store.list_read_at(key)
         if at is not None and now - at.astimezone(now.tzinfo) < timedelta(minutes=settings.get("THANKS_POST_SCAN_MINUTES")):
             continue
         growth_store.mark_list_read(key)
         read += 1
-        urls += growth_pages.comments(post)
+        found = growth_pages.comments(post)
+        young = [url for url in found if (age := x_urls.age(url)) is not None and timedelta(0) <= age <= maximum_age]
+        if not young:
+            _QUIET[key] = time.monotonic() + _QUIET_SECONDS
+            if found:
+                log.info("[THANKS] The %d unanswered reply(ies) under %s are older than %d h: not read again for %d min.",
+                         len(found), post, settings.get("THANKS_MAX_AGE_HOURS"), _QUIET_SECONDS // 60)
+        urls += young
     return urls
 
 

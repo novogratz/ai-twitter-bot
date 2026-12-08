@@ -64,6 +64,7 @@ def _cycle(monkeypatch, pages, outcome=WriteOutcome.SHIPPED, text="Glad you like
     monkeypatch.setattr(commenter_thanks.scraper, "scrape_mentions", lambda max_tweets=30: [{"url": url} for url in pages])
     monkeypatch.setattr(commenter_thanks.scraper, "scrape_x_search", lambda *a, **k: [])
     commenter_thanks._POSTS.update(urls=[], at=0.0)
+    commenter_thanks._QUIET.clear()
     monkeypatch.setattr(commenter_thanks.twitter_client, "read_comment", lambda url: pages[url])
     monkeypatch.setattr(commenter_thanks.reply_generator, "generate", lambda call, **k: reply_generator.Generation(
         reply_generator.Outcome.WRITTEN, "en", text, provider="grok", model="m"))
@@ -369,3 +370,36 @@ def test_a_lone_emoji_answers_a_comment_and_may_come_back(thanking):
     assert reply_admission.judge_thanks(COMMENT, "❤️", recent=("❤️", "😂"))
     assert reply_admission.judge_thanks(COMMENT, "😂🔥")
     assert "ONLY one or two emoji" in commenter_thanks.PROMPT and "{recent}" in commenter_thanks.PROMPT
+
+
+def test_a_post_whose_replies_are_all_too_old_rests_half_an_hour(thanking, monkeypatch, settings_override, caplog):
+    """2026-12-07, 20:00-20:28: three posts of December 6 were read thirteen times, 30 replies "not yet answered"
+    every time, each past the 24 hours and dropped without a word: no answer and about a sixth of Safari's time."""
+    import datetime
+    old, young = "https://x.com/fan/status/2129715264933724611", "https://x.com/fan/status/2129715264933724612"
+    sent = _cycle(monkeypatch, {young: {"text": "so good", "parent_text": "post"}})
+    ages = {old: datetime.timedelta(hours=30), young: datetime.timedelta(minutes=20)}
+    monkeypatch.setattr(commenter_thanks.x_urls, "age", lambda url, *a: ages.get(url))
+    stale, fresh = POST, "https://x.com/thesimaximalist/status/2129066796330426800"
+    monkeypatch.setattr(commenter_thanks.scraper, "scrape_x_search",
+                        lambda query, **k: [{"url": stale, "replies": 160}, {"url": fresh, "replies": 4}])
+    listed = []
+    monkeypatch.setattr(commenter_thanks.growth_pages, "comments",
+                        lambda post: listed.append(post) or ([old] if post == stale else [young]))
+    monkeypatch.setattr(commenter_thanks.scraper, "scrape_mentions", lambda **k: [])
+    with caplog.at_level("INFO"):
+        assert commenter_thanks.run_thanks_cycle() == 1
+    assert [url for url, *_ in sent] == [young]                          # the old reply is never opened
+    assert "older than 24 h: not read again for 30 min" in caplog.text
+    clock = [10_000.0 + 20 * 60]                                         # twenty minutes on, past the scan interval
+    monkeypatch.setattr(commenter_thanks.time, "monotonic", lambda: clock[0])
+    growth_store_reads = {}
+    monkeypatch.setattr(commenter_thanks.growth_store, "list_read_at", lambda key: growth_store_reads.get(key))
+    monkeypatch.setattr(commenter_thanks.growth_store, "mark_list_read", lambda key: None)
+    commenter_thanks.run_thanks_cycle()
+    assert listed.count(stale) == 1 and listed.count(fresh) == 2         # the stale post rests, the fresh one is read
+    clock[0] = 10_000.0 + 31 * 60
+    monkeypatch.setattr(commenter_thanks, "_last_cycle", 0.0)
+    commenter_thanks.run_thanks_cycle()
+    assert listed.count(stale) == 2                                      # read again after half an hour
+
