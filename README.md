@@ -233,7 +233,9 @@ Ordinary Replies add something (no one-word comments) and ask more open question
 **2026-12-07:** a comment answer whose text the final rules refuse gets one rewrite told why, as Replies do; a
 refused rewrite leaves the comment for a later pass.
 
-**2026-12-07 (evening):** a comment on our post is answered with one or two emoji most of the time, words only for a
+**2026-12-07 (evening):** with `X_BACKGROUND_READS` a Reply's exact-source read and the watched authors' one-screen
+search run in a hidden Safari tab of their own, without a turn of the front tab; a read that finds nothing there
+falls back to the front tab. A comment on our post is answered with one or two emoji most of the time, words only for a
 question. Grok Imagine is off locally (the Operator's "stop with the grok imagine"). A second watched author, the
 Operator's Elon parody account, is read in the same Latest search as Elon; with `watched_reply_all_topics` every
 watched post a short warm Reply fits is answered, politics and the other exclusions still refused.

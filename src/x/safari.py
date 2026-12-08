@@ -5,10 +5,12 @@ keyboard moves.
 Other modules call the walled primitives (`_run_applescript`, `_run_js`,
 `_paste_text`, `open_url`) through the module (`safari.open_url(...)`),
 never through a `from` import, so the test walls patched here reach them."""
+import contextlib
 import os
 import re
 import subprocess
 import tempfile
+import threading
 import time
 from ..core.config import RETRY_DELAY_SECONDS
 from ..core.logger import log
@@ -186,6 +188,76 @@ def open_background_tab(url: str) -> bool:
         end if
     end tell
     ''', timeout_s=OPEN_TIMEOUT_S)
+
+
+# 2026-12-07: X renders a status page and a Latest search in a hidden tab (both read live in two seconds while the
+# bot kept the front tab, `document.visibilityState` "hidden"), so such a read needs no turn of the front tab.
+_X_PAGE = re.compile(r"https://x\.com/[A-Za-z0-9._~/?=&%-]+")
+_BACKGROUND = threading.BoundedSemaphore(2)   # hidden X pages open at once; each one costs memory
+_in_flight: set = set()
+_in_flight_lock = threading.Lock()
+
+
+@contextlib.contextmanager
+def background_tab(url: str):
+    """Open the x.com page `url` in a tab of its own at the end of the front window, never the current tab, and
+    close it after; yields False when it could not be opened (two at once at most, one per address)."""
+    if not _X_PAGE.fullmatch(url or "") or not _BACKGROUND.acquire(timeout=20):
+        yield False
+        return
+    with _in_flight_lock:
+        busy = url in _in_flight
+        _in_flight.add(url)
+    opened = False
+    try:
+        if not busy:
+            require_active()
+            opened = open_background_tab(url)
+        yield opened
+    finally:
+        if opened and not close_background_tab(url):
+            log.warning("[SAFARI] A background tab for %s could not be closed.", url)
+        if not busy:
+            with _in_flight_lock:
+                _in_flight.discard(url)
+        _BACKGROUND.release()
+
+
+def run_js_in_tab(js: str, prefix: str, timeout_s: int = 15) -> str:
+    """Run `js` in the first tab whose address starts with `prefix` (an x.com page, query included), never the
+    current tab of the front window; "__no_tab__" when there is none, "" when osascript fails."""
+    require_active()
+    if not _X_PAGE.fullmatch(prefix or ""):
+        raise ValueError("a background read takes an x.com page address")
+    path = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".js", delete=False) as tmp:
+            path = tmp.name
+            tmp.write(js)
+        done = subprocess.run(["osascript", "-e", f'''set jsCode to (read POSIX file "{path}" as «class utf8»)
+tell application "Safari"
+  if (count of windows) = 0 then return "__no_tab__"
+  set front_w to id of front window
+  set front_i to index of current tab of front window
+  repeat with w in windows
+    set wid to id of w
+    repeat with t in (tabs of w)
+      if (URL of t starts with "{_escape_for_applescript(prefix)}") and not (wid = front_w and (index of t) = front_i) then
+        return do JavaScript jsCode in t
+      end if
+    end repeat
+  end repeat
+  return "__no_tab__"
+end tell'''], capture_output=True, text=True, timeout=timeout_s)
+        return (done.stdout or "").strip() if done.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    finally:
+        if path:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
 
 
 def close_background_tab(prefix: str) -> bool:

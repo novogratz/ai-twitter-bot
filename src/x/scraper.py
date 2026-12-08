@@ -154,7 +154,7 @@ def _scrape_profile_quality() -> dict:
     return {}
 
 
-def _scrape_tweets_from_page(label: str, max_tweets: int = 10, text_limit: int = 200):
+def _scrape_tweets_from_page(label: str, max_tweets: int = 10, text_limit: int = 200, *, tab: str = ""):
     """Run JS on the current Safari page to extract tweets. Returns list of
     dicts; each `text` is cut to `text_limit` characters."""
     import json as _json
@@ -281,11 +281,16 @@ def _scrape_tweets_from_page(label: str, max_tweets: int = 10, text_limit: int =
                               activate=True, raise_timeout=True)
 
     raw = ""
+    if tab:
+        # A hidden tab still loading answers NO_ARTICLES: its caller waits and tries again, nothing is a blank page.
+        raw = safari.run_js_in_tab(js_code, tab, 20)
+        if not raw or raw == "__no_tab__" or raw == "NO_ARTICLES" or raw.startswith("ARTICLES_"):
+            return []
     try:
         # First attempt: 30s. Safari can be slow on first JS injection after
         # a fresh tab load (was 15s — too tight, dominant failure mode).
         try:
-            raw = _try_once(30)
+            raw = raw or _try_once(30)
         except subprocess.TimeoutExpired:
             # One retry: bring Safari to front explicitly, settle, try again.
             log.info(f"[SCRAPE] First JS attempt timed out for {label}; retrying after activate.")
@@ -346,7 +351,8 @@ def _scrape_tweets_from_page(label: str, max_tweets: int = 10, text_limit: int =
         raise
     except Exception as e:
         log.info(f"[SCRAPE] Exception for {label}: {e}")
-        _record_blank_page(is_home_feed="home feed" in label, label=label)
+        if not tab:
+            _record_blank_page(is_home_feed="home feed" in label, label=label)
         return []
 
 
@@ -564,9 +570,13 @@ def scrape_x_search(query: str, max_tweets: int = 10, tab: str = "top", text_lim
     dead-tweet filter dropping everything).
     """
     import urllib.parse
+    f_param = "top" if tab == "top" else "live"
+    search_url = f"https://x.com/search?q={urllib.parse.quote(query)}&src=typed_query&f={f_param}"
+    if scroll_passes == 0 and settings.get("X_BACKGROUND_READS"):
+        tweets = _background_search(search_url, f"search '{query}' ({f_param})", max_tweets, text_limit)
+        if tweets is not None:
+            return tweets
     with safari._safari_lock:
-        f_param = "top" if tab == "top" else "live"
-        search_url = f"https://x.com/search?q={urllib.parse.quote(query)}&src=typed_query&f={f_param}"
         log.info(f"[SCRAPE] Searching X ({f_param}) for: {query}")
         if not safari.open_url(search_url):
             return []
@@ -589,6 +599,23 @@ def scrape_x_search(query: str, max_tweets: int = 10, tab: str = "top", text_lim
             return tweets[:max_tweets]
         finally:
             safari.close_front_tab()
+
+
+def _background_search(url: str, label: str, max_tweets: int, text_limit: int):
+    """A one-screen search read in a hidden tab of its own (2026-12-07: the watched authors' Latest search took 15%
+    of the front tab's time, every 90 seconds); None sends it to the front tab. A hidden page that has not drawn its
+    results is never counted as a blank page: only the front tab's reads can restart Safari."""
+    log.info(f"[SCRAPE] Searching X in a background tab: {label}")
+    with safari.background_tab(url) as opened:
+        if not opened:
+            return None
+        for _ in range(12):
+            time.sleep(1)
+            tweets = _scrape_tweets_from_page(label, max_tweets, text_limit, tab=url)
+            if tweets:
+                return tweets
+    log.info(f"[SCRAPE] Nothing read in a background tab for {label}; searching in the front tab.")
+    return None
 
 
 def scrape_own_tweet_and_replies():
