@@ -2816,3 +2816,9 @@ same repost ceiling and spacing (120 and 60 seconds locally). `watched_reply_all
 requirement for a watched author's Reply only: politics, sexual, inflammatory and the other watched exclusions still
 refuse, the two-minute window, one Reply per post and the daily ceilings stay. Grok Imagine posts are off locally;
 the engine keeps them for a later explicit request.
+
+2026-12-07, 19:35, Replies closer together, six stories a day — Benoit in the lab group: "we want 1k+ replies per
+day and we want lots of posts", then "push super hard". Locally the Reply spacing is 20 seconds plus 0–15 seconds
+(25 plus 0–35 since December 4), above the 8-second floor; the 1,400 daily ceiling with uncertain sends, the parent
+like, one Reply per post for ever and per ordinary author a day, and every content check stay. Everyday stories go
+from three to six slots a day (`CREATIVE_LIFE_PER_DAY=6` locally, the ceiling), with Grok Imagine off.
