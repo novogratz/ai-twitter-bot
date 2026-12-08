@@ -266,12 +266,13 @@ def test_a_start_makes_one_grok_imagine_post_outside_the_slots(clock, settings_o
     assert studio.run_studio_cycle() == 0 and len(posted) == 1
 
 
-def test_six_everyday_story_slots_fill_gaps_between_studio_posts():
-    """Operator, 2026-12-05: "Bring posts funny like 'Bought gta6 for my sons today ...'"; 2026-12-07, 18:12: "we
-    want lots of posts", with Grok Imagine stopped at 14:49: three more story slots."""
+def test_three_everyday_story_slots_fill_gaps_between_studio_posts():
+    """Operator, 2026-12-05: "Bring posts funny like 'Bought gta6 for my sons today ...'". Six slots for four hours
+    on December 7: six of the seven stories checked since December 5 were deleted under the view rules (15 to 604
+    views), so three remain."""
     cfg = config.load()
     life = [slot for slot in cfg.slots if slot.kind == "life"]
-    assert [slot.clock for slot in life] == ["06:50", "11:15", "13:45", "18:15", "19:30", "21:15"]
+    assert [slot.clock for slot in life] == ["06:50", "13:45", "19:30"]
     assert "Bought gta6 for my sons" in cfg.life_prompt
     for slot in life:
         others = [s.minute for s in cfg.slots if s.kind != "life"]

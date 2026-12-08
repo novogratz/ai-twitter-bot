@@ -2822,3 +2822,6 @@ day and we want lots of posts", then "push super hard". Locally the Reply spacin
 (25 plus 0–35 since December 4), above the 8-second floor; the 1,400 daily ceiling with uncertain sends, the parent
 like, one Reply per post for ever and per ordinary author a day, and every content check stay. Everyday stories go
 from three to six slots a day (`CREATIVE_LIFE_PER_DAY=6` locally, the ceiling), with Grok Imagine off.
+
+2026-12-07, 23:20, three everyday stories again — The six story slots of 19:35 are back to three: six of the seven
+stories judged by the view rules since December 5 were deleted. The Reply spacing of 19:35 stays.

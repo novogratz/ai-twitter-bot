@@ -1,3 +1,10 @@
+2026-12-07, 23:20, back to three everyday stories — The six story slots of 19:35 lasted four hours: of the seven
+stories the view rules had judged since December 5, six were deleted (483, 456, 15, 604 and 600 views at 16 hours, 347
+at 3.6 hours by the 23:00 day pass); only the 14:56 one cleared its floor. Benoit at 10:01: "Let's focus on the one
+that make views". The three added slots are gone and `CREATIVE_LIFE_PER_DAY=3` locally again. The 19:29 story ("the
+dog sat on the laptop mid prompt") also retold December 5's ("the dog sat on the keyboard mid prompt"), which the
+duplicate check did not catch.
+
 2026-12-07, 20:35, a post whose replies are all too old rests half an hour — Benoit at 18:11: "bot is not responding
 enough to all replies on our posts". From 20:00 to 20:28 no comment was answered: the comment pass read three posts of
 December 6 thirteen times (about a sixth of Safari's time), found 30 replies "not yet answered" each time, and dropped
