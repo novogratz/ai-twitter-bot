@@ -2607,7 +2607,6 @@ def coach_like(status_url: str, like_href: str) -> LikeOutcome:
             return LikeOutcome.ALREADY_LIKED
         if not active_hours.may_reply():
             return LikeOutcome.REFUSED
-        courtesy.allow(target, ("like",))
         ok, why = action_guard.can_post(action_guard.LIKE, target=target)
         if not ok:
             log.info("[COACH] Like refused (%s): %s", why, target)
@@ -2643,6 +2642,10 @@ def coach_like(status_url: str, like_href: str) -> LikeOutcome:
         log.info("[COACH] Pressed Like on the coach's link but the post does not show it liked: %s", target)
         return LikeOutcome.UNCONFIRMED
 
+    # 2026-12-08, 22:50: the restricted-Replies gate of confirmed_write.run reads this allowance before any guard:
+    # granted inside a guard, every coach Like was refused "this X action is disabled". It covers this one status.
+    if target and link:
+        courtesy.allow(target, ("like",))
     return confirmed_write.run(
         "LIKE", LikeOutcome, would=lambda: f"like {target} through the coach's link",
         rows=lambda: [(action_guard.LIKE, target)],

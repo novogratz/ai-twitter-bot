@@ -72,6 +72,34 @@ _READ_ALL = r"""(() => {
   return JSON.stringify({url: location.href, text});
 })()"""
 
+# 2026-12-08, 23:10: the whole page's text held the chat's full history before the document, and the report came back
+# cut after 42 of its 253 comments (no big friends, no posts). The document viewer alone holds all of it: the scrolling
+# element that shows the report's "(Toronto time)" header and its intent links.
+_READ_DOCUMENT = r"""(() => {
+  let doc = null;
+  const find = root => { for (const e of root.querySelectorAll('*')) {
+      if (!doc && e.scrollHeight > e.clientHeight + 200 && !e.getAttribute('data-testid')
+          && /\(Toronto time\)/.test(e.innerText || '') && /intent\/(post|like)/.test(e.innerHTML || '')) doc = e;
+      if (e.shadowRoot) find(e.shadowRoot); } };
+  find(document);
+  if (!doc) return JSON.stringify({url: location.href, text: ''});
+  const out = [];
+  const block = new Set(['DIV', 'P', 'LI', 'BR', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'SECTION', 'ARTICLE', 'UL', 'OL',
+                         'TR', 'PRE', 'BLOCKQUOTE']);
+  const walk = node => {
+    for (const c of node.childNodes) {
+      if (c.nodeType === 3) { out.push(c.textContent); continue; }
+      if (c.nodeType !== 1 || ['STYLE', 'SCRIPT', 'NOSCRIPT', 'svg', 'SVG'].includes(c.tagName)) continue;
+      if (c.tagName === 'A') { out.push(' [[' + (c.innerText || '').trim() + '|' + (c.getAttribute('href') || '') + ']] '); continue; }
+      if (c.shadowRoot) walk(c.shadowRoot);
+      walk(c);
+      if (block.has(c.tagName)) out.push('\n');
+    }
+  };
+  walk(doc);
+  return JSON.stringify({url: location.href, text: out.join('').replace(/[ \t\u00a0]+\n/g, '\n').replace(/\n{3,}/g, '\n\n')});
+})()"""
+
 _OPEN_DOCUMENT = r"""(() => {
   const cards = [];
   const walk = root => {
@@ -102,7 +130,7 @@ def _document() -> str:
     while time.monotonic() < deadline:
         time.sleep(3)
         try:
-            page = json.loads(safari._run_js(_READ_ALL, 20, log_prefix="[COACH]") or "{}")
+            page = json.loads(safari._run_js(_READ_DOCUMENT, 25, log_prefix="[COACH]") or "{}")
         except (TypeError, ValueError):
             continue
         text = page.get("text", "") if isinstance(page, dict) else ""

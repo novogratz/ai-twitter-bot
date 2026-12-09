@@ -347,3 +347,25 @@ def test_the_coach_goes_before_the_ordinary_reply_lanes():
     source = inspect.getsource(reply_pipeline)
     assert "auto_engage_handles or candidate.coach" in source
     assert "work_priority.WATCH if candidate.coach else work_priority.REPLY" in source
+
+
+def test_the_report_document_is_read_from_its_own_viewer_not_the_whole_page(monkeypatch):
+    """2026-12-08, 23:10: the whole page's text held the chat's history before the document and came back cut after
+    42 of the 10:51 PM report's 253 comments, without its big friends and posts. The viewer alone is read."""
+    import json as _json
+    from src.x import coach_page
+    asked = []
+
+    def run_js(js, *a, **k):
+        asked.append(js)
+        if js is coach_page._OPEN_DOCUMENT:
+            return "clicked"
+        if js is coach_page._READ_DOCUMENT:
+            return _json.dumps({"url": "https://x.com/i/chat/bots/coach/file/177f954d", "text": DOCUMENT})
+        return _json.dumps({"url": "https://x.com/i/chat/bots/coach/file/177f954d", "text": "cut"})
+
+    monkeypatch.setattr(coach_page.safari, "_run_js", run_js)
+    monkeypatch.setattr(coach_page.time, "sleep", lambda s: None)
+    assert coach_page._document() == DOCUMENT
+    assert coach_page._READ_ALL not in asked
+    assert "Toronto time" in coach_page._READ_DOCUMENT and "intent" in coach_page._READ_DOCUMENT
