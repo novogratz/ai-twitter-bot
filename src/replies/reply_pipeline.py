@@ -16,6 +16,7 @@ without. Any other error in a scrape, a generation or a write is logged and
 leaves the post replayable.
 """
 import random
+import re
 import time
 import traceback
 from contextlib import contextmanager
@@ -90,6 +91,15 @@ class Cycle:
     refusals: Counter = field(default_factory=Counter)  # Reply admission refusals by value
     completed: set = field(default_factory=set)  # resolved source work for the disposable buffer
     offered: int = 0  # candidates handed to admission
+
+
+def _why(verdict) -> str:
+    """The funnel's name for a refusal: its value, or its own reason for the two values that stand for many rules
+    (2026-12-09: "no explicit request for this Account's help" carried every curated source rule, "daily Reply cap
+    reached" the one Reply per author a day)."""
+    if verdict.refusal in (Refusal.NOT_INVITED, Refusal.DAILY_CAP) and verdict.reason:
+        return re.sub(r"\s*\([^)]*\d[^)]*\)", "", verdict.reason).strip()[:70]
+    return verdict.refusal.value
 
 
 def funnel(cycle: Cycle) -> str:
@@ -286,7 +296,7 @@ def _admit(job: Job, candidate: Candidate, cycle: Cycle) -> str | None:
     verdict = _parent_verdict(job, candidate)
     if not verdict:
         reply_diagnostics.record("admission", verdict.refusal.name.lower())
-        cycle.refusals[verdict.refusal.value] += 1
+        cycle.refusals[_why(verdict)] += 1
         if candidate.coach or job.name in ("growth", "quotes"):
             log.info("[%s] Refused (%s): %s", job.label, verdict.reason, url)
         if verdict.refusal.definitive:

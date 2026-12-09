@@ -703,3 +703,17 @@ def test_the_coach_s_table_report_is_read_row_by_row():
     elon = found["https://x.com/elonmusk/status/2130705554733682972"]
     assert elon["kind"] == "post" and elon["reply"] == "Well you directed it 😂😂😂"
     assert len(found) == 3
+
+
+def test_an_older_comment_row_is_a_comment():
+    """2026-12-09, 15:36: rows marked "older comment 10:22, still open" were taken for posts: each was read twice as a
+    standalone post, found "unreadable" and tried again (four X page loads for one comment)."""
+    report = ("@thesimaximalist · 3:05 PM (Toronto time)\nACTIONS\n"
+              "21 | REPLY | @JeffXmemes | [[Reply|https://x.com/intent/post?text=Never%20stop%20Jeff&in_reply_to=2130684452099571988]]"
+              " | Never stop Jeff | older comment 10:22, still open\n"
+              "22 | LIKE | @JeffXmemes | [[Like|https://x.com/intent/like?tweet_id=2130684452099571988]] | - | like it too\n"
+              "23 | REPLY | @sama | [[Reply|https://x.com/intent/post?text=Huge&in_reply_to=2130684452099571999]]"
+              " | Huge | big post 2h old, 40K views\n")
+    found = {a["url"]: a for a in coach.actions(report)}
+    assert found["https://x.com/jeffxmemes/status/2130684452099571988"]["kind"] == "comment"
+    assert found["https://x.com/sama/status/2130684452099571999"]["kind"] == "post"

@@ -78,6 +78,9 @@ def _x_link(href: str):
 _ROW = re.compile(r"^\s*\d+\s*\|\s*(REPLY|LIKE|REPOST|RETWEET)\s*\|\s*@([A-Za-z0-9_]{1,15})\s*\|(.*)$", re.I)
 
 
+_COMMENT_CONTEXT = re.compile(r"^\W*(?:[a-z]+\s+){0,2}comment\b")
+
+
 def _table_actions(report: str, own: set) -> list:
     """The rows of the coach's ACTIONS table and its ready-to-post replies, as `actions` gives them."""
     found, order = {}, []
@@ -116,7 +119,10 @@ def _table_actions(report: str, own: set) -> list:
         if row:
             handle = row.group(2).lower()
             context = row.group(3).rsplit("|", 1)[-1].strip().lower()
-            kind = "comment" if context.startswith(("comment", "reply to your", "on your")) else "post"
+            # 2026-12-09, 15:36: "older comment 10:22, still open" was read as a post: each such row read its
+            # status twice as a standalone post (a comment is not one), found it "unreadable" and was tried again.
+            kind = ("comment" if _COMMENT_CONTEXT.match(context) or context.startswith(("reply to your", "on your"))
+                    else "post")
             url = x_urls.canonical_status_url(f"https://x.com/{handle}/status/{sid}")
         else:
             url, kind = status_links.get(sid, ""), "post"

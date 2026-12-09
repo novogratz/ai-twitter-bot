@@ -1,3 +1,13 @@
+2026-12-09, 15:55, coach comments, the direct lane's interval, the funnel's reasons — Benoit: "you have to push
+more bro". (1) The coach marks an old open comment "older comment 10:22, still open"; only rows starting "comment" were
+comments, so 5 or 6 comments a report took the post path, were read twice as standalone posts (two X page loads),
+found "unreadable" and tried again. `coach._COMMENT_CONTEXT` reads up to two words before "comment". (2) The first
+funnel lines (#569): a direct cycle read 114 candidates and sent nothing (66 for curated source rules, 33 for one Reply
+per author a day: it searches the same major authors, already answered today, every 2 minutes, 24 of X's 100 app
+loads in ten minutes), while the feed sweep sends a Reply or two a sweep. The broad direct lane now runs every
+`DIRECT_REPLY_INTERVAL_MINUTES` (it was fixed at 2 minutes; 6 locally) and `FEED_SWEEP_INTERVAL_MINUTES=4` locally
+(8). (3) The funnel names the reason itself for the two refusals that stand for many rules (`reply_pipeline._why`).
+
 2026-12-09, 15:40, each Reply cycle says where its candidates went — From 14:22 to 15:25 the ordinary Reply lanes
 sent two Replies while the direct searches used 24 X page loads in ten minutes, and nothing said why: the pipeline
 counted its admission refusals (`Cycle.refusals`) and never logged them. The direct cycle's and each feed sweep's

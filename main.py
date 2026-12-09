@@ -135,7 +135,9 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
                 from src.replies.help_requests import read_opt_out_mentions
                 from src.replies.manual_replies import sync_manual_replies
                 for_you_first = settings.get("REPLY_FOR_YOU_FIRST")
-                direct_seconds = settings.get("DIRECT_REPLY_INTERVAL_MINUTES") * 60 if for_you_first else 120
+                # 2026-12-09: the broad cycle's 2 minutes were fixed; it read the same major authors every 2 minutes
+                # (24 of X's 100 app loads in ten minutes for no Reply), so its interval is the setting too.
+                direct_seconds = settings.get("DIRECT_REPLY_INTERVAL_MINUTES") * 60
                 ordinary = () if settings.get("REPLY_MANUAL_ORDINARY") else (
                         (run_direct_reply_cycle, "direct_reply", direct_seconds, direct_seconds if for_you_first else 2),
                         (run_feed_sweep_cycle, "feed_sweep", settings.get("FEED_SWEEP_INTERVAL_MINUTES") * 60,
