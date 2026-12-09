@@ -2836,3 +2836,9 @@ or for an unknown language; no-bot requests, the excluded topics and French stil
 coach's ready posts stay off. Face swaps show Elon or Trump only, one person, English clips. A post is read once at
 five hours (`POST_CLEANUP_HOURS=5` locally) and deleted under 1,000 views. Two Grok Imagine posts a day on the
 day's AI news, the cast talking in their own voices; the dance, episode and series slots are off.
+
+2026-12-08, 22:45, the coach's own links — The Operator: "i want to use the coach links". Every Like and Reply of the
+coach's report goes through the coach's own links: its Like link, then its Reply link, whose reply box X fills with
+the coach's line; the bot sends it only when the box answers that post's author with exactly that line, after every
+ordinary Reply check, and with our own receipt. A reply to one of our Replies that the coach answers is answered
+once too (it was liked only since 2026-12-05).

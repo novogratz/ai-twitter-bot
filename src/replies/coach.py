@@ -14,13 +14,12 @@ as a document (coach_page opens it). A report lists the unanswered comments on o
 big posts to answer, each with a ready Reply line and a Like link, and post ideas. Every Reply and Like is
 done here, newest comments first, then the starred posts, the big friends, the other posts and the older
 comments, a bounded number per turn, through the ordinary chokepoints:
-- a comment on one of our posts: twitter_client.thank_commenter with the coach's line (it likes the comment
-  first; one answer per comment for ever, spacing, the daily ceiling and the text rules still apply);
-- a reply to one of our Replies: a like only (Operator, 2026-12-05: "if the guy decide to reply on our
-  reply we just like it and we dont re reply");
-- a big post: the ordinary Reply pipeline with the coach's line as the draft (COACH_VERBATIM), which likes
-  the post first; a pick lifts only the checks core.coach_picks names;
-- a Like alone: twitter_client.like_courtesy_post (a big post) or heart_follow_up (a comment).
+the coach's own links (2026-12-08, 22:40: "its not the same i want to use the coach links"):
+- every Like: twitter_client.coach_like opens the coach's Like link and presses X's Like on it;
+- every Reply: the coach's Like link first, then twitter_client.coach_reply opens the coach's Reply link (X's reply
+  box already holding the coach's line) and sends it, a comment under our posts or Replies and a big post alike;
+  one Reply per post for ever, spacing, the daily ceiling and the final text rules still apply, and a big post's
+  full source passes the Reply source checks first (a pick lifts only what core.coach_picks names).
 Reposts and the coach's ready posts are not done here. Heads-ups are logged for the Operator, never acted on.
 """
 import re
@@ -28,7 +27,7 @@ import time
 import urllib.parse
 from datetime import timedelta
 
-from ..core import coach_picks, courtesy, settings, work_priority
+from ..core import coach_picks, settings, work_priority
 from ..core.logger import log
 from ..guards import active_hours
 from ..x import coach_page, twitter_client, x_urls
@@ -101,30 +100,31 @@ def actions(report: str) -> list:
             continue
         if not section or "[[" not in line:
             continue
-        reply, like, post, sid, like_only = "", False, "", "", {}
+        reply, like, post, sid, like_only, reply_href, like_href = "", False, "", "", {}, "", ""
         for label, href in _LINK.findall(line):
             label = label.strip()
             path, query = _x_link(href)
             if path == "/intent/post" and label.lower() == "reply":
                 sid = sid or (query.get("in_reply_to") or [""])[0]
                 reply = " ".join((query.get("text") or [""])[0].split())
+                reply_href = href.strip()
             elif path == "/intent/like" and label.lower() == "like":
                 sid = sid or (query.get("tweet_id") or [""])[0]
-                like = True
+                like, like_href = True, href.strip()
             elif path == "/intent/like" and label.startswith("@"):
                 # A "Like only" list: one link per person, the handle as its label.
-                like_only[(query.get("tweet_id") or [""])[0]] = label[1:].split()[0]
+                like_only[(query.get("tweet_id") or [""])[0]] = (label[1:].split()[0], href.strip())
             elif path and label.lower() == "post" and "/status/" in path:
                 post = x_urls.canonical_status_url(href.strip()) or ""
         rows = []
         if sid.isdigit():
             url = post if post and x_urls.status_id(post) == sid else x_urls.canonical_status_url(
                 f"https://x.com/{handle}/status/{sid}" if handle else "")
-            rows.append((url, reply, like and not liked))
-        for like_id, who in like_only.items():
+            rows.append((url, reply, like and not liked, reply_href if reply else "", like_href))
+        for like_id, (who, href) in like_only.items():
             if like_id.isdigit():
-                rows.append((x_urls.canonical_status_url(f"https://x.com/{who}/status/{like_id}"), "", True))
-        for url, text, want_like in rows:
+                rows.append((x_urls.canonical_status_url(f"https://x.com/{who}/status/{like_id}"), "", True, "", href))
+        for url, text, want_like, reply_link, like_link in rows:
             if not url or x_urls.author(url) in own:
                 continue
             kind = "comment" if section == "comment" else "post"
@@ -133,7 +133,7 @@ def actions(report: str) -> list:
                 continue
             seen.add(key)
             out.append({"kind": kind, "section": section, "url": url, "reply": text, "like": want_like,
-                        "star": star and section == "post"})
+                        "star": star and section == "post", "reply_href": reply_link, "like_href": like_link})
     return out
 
 
@@ -228,62 +228,59 @@ def _failed(action) -> str:
     return "retry"
 
 
-def _heart(action, budget) -> str:
-    """A like for a comment on our posts or a reply to one of our Replies (the page proves its parent is ours)."""
+def _like(action, budget) -> str:
+    """The coach's Like link for this post: "liked" when the post shows our like, else "done", "retry" or "budget"."""
+    if not action["like"] or not action.get("like_href") or twitter_client.already_liked(action["url"]):
+        return "liked"
     if budget["likes"] <= 0:
         return "budget"
     budget["likes"] -= 1
     with work_priority.scope(PRIORITY):
-        outcome = twitter_client.heart_follow_up(action["url"])
+        outcome = twitter_client.coach_like(action["url"], action["like_href"])
     budget["liked"] += bool(outcome)
-    return "done" if outcome or outcome.value in ("already_liked", "refused", "blocked", "dry_run") else _failed(action)
+    if outcome or outcome.value in ("already_liked", "dry_run"):
+        return "liked"
+    return "done" if outcome.value in ("refused", "blocked") else _failed(action)
 
 
-def _comment(action, budget) -> str:
-    from ..guards import replied_store, reply_admission
-    from ..guards.reply_admission import Refusal
+def _reply(action, budget, *, comment: bool) -> str:
+    """The coach's Reply link for this post, once the post is liked (the Operator: "always like before hitting
+    replying")."""
     from . import commenter_thanks
-    url = action["url"]
-    want_like = action["like"] and not twitter_client.already_liked(url)
-    if url in replied_store.load_replied() or not action["reply"]:
-        return _heart(action, budget) if want_like else "done"
+    liked = _like(action, budget)
+    if liked != "liked":
+        return liked
     if budget["replies"] <= 0:
         return "budget"
-    verdict = reply_admission.judge_comment(url)
-    if verdict.refusal is Refusal.ALREADY_REPLIED:
-        return _heart(action, budget) if want_like else "done"
-    capped = verdict.refusal in (Refusal.DEBATE_TURN_CAP, Refusal.DAILY_CAP)
-    if not verdict and not capped:
-        log.info("[COACH] Comment not answered (%s): %s", verdict.reason, url)
-        return "done" if verdict.refusal.definitive else _failed(action)
-    with work_priority.scope(PRIORITY):
-        page = twitter_client.read_comment(url)
-    if page.get("follow_up"):
-        # Operator, 2026-12-05: "if the guy decide to reply on our reply we just like it and we dont re reply".
-        return _heart(action, budget)
-    if page.get("already_replied"):
-        return _heart(action, budget) if want_like else "done"
-    if not page or not page.get("text", "").strip():
-        return _failed(action)
-    if capped:
-        return _heart(action, budget) if want_like else "done"
     budget["replies"] -= 1
-    with work_priority.scope(PRIORITY), reply_pipeline.reply_slot("COACH", url):
-        outcome = twitter_client.thank_commenter(url, action["reply"], expected_text=page["text"],
-                                                 recent=tuple(commenter_thanks.recent()), coach=True)
+    with work_priority.scope(PRIORITY), reply_pipeline.reply_slot("COACH", action["url"]):
+        outcome = twitter_client.coach_reply(action["url"], action["reply_href"], comment=comment,
+                                             recent=tuple(commenter_thanks.recent()) if comment else ())
     if outcome:
         budget["sent"] += 1
         return "done"
-    return "done" if outcome.value in ("unconfirmed", "dry_run") else _failed(action)
+    return "done" if outcome.value in ("unconfirmed", "dry_run", "refused") else _failed(action)
+
+
+def _comment(action, budget) -> str:
+    """A comment under one of our posts or Replies: the coach's Like link, then its Reply link (2026-12-08: "like and
+    reply to all the things asked in the grok bot", "i want to use the coach links")."""
+    from ..guards import replied_store
+    url = action["url"]
+    if url in replied_store.load_replied() or not action["reply"] or not action.get("reply_href"):
+        liked = _like(action, budget)
+        return "done" if liked == "liked" else liked
+    return _reply(action, budget, comment=True)
 
 
 def _post(action, budget) -> str:
-    from ..guards import replied_store
+    """A big post: its full source passes the Reply source checks (a coach pick lifts what core.coach_picks names),
+    then the coach's Like link and Reply link."""
+    from ..guards import replied_store, reply_selection
     url = action["url"]
-    want_like = action["like"] and not twitter_client.already_liked(url)
     age = x_urls.age(url)
     fresh = age is not None and timedelta(0) <= age <= timedelta(hours=MAX_PICK_AGE_HOURS)
-    if action["reply"] and fresh and url not in replied_store.load_replied():
+    if action["reply"] and action.get("reply_href") and fresh and url not in replied_store.load_replied():
         if budget["replies"] <= 0:
             return "budget"
         coach_picks.pick(url)
@@ -292,25 +289,15 @@ def _post(action, budget) -> str:
         if not page or not page.get("text"):
             log.info("[COACH] Picked post unreadable: %s", url)
             return _failed(action)
-        budget["replies"] -= 1
-        cycle = reply_pipeline.Cycle()
-        candidate = reply_pipeline.Candidate(url, page["text"], f"COACH/{x_urls.author(url)}", coach=action["reply"],
-                                             likes=page.get("likes"), views=page.get("views"))
-        shipped = reply_pipeline.run(JOB, [candidate], cycle, max_generations=1)
-        budget["sent"] += shipped
-        if not shipped and cycle.refusals:
-            log.info("[COACH] Post not answered %s: %s", url, dict(cycle.refusals))
+        if why := reply_selection.source_refusal(url, page["text"]):
+            log.info("[COACH] Post not answered (%s): %s", why, url)
+            liked = _like(action, budget)
+            return "done" if liked == "liked" else liked
+        return _reply(action, budget, comment=False)
+    if age is None or not timedelta(0) <= age <= timedelta(hours=24):
         return "done"
-    if not want_like or age is None or not timedelta(0) <= age <= timedelta(hours=24):
-        return "done"
-    if budget["likes"] <= 0:
-        return "budget"
-    budget["likes"] -= 1
-    courtesy.allow(url, ("like",))
-    with work_priority.scope(PRIORITY):
-        outcome = twitter_client.like_courtesy_post(url)
-    budget["liked"] += bool(outcome)
-    return "done" if outcome or outcome.value in ("already_liked", "refused", "blocked", "dry_run") else _failed(action)
+    liked = _like(action, budget)
+    return "done" if liked == "liked" else liked
 
 
 def _work() -> int:

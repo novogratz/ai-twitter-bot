@@ -2527,6 +2527,204 @@ def read_comment(url: str) -> dict:
             safari.close_front_tab()
 
 
+# The coach's Like link (x.com/intent/like?tweet_id=ID) shows the post under a "Like / Cancel" sheet (read live in a
+# hidden tab, 2026-12-08, 22:40: confirmationSheetConfirm "Like", confirmationSheetCancel); the post's own article
+# shows `unlike` once liked. Nothing is clicked before that post is on the page.
+_COACH_LIKE = r"""(() => { const sid = %s, click = %s;
+  const vis = e => !!e && e.getClientRects().length > 0;
+  const art = [...document.querySelectorAll('article')].find(a => a.querySelector('a[href*="/status/' + sid + '"] time'));
+  if (!art) return 'loading';
+  if (art.querySelector('[data-testid="unlike"]')) return 'liked';
+  const confirm = [...document.querySelectorAll('[data-testid="confirmationSheetConfirm"]')].filter(vis);
+  if (confirm.length !== 1) return 'no_sheet';
+  if ((confirm[0].innerText || '').trim().toLowerCase() !== 'like') return 'other_sheet';
+  if (!click) return 'ready';
+  confirm[0].click(); return 'clicked'; })()"""
+
+
+def coach_link(href: str, kind: str, status_url: str) -> str:
+    """The coach's own Like or Reply link for exactly this status (x.com, the intent path, this status ID); "" else."""
+    sid = x_urls.status_id(x_urls.canonical_status_url(status_url or "") or "")
+    parsed = urllib.parse.urlsplit((href or "").strip())
+    query = urllib.parse.parse_qs(parsed.query)
+    if not sid or parsed.scheme != "https" or parsed.hostname not in ("x.com", "twitter.com"):
+        return ""
+    if kind == "like" and parsed.path == "/intent/like" and (query.get("tweet_id") or [""])[0] == sid:
+        return href.strip().replace("https://twitter.com/", "https://x.com/", 1)
+    if kind == "reply" and parsed.path == "/intent/post" and (query.get("in_reply_to") or [""])[0] == sid:
+        return href.strip().replace("https://twitter.com/", "https://x.com/", 1)
+    return ""
+
+
+def coach_like(status_url: str, like_href: str) -> LikeOutcome:
+    """Like a post or a comment through the coach's own Like link.
+
+    The Operator, 2026-12-08: "all you have to do is to click on like and erply with coach", "its not the same i
+    want to use the coach links". The link opens X's like sheet over the post; the bot presses its Like button,
+    and LIKED needs the post itself to show the like. Blocked accounts, opt-outs and the like ceilings still apply."""
+    from ..core import account, courtesy
+    from ..guards import action_guard, active_hours, reply_admission, review_store
+    target = x_urls.canonical_status_url(status_url or "")
+    sid, author = x_urls.status_id(target or ""), x_urls.author(target or "")
+    link = coach_link(like_href, "like", target or "")
+
+    def admit():
+        if not target or not link or not author or author in account.own_handles():
+            return LikeOutcome.FAILED
+        if reply_admission.is_blocked_account(author) or review_store.opted_out(author):
+            return LikeOutcome.BLOCKED
+        if _already_liked(target):
+            return LikeOutcome.ALREADY_LIKED
+        if not active_hours.may_reply():
+            return LikeOutcome.REFUSED
+        courtesy.allow(target, ("like",))
+        ok, why = action_guard.can_post(action_guard.LIKE, target=target)
+        if not ok:
+            log.info("[COACH] Like refused (%s): %s", why, target)
+            return LikeOutcome.REFUSED
+        return None
+
+    def read(click=False):
+        return safari._run_js(_COACH_LIKE % (json.dumps(sid), "true" if click else "false"), 10, log_prefix="[COACH]")
+
+    def steps():
+        if not _open_or_abort(link, "COACH"):
+            return LikeOutcome.FAILED
+        state = ""
+        for _ in range(10):
+            time.sleep(1.5)
+            state = read()
+            if state in ("liked", "ready", "other_sheet"):
+                break
+        if state == "liked":
+            _mark_liked(target)
+            return LikeOutcome.ALREADY_LIKED
+        if state != "ready":
+            log.info("[COACH] The coach's Like link showed no Like button for the post (%s): %s", state or "unreadable", target)
+            return LikeOutcome.FAILED
+        if read(click=True) != "clicked":
+            return LikeOutcome.FAILED
+        for _ in range(5):
+            time.sleep(1.2)
+            if read() == "liked":
+                _mark_liked(target)
+                log.info("[COACH] Liked through the coach's link: %s", target)
+                return LikeOutcome.LIKED
+        log.info("[COACH] Pressed Like on the coach's link but the post does not show it liked: %s", target)
+        return LikeOutcome.UNCONFIRMED
+
+    return confirmed_write.run(
+        "LIKE", LikeOutcome, would=lambda: f"like {target} through the coach's link",
+        rows=lambda: [(action_guard.LIKE, target)],
+        before_lock=(admit, confirmed_write.DRY_RUN_EXIT), under_lock=(admit,), steps=steps)
+
+
+@reply_activity()
+def coach_reply(status_url: str, reply_href: str, *, comment: bool, recent: tuple = ()) -> WriteOutcome:
+    """Answer a post or a comment through the coach's own Reply link.
+
+    The Operator, 2026-12-08: "you click on reply it will reply the person you will just have to click submit", "i
+    want to use the coach links". The link opens X's reply box already holding the coach's line under that post
+    (read live, 22:40: "Replying to @SuddenlyJon", the line in the editor, tweetButton "Reply"). The line passes the
+    Reply admission first (`judge_thanks(coach=True)` for a comment on our posts, `judge_reply` for a post); when
+    the Account's wording changes it (SI for AI), the same link is opened with the admitted line. The reply box must
+    answer this post's author and hold exactly that line; SHIPPED only with our own-status receipt; the Replied store
+    claims the post for ever."""
+    from ..guards import action_guard, active_hours, replied_store, reply_admission, reply_budget
+    from . import grok_imagine
+    target = x_urls.canonical_status_url(status_url or "")
+    sid, author = x_urls.status_id(target or ""), x_urls.author(target or "")
+    link = coach_link(reply_href, "reply", target or "")
+    line = " ".join((urllib.parse.parse_qs(urllib.parse.urlsplit(link).query).get("text") or [""])[0].split())
+    admitted = {"text": "", "author": author, "link": link}
+    submitted_at = None
+
+    def admit():
+        if not target or not link or not line or not active_hours.may_reply():
+            return WriteOutcome.REFUSED
+        return None
+
+    def judge():
+        verdict = (reply_admission.judge_thanks(target, line, recent, coach=True) if comment
+                   else reply_admission.judge_reply(target, line))
+        if not verdict:
+            log.info("[COACH] Reply not admitted (%s: %s): %s %r", verdict.refusal.value, verdict.reason, target, line[:80])
+            return WriteOutcome.REFUSED
+        admitted["text"] = verdict.text or line
+        admitted["author"] = verdict.author or author
+        if " ".join(admitted["text"].split()) != line:
+            admitted["link"] = "https://x.com/intent/post?" + urllib.parse.urlencode(
+                {"text": admitted["text"], "in_reply_to": sid})
+        return None
+
+    def claim():
+        if not replied_store.claim(target):
+            return WriteOutcome.REFUSED
+        return None
+
+    def steps():
+        nonlocal submitted_at
+        sent = False
+        try:
+            if not _activate_or_abort(target) or not _open_or_abort(admitted["link"], "COACH"):
+                return WriteOutcome.FAILED
+            wanted = grok_imagine.words(admitted["text"])
+            view = {}
+            for _ in range(12):
+                time.sleep(1.5)
+                view = grok_imagine.composer()
+                if (view.get("dialogs") == 1 and view.get("editor") and view.get("post_enabled")
+                        and view.get("words") == wanted and author.casefold() in view.get("replying", [])):
+                    break
+            else:
+                log.info("[COACH] The coach's Reply link never showed one reply box to @%s holding the line (%s): %s",
+                         author, {k: view.get(k) for k in ("dialogs", "replying", "post_enabled")}, target)
+                return WriteOutcome.REFUSED
+            if view.get("account", "").casefold() not in ("", "/" + config.BOT_HANDLE.casefold()):
+                log.info("[COACH] The reply box is signed in to another account; nothing sent: %s", target)
+                return WriteOutcome.REFUSED
+            if not grok_imagine.focus_editor():
+                return WriteOutcome.REFUSED
+            require_active()  # last point where a stop still means nothing sent
+            if why := reply_budget.begin(target, admitted["text"], thanks=comment):
+                log.info("[COACH] Submission refused: %s", why)
+                return WriteOutcome.REFUSED
+            sent = True
+            submitted_at = active_hours.now_local()
+            if not _submit_or_abort("COACH", target=target):
+                return WriteOutcome.UNCONFIRMED
+            time.sleep(2)
+            from . import reply_metrics
+            for attempt in range(3):
+                try:
+                    receipt = reply_metrics.capture(admitted["text"], since=submitted_at, parent=target)
+                except Exception:
+                    log.exception("[COACH] Could not read the submitted Reply receipt")
+                    return WriteOutcome.UNCONFIRMED
+                if receipt:
+                    log.info("[COACH] Replied through the coach's link: %s -> %s", target, receipt)
+                    return WriteOutcome.SHIPPED
+                if attempt < 2:
+                    time.sleep(2)
+            log.warning("[COACH] Submission outcome uncertain: no own-status receipt for %s; no automatic resend.", target)
+            return WriteOutcome.UNCONFIRMED
+        finally:
+            if not sent:
+                replied_store.release(target)
+
+    def after_record():
+        try:
+            reply_budget.confirmed(target)
+        except Exception:
+            log.exception("[COACH] Receipt saved; submission remains conservatively pending")
+
+    return confirmed_write.run(
+        "REPLY", WriteOutcome, would=lambda: f"answer {target} through the coach's link: {admitted['text'] or line!r}",
+        rows=lambda: [(action_guard.REPLY, target)] + ([(action_guard.DEBATE_TURN, admitted["author"])] if comment else []),
+        before_lock=(admit,), under_lock=(judge, confirmed_write.DRY_RUN_EXIT, claim),
+        steps=steps, after_record=after_record)
+
+
 @reply_activity()
 def thank_commenter(comment_url: str, reply_text: str, *, expected_text: str, recent: tuple = (),
                     coach: bool = False) -> WriteOutcome:
