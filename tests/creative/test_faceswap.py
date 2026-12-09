@@ -1217,3 +1217,17 @@ def test_a_silent_redothat_tab_is_closed_before_a_page_opens(monkeypatch):
     url = redothat.HOST + "/generation?id=0f39d6ad-fdaf-4d17-b2c7-bbe7c51cb231"
     assert redothat._open(url) is True
     assert closed == [redothat.HOST + "/"] and tabs == [url]
+
+
+def test_a_hold_on_redothat_stops_every_face_swap_step(monkeypatch, settings_override):
+    """2026-12-09, 13:45: the redothat session changes redothat's recipes in a tab of its own; while it holds redothat
+    the job starts, checks and posts nothing."""
+    import time as _time
+    settings_override(FACESWAP_ENABLED=True)
+    monkeypatch.setattr(faceswap.active_hours, "may_act", lambda: True)
+    monkeypatch.setattr(faceswap.config, "load", lambda: pytest.fail("a held job does nothing"))
+    faceswap.HOLD.write({"until": _time.time() + 300, "by": "redothat session"})
+    faceswap.run_faceswap_cycle()
+    assert faceswap.held().startswith("redothat session until ")
+    faceswap.HOLD.write({"until": _time.time() + 7200, "by": "too long"})
+    assert faceswap.held() == ""
