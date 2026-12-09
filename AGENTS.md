@@ -1,3 +1,8 @@
+2026-12-09, 12:55, X's search count survives a restart — Five minutes after the 12:34 restart X stopped answering
+searches again ("15 sent in 15 minutes"): the count lived in memory, and a restart forgot the searches X still
+counted for its window. `search_budget` keeps it in `x_search_budget.json` (wall-clock times of the last 15
+minutes and any pause), read once per process.
+
 2026-12-09, 12:50, a clip redothat's Auto refuses goes to its default Viggle version — At 12:28 an Instagram car karaoke
 was declined "No Auto version is compatible with this video and these settings": by design (`controlerDemandeAuto`,
 "Le mode Auto et un choix manuel ou un passage en force sont mutuellement exclusifs"), Auto refuses any clip whose
