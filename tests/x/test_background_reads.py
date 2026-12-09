@@ -120,3 +120,30 @@ def test_a_profile_is_read_in_its_own_tab_until_x_draws_it(monkeypatch, settings
     row = profile_evidence.read("EMollick")
     assert opened == ["https://x.com/emollick"]
     assert row["followers"] == 312400 and row["handle"] == "emollick"
+
+
+def test_closing_the_current_tab_never_leaves_a_hidden_read_s_tab_current(monkeypatch):
+    """2026-12-09: closing the coach's X page made Safari select its left neighbour, a hidden read's tab, which then
+    could not be closed as the current tab (51 tabs left refreshing X in the background on December 8 and 9)."""
+    sent = []
+    monkeypatch.setattr(safari, "_run_applescript", lambda script, **k: sent.append(script) or True)
+    url = "https://x.com/luksiu78/status/2130731656503840864"
+    with safari._in_flight_lock:
+        safari._in_flight.add(url)
+    try:
+        safari.close_front_tab()
+    finally:
+        with safari._in_flight_lock:
+            safari._in_flight.discard(url)
+    script = sent[-1]
+    assert "close current tab" in script and f'"{url}"' in script and "set current tab to t" in script
+
+
+def test_a_hidden_read_s_tab_made_current_is_still_closed(monkeypatch):
+    """The read's own tab, made current by Safari, is closed after another X tab of the bot becomes current."""
+    sent = []
+    monkeypatch.setattr(safari, "_applescript_output", lambda script, timeout_s=15: sent.append(script) or "closed")
+    assert safari.close_background_tab("https://x.com/luksiu78/status/2130731656503840864")
+    assert "if true then" in sent[-1] and "close c" in sent[-1]
+    assert safari.close_background_tab("https://redothat.ai/generation?id=x")
+    assert "if false then" in sent[-1]

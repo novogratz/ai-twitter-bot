@@ -282,6 +282,9 @@ def close_background_tab(prefix: str) -> bool:
     of the front window: the page the bot reads and writes stays."""
     if not re.fullmatch(r"https://[a-z0-9.-]+(/[A-Za-z0-9._~/?=&%-]*)?", prefix or ""):
         return False
+    # 2026-12-09: a hidden X read's tab that Safari made current (after the tab to its right was closed) is still the
+    # read's own tab: another X tab of the bot becomes current, and the hidden one is closed.
+    hidden_x = "true" if _X_PAGE.fullmatch(prefix) else "false"
     return _applescript_output(f'''tell application "Safari"
   if (count of windows) = 0 then return "none"
   set front_w to id of front window
@@ -295,6 +298,21 @@ def close_background_tab(prefix: str) -> bool:
       end if
     end repeat
   end repeat
+  if {hidden_x} then
+    tell front window
+      set c to current tab
+      if (URL of c starts with "{prefix}") then
+        repeat with t in tabs
+          set v to URL of t
+          if v starts with "https://x.com/" and not (v starts with "{prefix}") then
+            set current tab to t
+            close c
+            return "closed"
+          end if
+        end repeat
+      end if
+    end tell
+  end if
 end tell
 return "none"''') == "closed"
 
@@ -365,13 +383,33 @@ def _navigate_to_first_tweet():
 
 
 def close_front_tab():
-    """Close the frontmost Safari tab to save memory."""
-    script = '''
+    """Close the frontmost Safari tab to save memory.
+
+    2026-12-09: a hidden read's tab sits at the end of the window, and the coach's buttons open their X page after it.
+    Closing that page made Safari select its left neighbour, the hidden tab, which then could not be closed as the
+    current tab and stayed open, refreshing X in the background (51 such tabs on December 8 and 9, the Operator's
+    "x background refresh" bug). When the tab Safari selects is a hidden read still in flight, the bot's own X tab
+    nearest the start of the window becomes the current one instead."""
+    with _in_flight_lock:
+        hidden = sorted(_in_flight)
+    keep = "{" + ", ".join(f'"{_escape_for_applescript(url)}"' for url in hidden) + "}"
+    script = f'''
     tell application "Safari"
         if (count of windows) > 0 then
             tell front window
                 if (count of tabs) > 1 then
                     close current tab
+                    set inflight to {keep}
+                    set u to URL of current tab
+                    if inflight contains u then
+                        repeat with t in tabs
+                            set v to URL of t
+                            if v starts with "https://x.com/" and not (inflight contains v) then
+                                set current tab to t
+                                exit repeat
+                            end if
+                        end repeat
+                    end if
                 end if
             end tell
         end if
