@@ -154,4 +154,4 @@ def _sweep_one_feed(source, cycle):
     replies_done = candidate_buffer.FEEDS[source].run(
         job, cycle, max_generations=settings.reply_budget("FEED_SWEEP_MAX_REPLIES_PER_CYCLE"),
         **({"max_shipped": 1} if _for_you_first() else {}))
-    log.info(f"[SWEEP] {source} done: {replies_done} replies.")
+    log.info(f"[SWEEP] {source} done: {replies_done} replies ({reply_pipeline.funnel(cycle)}).")

@@ -145,6 +145,19 @@ def test_a_temporary_refusal_stays_replayable(llm, chokepoint, settings_override
     assert cycle.refusals == {Refusal.DEBATE_TURN_CAP.value: 1}, "counted for the job's summary"
 
 
+@pytest.mark.parametrize("pipelined", MODES)
+def test_a_cycle_says_where_its_candidates_went(llm, chokepoint, pipelined):
+    """2026-12-09: lanes read dozens of posts and sent nothing, and nothing said why; the cycle's closing line
+    now names its candidates and the reasons they were dropped."""
+    answered, ok = fresh("someone", n=1), fresh("other", n=2)
+    replied_store.claim(answered)
+    cycle = rp.Cycle()
+    run(job(pipelined=pipelined), [candidate(answered, "post answered"), candidate(ok, "post admitted")], cycle)
+    run(job(pipelined=pipelined), [candidate(ok, "post admitted")], cycle)
+    text = rp.funnel(cycle)
+    assert text.startswith("3 candidate(s); dropped: ") and "set aside before 1" in text
+
+
 def test_each_job_sets_aside_its_own_posts(llm, chokepoint):
     url = fresh("someone")
     llm.default = "SKIP"

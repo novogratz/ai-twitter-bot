@@ -1,3 +1,9 @@
+2026-12-09, 15:40, each Reply cycle says where its candidates went — From 14:22 to 15:25 the ordinary Reply lanes
+sent two Replies while the direct searches used 24 X page loads in ten minutes, and nothing said why: the pipeline
+counted its admission refusals (`Cycle.refusals`) and never logged them. The direct cycle's and each feed sweep's
+closing line now carries `reply_pipeline.funnel(cycle)`: the candidates handed to admission and the reasons they
+were dropped (a post set aside or tried before counts as "set aside before").
+
 2026-12-09, 15:20, a face-swap clip starts at its best face — Measured by the redothat session on 78 of the day's
 remakes: in 32 the painted key never became the target and the swap was invisible; in half of those the face at 0 s was
 under 70% of its best size, and redothat paints a short clip at frame 0. redothat reads a start from the link ("#t=",
