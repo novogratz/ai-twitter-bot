@@ -47,6 +47,8 @@ PRIORITY = work_priority.WATCH
 _state = {"report": "", "read_at": -1e9, "actions": []}
 _tries: dict = {}           # "kind:status id" -> failed attempts, in memory
 _finished: set = set()      # "kind:status id" done or refused for good, in memory
+_undrawn = {"streak": 0}    # pages of the coach's links X drew nothing on, in a row
+UNDRAWN_RESTART = 3         # 2026-12-08, 23:33: three reply boxes in a row never drawn; Safari's restart fixed it
 
 
 def latest_report(text: str) -> tuple:
@@ -228,6 +230,20 @@ def _failed(action) -> str:
     return "retry"
 
 
+def _drawn(outcome) -> None:
+    """Restart Safari after UNDRAWN_RESTART links in a row that X drew nothing on (2026-12-08, 23:19 and 23:33: like
+    pages and reply boxes never drawn until Safari restarted); any other outcome resets the count."""
+    if getattr(outcome, "value", "") != "failed":
+        _undrawn["streak"] = 0
+        return
+    _undrawn["streak"] += 1
+    if _undrawn["streak"] >= UNDRAWN_RESTART:
+        _undrawn["streak"] = 0
+        from ..x import safari_hygiene
+        log.warning("[COACH] X drew nothing on %d of the coach's links in a row; restarting Safari.", UNDRAWN_RESTART)
+        safari_hygiene.restart_safari(reason="coach links: X drew no page")
+
+
 def _like(action, budget) -> str:
     """The coach's Like link for this post: "liked" when the post shows our like, else "done", "retry" or "budget"."""
     if not action["like"] or not action.get("like_href") or twitter_client.already_liked(action["url"]):
@@ -237,6 +253,7 @@ def _like(action, budget) -> str:
     budget["likes"] -= 1
     with work_priority.scope(PRIORITY):
         outcome = twitter_client.coach_like(action["url"], action["like_href"])
+    _drawn(outcome)
     budget["liked"] += bool(outcome)
     if outcome or outcome.value in ("already_liked", "dry_run"):
         return "liked"
@@ -256,6 +273,7 @@ def _reply(action, budget, *, comment: bool) -> str:
     with work_priority.scope(PRIORITY), reply_pipeline.reply_slot("COACH", action["url"]):
         outcome = twitter_client.coach_reply(action["url"], action["reply_href"], comment=comment,
                                              recent=tuple(commenter_thanks.recent()) if comment else ())
+    _drawn(outcome)
     if outcome:
         budget["sent"] += 1
         return "done"

@@ -515,3 +515,11 @@ def test_a_coach_like_passes_the_restricted_replies_gate(live, monkeypatch, sett
     monkeypatch.setattr(safari, "_run_js", lambda js, *a, **k: next(states))
     monkeypatch.setattr(twitter_client.time, "sleep", lambda s: None)
     assert twitter_client.coach_like(COMMENT, LIKE_LINK) is twitter_client.LikeOutcome.LIKED
+
+
+def test_a_coach_reply_page_x_never_drew_is_tried_again(live, monkeypatch):
+    """2026-12-08, 23:33: the coach's Reply link showed no reply box for @kacyycak ("dialogs": 0) and the comment was
+    dropped as refused. A page X never drew is FAILED, so the coach job tries it once more; nothing was sent."""
+    steps = _reply_harness(monkeypatch, {"dialogs": 0, "editor": False, "post_enabled": False, "replying": []})
+    assert twitter_client.coach_reply(COMMENT, REPLY_LINK, comment=True) is WriteOutcome.FAILED
+    assert "submit" not in steps and steps[-1] == "released"

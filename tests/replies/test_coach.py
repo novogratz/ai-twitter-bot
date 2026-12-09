@@ -369,3 +369,16 @@ def test_the_report_document_is_read_from_its_own_viewer_not_the_whole_page(monk
     assert coach_page._document() == DOCUMENT
     assert coach_page._READ_ALL not in asked
     assert "Toronto time" in coach_page._READ_DOCUMENT and "intent" in coach_page._READ_DOCUMENT
+
+
+def test_three_coach_links_x_never_drew_restart_safari(monkeypatch):
+    """2026-12-08, 23:33: three reply boxes in a row never drawn; restarting Safari brought them back."""
+    from src.x import safari_hygiene
+    restarts = []
+    monkeypatch.setattr(safari_hygiene, "restart_safari", lambda reason="": restarts.append(reason) or True)
+    coach._undrawn["streak"] = 0
+    for value in ("failed", "failed", "shipped", "failed", "failed"):
+        coach._drawn(_Done(value))
+    assert restarts == []                                   # a page that drew resets the count
+    coach._drawn(_Done("failed"))
+    assert restarts == ["coach links: X drew no page"] and coach._undrawn["streak"] == 0

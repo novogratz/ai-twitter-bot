@@ -21,6 +21,9 @@ gate refused every coach Like from 22:50 to 22:55 and those posts were set aside
 the report is read from the document viewer alone (`coach_page._READ_DOCUMENT`): the whole page's text held the chat's
 history before the document and came back cut after 42 of the 10:51 PM report's 253 comments, without its big friends
 and posts;
+a page of the coach's links X never draws (no like sheet, no reply box: 23:19 and 23:33, blank until Safari
+restarted) is FAILED and tried once more, it waits 24 s instead of 15 to 18, and after three such pages in a row
+the coach job restarts Safari (`coach._drawn`, `safari_hygiene.restart_safari`);
 `twitter_client.coach_reply` opens the coach's Reply link, checks one reply box to that author holding exactly the
 line, sends it and needs our own-status receipt (`judge_thanks(coach=True)` for a comment, `judge_reply` for a post,
 the Replied store, the Reply spacing and daily ceiling; a line the Account rewords, SI for AI, opens the same link
