@@ -1231,3 +1231,39 @@ def test_a_hold_on_redothat_stops_every_face_swap_step(monkeypatch, settings_ove
     assert faceswap.held().startswith("redothat session until ")
     faceswap.HOLD.write({"until": _time.time() + 7200, "by": "too long"})
     assert faceswap.held() == ""
+
+
+def test_a_clip_redothat_fetched_without_sound_is_declined_before_its_render(monkeypatch):
+    """2026-12-09: Viggle remakes of Instagram music reels came back silent: redothat's source had no sound
+    (video.source.son false in its measures). Such a clip is declined at Fetch, before a 20 to 60 minute render."""
+    from src.x import redothat
+    clicks, clock, son = [], [0.0], [False]
+    monkeypatch.setattr(redothat, "_open", lambda url: True)
+    monkeypatch.setattr(redothat, "_close_tab", lambda prefix: True)
+    monkeypatch.setattr(redothat, "require_active", lambda: None)
+    monkeypatch.setattr(redothat.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + max(s, 1)))
+    monkeypatch.setattr(redothat.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(redothat, "_click", lambda label, tags="button": clicks.append(label) or True)
+    monkeypatch.setattr(redothat, "_pick_profile", lambda p: True)
+    monkeypatch.setattr(redothat, "_started", lambda seconds=12: True)
+    monkeypatch.setattr(redothat, "_generation_page", lambda seconds=60: "/generation?id=af3a0c62-2ee6-888d-a1dd-8607945d9f38")
+    def step():
+        s = "3" if clicks.count("Continue") >= 2 else "2" if clicks.count("Continue") else "1"
+        return {"step": s, "faces": 1 if s == "1" and "Fetch" in clicks else None, "start": True,
+                "checking": False, "far": 0, "seconds": 12.0, "path": "/remake"}
+    monkeypatch.setattr(redothat, "_step", step)
+    def js(script, timeout=12):
+        if script is redothat._SOUND_START:
+            return "started"
+        if "__rdtSon)" in script:
+            return {"source": "91071e89-0000-0000-0000-000000000000", "son": son[0]}
+        if script is redothat._STEP3_SAID:
+            return []
+        return "ok"
+    monkeypatch.setattr(redothat, "_js", js)
+    with pytest.raises(redothat.RedothatError, match="redothat got no sound for this clip"):
+        redothat.submit(CLIP, "Trump", max_seconds=30)
+    assert "Continue" not in clicks and "Start" not in clicks
+    clicks.clear()
+    son[0] = True                                     # a source with sound goes on to Start
+    assert redothat.submit(CLIP, "Trump", max_seconds=30)["id"] == "af3a0c62-2ee6-888d-a1dd-8607945d9f38"
