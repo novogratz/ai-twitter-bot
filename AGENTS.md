@@ -1,3 +1,11 @@
+2026-12-09, 14:50, the coach's Replies read no page first — The first report of X page loads by job (14:31): in ten
+minutes the coach used 31, the Elon watch 14, the feed sweep 13 and direct Replies 9 (77 of X's 100 app loads a
+quarter of an hour). Before each coach Reply the post was read in a hidden tab to find a Reply sent from the phone:
+one X page load per Reply (about 360 that day) for four catches. That read is gone; our Replies tab is read every
+ten minutes (`manual_replies_job`, 30 minutes before), and a post answered by hand joins the Replied store, which
+the coach's Reply refuses. Benoit's rule of November 29 holds, with up to ten minutes' delay for a Reply sent from
+the phone.
+
 2026-12-09, 14:15, X's app-load limit, the "X background bug" — Benoit at 14:01: "why yo8 still jave the X
 background bug", "fix it bro you know how to do this": every X page stayed on X's black splash with its logo (feeds,
 searches, posts, coach pages). Read live at 14:01 in a hidden tab: every x.com page boots X's web app, which asks
