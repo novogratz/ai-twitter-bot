@@ -244,7 +244,7 @@ Operator's Elon parody account, is read in the same Latest search as Elon; with 
 watched post a short warm Reply fits is answered, politics and the other exclusions still refused.
 
 **2026-12-07:** daily Grok Imagine series (`[series.*]` in creative.toml: couple, gta, cinematic, remake), Elon and
-Optimus the stars without Trump, no narrator (a review that hears one fails the clip); a comment on our post is liked
+Optimus the stars without Trump, no narrator (spoken lines are screenplay lines, the name then the quoted line; a review that hears a narrator, or speech that is none of the scripted lines in the transcript, fails the clip); a comment on our post is liked
 before it is answered, and friendly comments are answered even under a political post; a coach pick passes an
 unknown-language post and the watched author's post. With `FACESWAP_FRAME_CHECK` a searched face-swap clip's opening frame is read
 before redothat, and a poor or unsafe source never takes a render. A comment answer follows its own rules, without the shared Reply delivery

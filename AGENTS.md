@@ -1,3 +1,15 @@
+2026-12-08, 23:05, the people on screen speak, no narrator — Benoit at 22:58: "with grok imagine you still have the
+bug where we hear both the real elon musk voice and a narrator voice. make sure we only hear the real voices of the
+characters". The prompt told Grok to name each person "EVERY time with full name AND company", so the storyboard of
+his 22:40 clip said 'Elon Musk, CEO of Tesla and SpaceX, says "Last lap. I am taking it."': words a video model reads
+aloud over the real voice. creative_prompt.md now asks for screenplay lines (`Elon Musk (on screen, lips synced, his
+own voice): "..."`, the name alone as the tag, nothing else in quotes, a SOUND part without words); its closing line
+and the Agent request say the only voices are the quoted lines (no narrator, voice-over or text-to-speech). The review
+reads the transcript itself (`studio._narration`): a word only the description has (CEO, says, Musk, Huang, Nvidia,
+SpaceX) or eight words of no scripted line fail the clip as "a narrator voice-over", and it is made once more from a
+rewritten storyboard that asks for screenplay lines; a dance's song is never judged so. The 22:40 clip of his idea,
+still rendering when the bot stopped, is reviewed that way at the next start.
+
 2026-12-08, 22:45, the coach's own links — Benoit at 22:38: "It doesn't press the buttons inside the Grok chat ...
 its not the same i want to use the coach links", then "please do it". Read live in a hidden tab at 22:40: the coach's
 Like link (x.com/intent/like?tweet_id=ID) shows the post under X's "Like / Cancel" sheet (`confirmationSheetConfirm`);
