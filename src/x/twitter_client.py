@@ -1317,7 +1317,7 @@ def _reply_target(url: str, *, click: bool = False, on_answered=None, expected_t
       const own = (article, selector) => [...article.querySelectorAll(selector)]
         .filter(el => el.closest('article') === article
           && !el.closest('[data-testid="quoteTweet"], div[role="link"]'));
-      const status = link => link?.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)\/?$/);
+      const status = link => link?.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)(?:\/history)?\/?$/);
       const permalink = article => own(article, 'a[href]').find(l => status(l) && l.querySelector('time'));
       const page = location.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)\/?$/);
       const composeRoute = composing && /^\/compose\/(?:post|tweet)\/?$/.test(location.pathname);
@@ -2425,7 +2425,7 @@ def _comment_page(url: str, *, click: bool = False, expected_text: str = "", com
       const own = (article, selector) => [...article.querySelectorAll(selector)]
         .filter(el => el.closest('article') === article
           && !el.closest('[data-testid="quoteTweet"], div[role="link"]'));
-      const status = link => link?.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)\/?$/);
+      const status = link => link?.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)(?:\/history)?\/?$/);
       const permalink = article => own(article, 'a[href]').find(l => status(l) && l.querySelector('time'));
       const who = article => (status(permalink(article))?.[1] || '').toLowerCase();
       const body = article => own(article, '[data-testid="tweetText"]')[0]?.innerText || '';
@@ -2497,7 +2497,7 @@ _HEART = r"""(() => {
   const articles = [...document.querySelectorAll('article')].filter(a => !a.closest('[role="dialog"]'));
   const own = (article, selector) => [...article.querySelectorAll(selector)]
     .filter(el => el.closest('article') === article && !el.closest('[data-testid="quoteTweet"], div[role="link"]'));
-  const status = link => link?.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)\/?$/);
+  const status = link => link?.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)(?:\/history)?\/?$/);
   const permalink = article => own(article, 'a[href]').find(l => status(l) && l.querySelector('time'));
   const who = article => (status(permalink(article))?.[1] || '').toLowerCase();
   const matches = articles.filter(a => status(permalink(a))?.[2] === id);

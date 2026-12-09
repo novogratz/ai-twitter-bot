@@ -1,3 +1,10 @@
+2026-12-09, 16:15, edited posts are posts — The coach's picks of @cb_doge and @danielmiessler came back "Picked post
+unreadable" (two X page loads each, then tried again): read live, the post was edited, and X's time link of an
+edited post is /<author>/status/<id>/history. Every page script took only /status/<id> as a post's permalink, so an
+edited post was dropped by the feed and search scraper, the Replies-tab read and the Reply review read, and refused
+by the source read (`repost_page`), the Reply page check and the comment reads. Each now takes an optional
+"/history", and the post keeps its plain address (tests/x/test_edited_posts.py).
+
 2026-12-09, 15:55, coach comments, the direct lane's interval, the funnel's reasons — Benoit: "you have to push
 more bro". (1) The coach marks an old open comment "older comment 10:22, still open"; only rows starting "comment" were
 comments, so 5 or 6 comments a report took the post path, were read twice as standalone posts (two X page loads),

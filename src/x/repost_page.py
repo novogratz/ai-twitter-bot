@@ -20,7 +20,7 @@ SCRIPT = r"""(() => {
   const own = (article, selector) => [...article.querySelectorAll(selector)]
     .filter(el => el.closest('article') === article
       && !el.closest('[data-testid="quoteTweet"], div[role="link"]'));
-  const status = link => link?.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)\/?$/);
+  const status = link => link?.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)(?:\/history)?\/?$/);
   const permalink = article => own(article, 'a[href]').find(l => status(l) && l.querySelector('time'));
   const targets = articles.filter(a => status(permalink(a))?.[2] === id);
   if (targets.length !== 1 || articles[0] !== targets[0]) return '{}';
@@ -29,7 +29,7 @@ SCRIPT = r"""(() => {
   const textEl = own(article, '[data-testid="tweetText"]')[0];
   const text = textEl?.innerText || '';
   if (!text.trim() || text.trim().startsWith('@') || /Replying to|En réponse à/i.test(article.innerText)) return '{}';
-  const result = {url: link.href, text, language:textEl?.getAttribute('lang') || '', state: 'unavailable'};
+  const result = {url: 'https://x.com/' + status(link)[1] + '/status/' + status(link)[2], text, language:textEl?.getAttribute('lang') || '', state: 'unavailable'};
   const videos = own(article, 'video');
   result.has_video = videos.length === 1;
   result.media_id = result.has_video ? (videos[0].poster || '').match(/\/(?:ext_tw_video_thumb|amplify_video_thumb)\/(\d+)\//)?.[1] || '' : '';
