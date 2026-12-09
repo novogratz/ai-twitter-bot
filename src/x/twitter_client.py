@@ -2877,7 +2877,7 @@ def coach_reply(status_url: str, reply_href: str, *, comment: bool, recent: tupl
 
     def judge():
         verdict = (reply_admission.judge_thanks(target, line, recent, coach=True) if comment
-                   else reply_admission.judge_reply(target, line))
+                   else reply_admission.judge_reply(target, line, coach=True))
         if not verdict:
             log.info("[COACH] Reply not admitted (%s: %s): %s %r", verdict.refusal.value, verdict.reason, target, line[:80])
             return WriteOutcome.REFUSED

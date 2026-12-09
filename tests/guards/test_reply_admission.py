@@ -313,3 +313,17 @@ def test_unreadable_recent_text_does_not_create_a_send_or_parent_claim(monkeypat
     verdict = judge_reply(url("builder"), TEXT)
     assert verdict.refusal is Refusal.TEXT and "unavailable" in verdict.reason
     assert judge_parent(url("builder"))
+
+
+def test_the_coach_s_exact_line_skips_the_style_rules_of_our_own_drafts(settings_override):
+    """2026-12-09: three coach lines were refused by rules written for the bot's own drafts ("sounds like an analyst",
+    "hearts belong to artist reactions"); the Operator: "follow everything the coach says"."""
+    from src.guards import reply_selection
+    settings_override(REPLY_CURATED_MODE=True, REPLY_BROAD_DISCOVERY=True)
+    line = "A drone carrying the hose past ladder height is exactly the kind of upgrade they need."
+    assert reply_selection.ROBOTIC.search(line)
+    assert reply_selection.text_refusal("marionawfal", line)
+    assert reply_selection.text_refusal("marionawfal", line, coach=True) == ""
+    hearts = "Moms don't care about benchmarks, they care if it helps. Grok gets it ❤️"
+    assert reply_selection.text_refusal("cb_doge", hearts, url="https://x.com/cb_doge/status/2130679268384588185", coach=True) == ""
+    assert reply_selection.text_refusal("cb_doge", "x " * 40, coach=True)

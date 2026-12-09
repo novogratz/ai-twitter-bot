@@ -572,7 +572,7 @@ def is_model_refusal(text: str) -> bool:
 
 
 def validate(text: str, kind: str = "original", *, source_language: str = "", source_url: str = "",
-             short_title: bool = False, short_reaction: bool = False) -> Tuple[bool, str]:
+             short_title: bool = False, short_reaction: bool = False, coach: bool = False) -> Tuple[bool, str]:
     """Validate a draft or a watched source. kind ∈ {"original", "reply", "source"}.
 
     English-only Accounts require English on all surfaces. Otherwise
@@ -673,12 +673,17 @@ def validate(text: str, kind: str = "original", *, source_language: str = "", so
                        and not any(m in folded for m in _FR_MARKERS if m not in (" on ", " son ")))
         title = ((short_title and kind == "original" or short_reaction and kind == "reply")
                  and (lang == "unknown" or shared_only) and len(text) <= 45)
+        # 2026-12-09: the coach's own lines ("It adds up fast, but every clip teaches me something new.", "Home
+        # Alone but make it ASI 😂") hold none of the marker words and read "unknown @ 0%": five were refused that
+        # morning. The Operator: "follow everything the coach says". An unidentified coach line passes; French
+        # words, cues and accents still refuse it.
+        coach_line = coach and kind == "reply" and (lang == "unknown" or shared_only)
         # 2026-12-07: an English source holding a word both languages share ("non-trivial", "non-profit",
         # "pour", "bravo") was refused as French although read as English at 80-100%: 86 refusals in a day, 80
         # of them one post of the watched author's, re-read at every turn. Those words refuse a source only when
         # the detector does not read it as English; French prose and the unambiguous French cues still refuse.
         confident_english = lang == "en" and conf >= 0.75
-        if ((lang != "en" and not short_english and not source_english and not title)
+        if ((lang != "en" and not short_english and not source_english and not title and not coach_line)
                 or reply_language.looks_french(prose) or _UNAMBIGUOUS_FRENCH_CUES.search(prose)
                 or (kind == "source" and not confident_english and _FRENCH_REPLY_CUES.search(prose))):
             return (False, f"English-only account: detected {lang} @ {conf:.0%}")

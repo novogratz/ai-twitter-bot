@@ -312,11 +312,18 @@ def recap_refusal(text: str, source: str) -> str:
     return "restates their post instead of reacting to it" if shared / len(words) >= 0.75 else ""
 
 
-def text_refusal(author, text, *, url=""):
+def text_refusal(author, text, *, url="", coach=False):
     normalized = re.findall(r"\w+", text.casefold())
     if normalized and any(row.get("status") == "pending" and
             re.findall(r"\w+", row.get("text", "").casefold()) == normalized for row in recent_sends()[:100]):
         return "same wording as a recent unresolved Reply submission"
+    if coach:
+        # 2026-12-09: the coach's exact line ("follow everything the coach says"): the style rules written for our
+        # own drafts (analyst shapes, hearts, thumbs, sentences) refused three of its lines that morning. It keeps
+        # one line of the ordinary Reply length.
+        if not text.strip() or "\n" in text or len(text) > 160 or len(text.split()) > 30:
+            return "the coach's line must stay on one line, within 30 words and 160 characters"
+        return ""
     if broad():
         characters, words = short_reply_limits(author)
         if not text.strip() or len(text) > characters or len(text.split()) > words or "\n" in text:

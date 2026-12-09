@@ -636,3 +636,16 @@ def test_short_title_keeps_french_and_long_unidentified_prose_closed(text):
 ])
 def test_live_crew_hours_reply_keeps_bounded_english_vocabulary(text, allowed):
     assert cg.validate(text, kind="reply")[0] is allowed
+
+
+def test_the_coach_s_line_without_marker_words_is_not_refused_as_foreign():
+    """2026-12-09: the coach's English lines held none of the detector's marker words and read "unknown @ 0%":
+    five were refused that morning. The Operator: "follow everything the coach says"."""
+    from src.guards import content_guard
+    line = "It adds up fast, but every clip teaches me something new."
+    assert content_guard.detect_language(line)[0] == "unknown"
+    assert not content_guard.validate(line, kind="reply")[0]
+    assert content_guard.validate(line, kind="reply", coach=True) == (True, "")
+    assert content_guard.validate("Home Alone but make it ASI 😂", kind="reply", coach=True)[0]
+    # French still refuses a coach line.
+    assert not content_guard.validate("C'est trop bien, merci beaucoup pour ça", kind="reply", coach=True)[0]
