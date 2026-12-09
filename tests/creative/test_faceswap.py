@@ -1096,3 +1096,28 @@ def test_a_remake_waiting_on_its_painted_frames_gets_them_accepted(monkeypatch):
     monkeypatch.setattr(redothat, "_js", js)
     assert redothat.status(ident) == "in progress"
     assert any("__rdtVisa = null" in c for c in calls)
+
+
+def test_a_start_redothat_refuses_carries_redothat_s_own_reason(monkeypatch):
+    """2026-12-09, 12:12: an Instagram goal celebration with several players ended "video check did not appear":
+    redothat's start check found the clip impossible and kept Start disabled. Its step-3 verdict is the reason."""
+    from src.x import redothat
+    clicks, clock = [], [0.0]
+    monkeypatch.setattr(redothat, "_open", lambda url: True)
+    monkeypatch.setattr(redothat, "_close_tab", lambda prefix: True)
+    monkeypatch.setattr(redothat, "require_active", lambda: None)
+    monkeypatch.setattr(redothat.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + max(s, 1)))
+    monkeypatch.setattr(redothat.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(redothat, "_click", lambda label, tags="button": clicks.append(label) or True)
+    monkeypatch.setattr(redothat, "_pick_profile", lambda p: True)
+    def step():
+        s = "3" if clicks.count("Continue") >= 2 else "2" if clicks.count("Continue") else "1"
+        return {"step": s, "faces": 3 if s == "1" and "Fetch" in clicks else None, "start": False,
+                "checking": False, "far": 0, "seconds": 12.0, "path": "/remake"}
+    monkeypatch.setattr(redothat, "_step", step)
+    said = ["Heads-up about the start of the video", "Several faces at the start of the video: this remake is impossible"]
+    monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: said if script is redothat._STEP3_SAID else "ok")
+    monkeypatch.setattr(redothat, "_started", lambda seconds=12: True)
+    with pytest.raises(redothat.RedothatError, match="redothat refused the start: .*Several faces at the start"):
+        redothat.submit(CLIP, "Trump", max_seconds=30)
+    assert "Start" not in clicks

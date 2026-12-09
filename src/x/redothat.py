@@ -119,6 +119,20 @@ def _problems() -> list:
     return value if isinstance(value, list) else []
 
 
+# Step 3's own verdict while its Start stays disabled: the alerts, the "Heads-up" block and any line about the start
+# of the video, its faces or an error (2026-12-09: redothat's start check, plusieurs_visages_au_debut and
+# visage_absent_au_debut, cannot be forced from the page).
+_STEP3_SAID = r"""(() => { """ + _FORM + r"""
+  const vis = e => !!e && e.getClientRects().length > 0;
+  const i = text.indexOf('Step 3 of 3');
+  const body = i >= 0 ? text.slice(i) : text;
+  const alerts = [...document.querySelectorAll('[role="alert"], [role="status"]')].filter(vis)
+    .map(e => (e.innerText || '').trim()).filter(Boolean);
+  const lines = body.split('\n').map(l => l.trim()).filter(l => l.length > 3 && l.length < 240 &&
+    /heads-up|impossible|cannot|can.t|could not|couldn.t|several|more than one|no face|no one|not found|start of the video|at the start|too |error|failed|unavailable|refus/i.test(l));
+  return JSON.stringify([...new Set([...alerts, ...lines])].map(l => l.replace(/\s+/g, ' ').slice(0, 160)).slice(0, 4)); })()"""
+
+
 # What the page says when Start leads nowhere: its alerts and toasts, and any line about a limit or an error.
 _AFTER_START = r"""(() => { """ + _FORM + r"""
   const vis = e => !!e && e.getClientRects().length > 0;
@@ -304,7 +318,17 @@ def submit(link: str, profile: str, max_seconds: float = 0) -> dict:
         if not _click("Continue"):
             raise RedothatError("step 2 Continue missing")
         _wait(lambda: _step().get("step") == "3", 15, "start step")
-        state = _wait(lambda: (s := _step()).get("start") and not s.get("checking") and s, 120, "video check")
+        try:
+            state = _wait(lambda: (s := _step()).get("start") and not s.get("checking") and s, 120, "video check")
+        except RedothatError as exc:
+            # 2026-12-09, 12:12: an Instagram goal celebration with several players ended "video check did not
+            # appear": when redothat's start check finds the clip impossible (several faces or no face at its
+            # start), Start stays disabled and step 3 says why. That verdict is the reason, not a timeout.
+            said = _js(_STEP3_SAID)
+            if isinstance(said, list) and said:
+                log.info("[FACESWAP] Step 3 kept Start disabled: %s", " | ".join(said))
+                raise RedothatError("redothat refused the start: " + "; ".join(said)[:300]) from None
+            raise exc
         if max_seconds and state.get("seconds") and state["seconds"] > max_seconds:
             # The Operator, 2026-12-05: "only pick videos up to 30seconds max".
             raise RedothatError(f"clip is {state['seconds']:.0f} s, longer than {max_seconds:.0f} s")

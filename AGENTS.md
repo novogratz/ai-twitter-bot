@@ -1,3 +1,9 @@
+2026-12-09, 12:30, redothat's own reason for a refused start — At 12:12 an Instagram goal celebration with several
+players was declined "video check did not appear": when redothat's start check finds a clip impossible (several faces
+or no face at its start, which the page cannot force), its Start stays disabled and step 3 says why, and the bot
+waited 120 s for an enabled Start and logged a timeout. The bot now reads step 3's own lines into the decline
+("redothat refused the start: ..."), as it does for a generation page that never comes.
+
 2026-12-09, 12:15, the coach's table report — From 11:06 the coach writes for its agent: "REPORT ... | POST NEXT
 ...", "ACTIONS", one row per action ("1 | REPLY | @handle | [[x.com/intent/post|...]] | the line | comment 11:32:
 ..."), a JSON "MACHINE BLOCK", and an Elon alert with a [[Ready-to-post reply|...]]. The bot read none of it ("Nothing
