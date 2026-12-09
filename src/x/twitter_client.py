@@ -2542,6 +2542,36 @@ _COACH_LIKE = r"""(() => { const sid = %s, click = %s;
   confirm[0].click(); return 'clicked'; })()"""
 
 
+_ANSWERED_BELOW = r"""(() => { const id = %s, self = %s;
+  const articles = [...document.querySelectorAll('article')].filter(a => !a.closest('[role="dialog"]'));
+  const status = l => l?.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)\/?$/);
+  const permalink = a => [...a.querySelectorAll('a[href]')].find(l => l.closest('article') === a && status(l) && l.querySelector('time'));
+  const who = a => (status(permalink(a))?.[1] || '').toLowerCase();
+  const at = articles.findIndex(a => status(permalink(a))?.[2] === id);
+  if (at < 0) return 'loading';
+  return articles.slice(at + 1).some(a => self.includes(who(a))) ? 'answered' : 'open'; })()"""
+
+
+def answered_below(status_url: str) -> bool | None:
+    """True when one of our posts is drawn under this status (a Reply sent from the phone), False when the status is
+    drawn without one, None when it could not be read. Read in a hidden tab of its own; the front tab never moves."""
+    from ..core import account
+    url = x_urls.canonical_status_url(status_url or "")
+    sid = x_urls.status_id(url or "")
+    if not sid or not settings.get("X_BACKGROUND_READS"):
+        return None
+    js = _ANSWERED_BELOW % (json.dumps(sid), json.dumps(sorted(account.own_handles())))
+    with safari.background_tab(url) as opened:
+        if not opened:
+            return None
+        for _ in range(8):
+            time.sleep(1.5)
+            state = safari.run_js_in_tab(js, url, 10)
+            if state in ("answered", "open"):
+                return state == "answered"
+    return None
+
+
 def coach_link(href: str, kind: str, status_url: str) -> str:
     """The coach's own Like or Reply link for exactly this status (x.com, the intent path, this status ID); "" else."""
     sid = x_urls.status_id(x_urls.canonical_status_url(status_url or "") or "")
@@ -2644,6 +2674,14 @@ def coach_reply(status_url: str, reply_href: str, *, comment: bool, recent: tupl
             return WriteOutcome.REFUSED
         return None
 
+    def not_answered_by_hand():
+        # The Operator, 2026-11-29: "dont reply to posts already replied or if i replied manually with my phone".
+        # The coach's Reply box shows the post, not what is under it: its page is read first, in a hidden tab.
+        if answered_below(target):
+            log.info("[COACH] Already answered under the post (by hand?); the coach's Reply is not sent: %s", target)
+            return WriteOutcome.REFUSED
+        return None
+
     def judge():
         verdict = (reply_admission.judge_thanks(target, line, recent, coach=True) if comment
                    else reply_admission.judge_reply(target, line))
@@ -2721,7 +2759,7 @@ def coach_reply(status_url: str, reply_href: str, *, comment: bool, recent: tupl
     return confirmed_write.run(
         "REPLY", WriteOutcome, would=lambda: f"answer {target} through the coach's link: {admitted['text'] or line!r}",
         rows=lambda: [(action_guard.REPLY, target)] + ([(action_guard.DEBATE_TURN, admitted["author"])] if comment else []),
-        before_lock=(admit,), under_lock=(judge, confirmed_write.DRY_RUN_EXIT, claim),
+        before_lock=(admit, not_answered_by_hand), under_lock=(judge, confirmed_write.DRY_RUN_EXIT, claim),
         steps=steps, after_record=after_record)
 
 
