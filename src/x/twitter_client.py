@@ -2620,7 +2620,8 @@ def coach_like(status_url: str, like_href: str) -> LikeOutcome:
         if not _open_or_abort(link, "COACH"):
             return LikeOutcome.FAILED
         state = ""
-        for _ in range(10):
+        # 2026-12-08, 23:19: for a minute X drew the like page after the 15 s this waited; four likes failed.
+        for _ in range(16):
             time.sleep(1.5)
             state = read()
             if state in ("liked", "ready", "other_sheet"):
@@ -2711,7 +2712,7 @@ def coach_reply(status_url: str, reply_href: str, *, comment: bool, recent: tupl
                 return WriteOutcome.FAILED
             wanted = grok_imagine.words(admitted["text"])
             view = {}
-            for _ in range(12):
+            for _ in range(16):
                 time.sleep(1.5)
                 view = grok_imagine.composer()
                 if (view.get("dialogs") == 1 and view.get("editor") and view.get("post_enabled")
@@ -2720,7 +2721,8 @@ def coach_reply(status_url: str, reply_href: str, *, comment: bool, recent: tupl
             else:
                 log.info("[COACH] The coach's Reply link never showed one reply box to @%s holding the line (%s): %s",
                          author, {k: view.get(k) for k in ("dialogs", "replying", "post_enabled")}, target)
-                return WriteOutcome.REFUSED
+                # 2026-12-08, 23:33: a page X never drew is tried again (FAILED); a box to someone else is REFUSED.
+                return WriteOutcome.FAILED if not view.get("dialogs") else WriteOutcome.REFUSED
             if view.get("account", "").casefold() not in ("", "/" + config.BOT_HANDLE.casefold()):
                 log.info("[COACH] The reply box is signed in to another account; nothing sent: %s", target)
                 return WriteOutcome.REFUSED
