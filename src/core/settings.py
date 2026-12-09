@@ -277,7 +277,7 @@ _declare("FR_FORCED_REPLY_HANDLES", str, "", "Comma-separated handles whose post
 _declare("EDITORIAL_OLLAMA_MODEL", str, "gemma4:31b", "Ollama model that drafts and reviews Originals.")
 _declare("EDITORIAL_LLM_TIMEOUT_SECONDS", int, 300, "Minimum timeout of an editorial model call.")
 _declare("DIRECT_REPLY_MAX_AGE_MINUTES", int, 7200, "Oldest post the search and feed-sweep Replies answer; For You first mode also enforces at most 60 minutes through submission.", floor=1)
-_declare("DIRECT_REPLY_INTERVAL_MINUTES", int, 2, "Interval between secondary search Reply cycles in For You first mode; the first search waits this interval so For You runs first.", floor=2)
+_declare("DIRECT_REPLY_INTERVAL_MINUTES", int, 2, "Interval between search Reply cycles (the direct lane); in For You first mode the first search waits this interval so For You runs first.", floor=2)
 _declare_unused("BESTIE_HANDLE", str, "")
 _declare("VIP_SCAN_HANDLES", str, "", "Comma-separated accounts the direct_reply VIP scan answers; the Account's network.vip_scan unless set.")
 _declare("DIRECT_REPLY_MAX_PER_CYCLE", int, 3, "Replies one direct_reply cycle may ship; zero disables its scheduled generation.", floor=0)

@@ -554,7 +554,7 @@ past a bound is brought back to it and logged as a `[SETTINGS]` warning.
 | `EDITORIAL_OLLAMA_MODEL` | str | `gemma4:31b` |  | Ollama model that drafts and reviews Originals. |
 | `EDITORIAL_LLM_TIMEOUT_SECONDS` | int | `300` |  | Minimum timeout of an editorial model call. |
 | `DIRECT_REPLY_MAX_AGE_MINUTES` | int | `7200` | floor `1` | Oldest post the search and feed-sweep Replies answer; For You first mode also enforces at most 60 minutes through submission. |
-| `DIRECT_REPLY_INTERVAL_MINUTES` | int | `2` | floor `2` | Interval between secondary search Reply cycles in For You first mode; the first search waits this interval so For You runs first. |
+| `DIRECT_REPLY_INTERVAL_MINUTES` | int | `2` | floor `2` | Interval between search Reply cycles (the direct lane); in For You first mode the first search waits this interval so For You runs first. |
 | `VIP_SCAN_HANDLES` | str | blank |  | Comma-separated accounts the direct_reply VIP scan answers; the Account's network.vip_scan unless set. |
 | `DIRECT_REPLY_MAX_PER_CYCLE` | int | `3` | floor `0` | Replies one direct_reply cycle may ship; zero disables its scheduled generation. |
 | `DIRECT_REPLY_QUERIES_PER_CYCLE` | int | `8` | floor `1` | Search queries one direct_reply cycle scrapes. |
