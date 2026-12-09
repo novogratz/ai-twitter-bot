@@ -504,3 +504,54 @@ def test_a_scraped_video_keeps_its_poster_frame_from_x_only(monkeypatch, browser
     browser(json.dumps(rows))
     tweets = scraper._scrape_tweets_from_page("search 'ai'", 10)
     assert [t["video_poster"] for t in tweets] == ["https://pbs.twimg.com/ext_tw_video_thumb/1/pu/img/a.jpg", ""]
+
+
+def test_scrape_reads_the_author_s_followers_from_the_card_s_own_data(monkeypatch, browser):
+    """2026-12-09: the follower floor opened each new author's profile page (one of X's 100 page loads a quarter of an
+    hour); X's own data behind the card holds the count. Another status's data (a retweet's wrapper) is not taken."""
+    fake = browser()
+    _tweets(monkeypatch)
+    fake_dom = r'''
+    const article = {innerHTML:'', innerText:'Worth trying.'};
+    function element(text, href) {
+        return {
+            textContent:text,
+            closest:selector => selector === 'article' ? article : null,
+            getAttribute:name => name === 'href' ? href : name === 'datetime' ? '2026-12-09T21:00:00Z' : '',
+            querySelector:selector => selector === 'time[datetime]' ? element('', '') : null
+        };
+    }
+    const outer = element('Worth trying.', '');
+    const link = element('', '/Builder/status/300');
+    article.querySelectorAll = selector => {
+        if (selector.includes('tweetText')) return [outer];
+        if (selector.includes('/status/')) return [link];
+        return [];
+    };
+    article.querySelector = selector => selector.includes('User-Name') ? element('Builder', '') : null;
+    const original = {memoizedProps: {tweet: {id_str: '300', user: {screen_name: 'Builder', followers_count: 4594,
+                      description: 'I build SI video tools'}}}, return: null};
+    const wrapper = {memoizedProps: {tweet: {id_str: '999', user: {screen_name: 'Other', followers_count: 1}}}, return: original};
+    article['__reactFiber$abc'] = {memoizedProps: {}, return: wrapper};
+    const document = {querySelectorAll:() => [article]};
+    '''
+    result = json.loads(_node_run(fake.calls[0].js, fake_dom))
+    assert result[0]["fo"] == 4594 and result[0]["fb"] == "I build SI video tools"
+
+
+def test_a_card_s_follower_count_fills_the_follower_cache(monkeypatch, browser):
+    from src.guards import reply_selection
+    from src.x import profile_evidence
+    rows = [{"u": "https://x.com/Builder/status/2129702732705693700", "t": "SI tools", "a": "Builder", "l": 9,
+             "fo": 4594, "fb": "I build SI video tools"},
+            {"u": "https://x.com/quiet/status/2129702732705693701", "t": "Clip", "a": "quiet", "l": 8, "fo": None}]
+    browser(json.dumps(rows))
+    from src.x import scraper
+    monkeypatch.setattr(scraper, "_record_blank_page", lambda **k: None)
+    reply_selection._profiles.clear()
+    tweets = scraper._scrape_tweets_from_page("search 'ai'", 10)
+    assert [t["author_followers"] for t in tweets] == [4594, None]
+    monkeypatch.setattr(profile_evidence, "read", lambda handle: pytest.fail("no profile page for a card's author"))
+    assert reply_selection.profile("builder", refresh=True)["followers"] == 4594
+    assert reply_selection.profile("builder")["bio"] == "I build SI video tools"
+    assert "quiet" not in reply_selection._profiles

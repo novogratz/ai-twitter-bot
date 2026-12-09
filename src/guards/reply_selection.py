@@ -84,6 +84,18 @@ def profile(author, *, refresh=False):
     return row
 
 
+def remember_profile(author, followers, bio="") -> None:
+    """An author's follower count and bio as X's own data behind a feed or search card gives them (2026-12-09: the
+    follower floor opened each new author's profile page for them, one of X's 100 page loads a quarter of an hour)."""
+    author = (author or "").lower().lstrip("@")
+    if not author or type(followers) is not int or followers < 0:
+        return
+    if author not in _profiles and len(_profiles) >= 400:
+        del _profiles[min(_profiles, key=lambda key: _profiles[key].get("observed_at", 0))]
+    _profiles[author] = {"handle": author, "followers": followers, "bio": bio or "", "observed_at": time.time(),
+                         "from": "card"}
+
+
 def known_profiles() -> list:
     """The author profiles the follower floor read in the last six hours (handle, followers, bio)."""
     now = time.time()

@@ -1,3 +1,12 @@
+2026-12-09, 17:10, follower counts from the cards — From 16:32 to 16:55 the feed sweep used 29 of X's 100 app loads
+in ten minutes for four Replies, about six page loads a Reply, and the next sweeps found nothing (the budget was
+spent): among them, the follower floor (`REPLY_BROAD_MIN_FOLLOWERS`) opened each new author's profile page. Read live
+in a hidden tab: X keeps its own data for each card in the page (the article's React props: `tweet.user.followers_count`
+and `description`). The feed and search scraper now reads the card's author's count and bio there (only when the
+card's data is for that very status and author) and fills the follower cache (`reply_selection.remember_profile`),
+so the floor reads no profile page for an author it has just scraped; a card without that data still reads the
+profile as before. Live: every card of a home feed read came with its count.
+
 2026-12-09, 16:35, our own posts are feedback in the lab answers; Auto's "single target" refusal goes to Viggle —
 At 16:19 Benoit sent two of our posts to the lab group with "This is good" and the lab bot answered "Got that X link.
 It is the next face swap" (nothing was queued: `lab_chat.own_posts` keeps our posts out of the queue, but the answer's

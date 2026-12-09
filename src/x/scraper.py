@@ -271,7 +271,26 @@ def _scrape_tweets_from_page(label: str, max_tweets: int = 10, text_limit: int =
                     v.closest('article') === a && !v.closest('[data-testid="quoteTweet"], div[role="link"]'));
                 videoPoster = vid ? (vid.getAttribute('poster') || '') : '';
             }
-            if (url) tweets.push(JSON.stringify({u: url, t: text.substring(0, TEXT_LIMIT), qt: quoted.substring(0, TEXT_LIMIT), a: author || 'unknown', l: likes, r: replies, v: views, hv: hasVideo, vd: videoLength, vp: videoPoster, tl: tl, ir: isReply, rc: detectReplyArticle(a, ''), ts: ts}));
+            // The author's follower count and bio from X's own data behind the card (2026-12-09: the follower floor
+            // opened each new author's profile page, one of X's 100 page loads a quarter of an hour each).
+            var followers = null, bio = '';
+            try {
+                var fiberKey = Object.keys(a).find(function (k) { return k.indexOf('__reactFiber$') === 0; });
+                var fiber = fiberKey ? a[fiberKey] : null, hop = 0, sid = url ? url.split('/status/')[1] : '';
+                while (fiber && hop < 40) {
+                    var held = fiber.memoizedProps && fiber.memoizedProps.tweet;
+                    if (held && held.id_str === sid && held.user && typeof held.user.screen_name === 'string') {
+                        if (('/' + held.user.screen_name + '/status/' + sid).toLowerCase() === parentPath
+                                && typeof held.user.followers_count === 'number') {
+                            followers = held.user.followers_count;
+                            bio = String(held.user.description || '').substring(0, 300);
+                        }
+                        break;
+                    }
+                    fiber = fiber.return; hop++;
+                }
+            } catch (e) { followers = null; bio = ''; }
+            if (url) tweets.push(JSON.stringify({u: url, t: text.substring(0, TEXT_LIMIT), qt: quoted.substring(0, TEXT_LIMIT), a: author || 'unknown', l: likes, r: replies, v: views, hv: hasVideo, vd: videoLength, vp: videoPoster, tl: tl, ir: isReply, rc: detectReplyArticle(a, ''), ts: ts, fo: followers, fb: bio}));
         }
         if (tweets.length === 0) return 'ARTICLES_' + articles.length + '_NO_URLS';
         return '[' + tweets.join(',') + ']';
@@ -342,7 +361,13 @@ def _scrape_tweets_from_page(label: str, max_tweets: int = 10, text_limit: int =
             "has_video": t.get("hv") is True,
             "video_seconds": video_seconds(t.get("vd")),
             "video_poster": t["vp"] if isinstance(t.get("vp"), str) and t["vp"].startswith("https://pbs.twimg.com/") else "",
+            "author_followers": t["fo"] if type(t.get("fo")) is int and t["fo"] >= 0 else None,
         } for t in data]
+        from ..guards import reply_selection
+        for t, tweet in zip(data, tweets):
+            if tweet["author_followers"] is not None and (handle := x_urls.author(tweet["url"])):
+                reply_selection.remember_profile(handle, tweet["author_followers"],
+                                                 t["fb"] if isinstance(t.get("fb"), str) else "")
         _reset_blank_page_count()
         log.info(f"[SCRAPE] Found {len(tweets)} tweets on {label}")
         # Handoff each viewport immediately, including before a long Home
