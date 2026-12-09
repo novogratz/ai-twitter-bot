@@ -247,7 +247,7 @@ def test_source_expiring_in_the_composer_leaves_no_submission_claim(monkeypatch,
     monkeypatch.setattr(twitter_client, "_open_or_abort", lambda *a: True)
     monkeypatch.setattr(twitter_client, "_paste_or_abort", lambda *a: True)
     monkeypatch.setattr(twitter_client, "_reply_target", lambda *a, **k: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(reply_admission, "judge_reply", lambda *a, **k: reply_admission.Verdict(None, author="elonmusk", text="FACTS"))
     def last_engagement_check(*a):
         clock(monkeypatch, NOW + timedelta(seconds=11))
@@ -263,7 +263,7 @@ def test_source_expiring_in_repost_menu_never_confirms_and_releases_claim(monkey
     source = approve(page(parent=url(age=59)))
     monkeypatch.setattr(twitter_client.time, "sleep", lambda *a: None)
     monkeypatch.setattr(twitter_client, "_open_or_abort", lambda *a: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     def read(target, mode):
         assert mode != "meme_confirm", "submitted after first minute"
         if mode == "meme_open":

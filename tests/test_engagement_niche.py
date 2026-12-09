@@ -113,7 +113,7 @@ def live_write(monkeypatch):
     monkeypatch.setattr(tc.time, "sleep", lambda *_: None)
     monkeypatch.setattr(safari, "_run_applescript", lambda *a, **k: True)
     monkeypatch.setattr(safari, "open_url", lambda *a, **k: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(tc, "_already_liked", lambda url: False)
 
 

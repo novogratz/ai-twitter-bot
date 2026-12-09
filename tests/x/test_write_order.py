@@ -72,7 +72,7 @@ def trace(monkeypatch):
     monkeypatch.setattr(safari, "_paste_text", lambda text: step("paste", "paste" not in t.fail))
     monkeypatch.setattr(safari, "_run_js",
                         lambda js, *a, **k: step(f"js:{_js_kind(js)}", t.js.pop(0) if t.js else ""))
-    monkeypatch.setattr(safari, "close_front_tab", lambda: step("close"))
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: step("close"))
     monkeypatch.setattr(safari, "open_url", lambda *a, **k: step("open", "open" not in t.fail))
     monkeypatch.setattr(tc.time, "sleep", lambda *_: None)
     monkeypatch.setattr(tc, "_page_posts",

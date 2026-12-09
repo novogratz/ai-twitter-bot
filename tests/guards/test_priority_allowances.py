@@ -34,7 +34,7 @@ def test_verified_watched_like_survives_background_cap_without_granting_other_ta
     url, calls = fresh("elonmusk"), []
     monkeypatch.setattr(tc.time, "sleep", lambda *_: None)
     monkeypatch.setattr(safari, "open_url", lambda *_: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(repost_page, "read", lambda *_: dict(url=url, text="The next Starship launch is coming soon.", language="en", state="ready"))
     def like(target):
         calls.append(tc._REPLY_LIKE_PARENT.get())
@@ -50,7 +50,7 @@ def test_unverified_watched_page_does_not_get_the_like_exception(monkeypatch, me
     monkeypatch.setenv("DRY_RUN", "0")
     monkeypatch.setattr(tc.time, "sleep", lambda *_: None)
     monkeypatch.setattr(safari, "open_url", lambda *_: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(repost_page, "read", lambda *_: {})
     monkeypatch.setattr(tc, "like_tweet", lambda *_: pytest.fail("unverified parent liked"))
     assert tc.like_priority_post(fresh("elonmusk")) is tc.LikeOutcome.REFUSED

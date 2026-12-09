@@ -21,7 +21,7 @@ def live(settings_override, monkeypatch):
     monkeypatch.setattr(store.active_hours, "is_active", lambda *a: True)
     monkeypatch.setattr(twitter_client, "require_active", lambda: None)
     monkeypatch.setattr(grok_imagine, "require_active", lambda: None)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(grok_imagine, "close_tab_on", lambda *hosts: True)
     monkeypatch.setattr(grok_imagine, "discard_composer", lambda: True)
     monkeypatch.setattr(twitter_client, "_activate_or_abort", lambda url: True)

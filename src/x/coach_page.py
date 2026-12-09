@@ -337,4 +337,4 @@ def read(url: str, *, wait: int = 40) -> str:
                     return text
             return ""
         finally:
-            safari.close_front_tab()
+            safari.close_front_tab(only=safari.origin(url))

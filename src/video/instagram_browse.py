@@ -186,7 +186,7 @@ def browse_next(store, cfg, now):
                 time.sleep(1.5)
                 read()
         finally:
-            safari.close_front_tab()
+            safari.close_front_tab(only=safari.origin(url))
     store.set_meta("instagram_browse_cursor", cursor + 1)
     status = {"checked_at": now, "kind": kind, "page": value[:80], "visible": len(seen)}
     if payload.get("login") or not seen:

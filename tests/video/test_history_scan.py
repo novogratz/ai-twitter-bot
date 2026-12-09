@@ -165,7 +165,7 @@ def scan(monkeypatch, video_store, video_cfg):
     monkeypatch.setattr(browser.safari, "open_url", lambda *a: True)
     monkeypatch.setattr(browser.safari, "_run_js", lambda *a: "scrolled")
     closed = []
-    monkeypatch.setattr(browser.safari, "close_front_tab", lambda: closed.append(True))
+    monkeypatch.setattr(browser.safari, "close_front_tab", lambda **k: closed.append(True))
     def run(pages, cursor):
         pages = iter(pages)
         monkeypatch.setattr(browser, "_json", lambda *a: next(pages))

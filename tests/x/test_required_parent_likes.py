@@ -34,7 +34,7 @@ def required_parent(request, monkeypatch, settings_override, memory_ledger):
     monkeypatch.setattr(tc, "_page_posts", read)
     monkeypatch.setenv("DRY_RUN", "0")
     monkeypatch.setattr(tc.time, "sleep", lambda *a: None)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(tc, "_activate_or_abort", lambda *a, **k: True)
     monkeypatch.setattr(tc, "_open_or_abort", lambda *a, **k: True)
     def paste(*args):

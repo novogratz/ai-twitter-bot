@@ -52,7 +52,7 @@ def test_a_source_the_hidden_tab_cannot_read_goes_to_the_front_tab(tabs, monkeyp
     monkeypatch.setattr(safari, "run_js_in_tab", lambda *a, **k: "__no_tab__")
     front = []
     monkeypatch.setattr(twitter_client, "_open_or_abort", lambda url, tag: front.append(url) or True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(repost_page, "read", lambda url, mode="read", tab="": {} if tab else {"url": url, "text": "ok"})
     assert twitter_client.read_reply_source(STATUS) == {"url": STATUS, "text": "ok"}
     assert front == [STATUS] and tabs[-1] == ("close", STATUS)
@@ -62,7 +62,7 @@ def test_the_switch_off_keeps_every_read_in_the_front_tab(tabs, settings_overrid
     settings_override(X_BACKGROUND_READS=False)
     monkeypatch.setattr(safari, "open_background_tab", lambda url: pytest.fail("opened a background tab"))
     monkeypatch.setattr(twitter_client, "_open_or_abort", lambda url, tag: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(repost_page, "read", lambda url, mode="read", tab="": {"url": url, "text": "ok"})
     assert twitter_client.read_reply_source(STATUS)["text"] == "ok"
 

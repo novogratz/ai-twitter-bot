@@ -88,7 +88,7 @@ def test_blob_video_fingerprints_visible_frames_without_api(video_store, browser
     monkeypatch.setattr(browser, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(safari, "open_url", lambda *a: True)
     closed = []
-    monkeypatch.setattr(safari, "close_front_tab", lambda: closed.append(True))
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: closed.append(True))
     def page(js, *a):
         if "png:c.toDataURL" in js:
             return {"at": 4 - len(images) + .5, "png": images.pop(0)}
@@ -106,7 +106,7 @@ def test_unloaded_history_media_requests_metadata_but_stays_unchecked_on_failure
     from contextlib import nullcontext
     monkeypatch.setattr(browser, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(safari, "open_url", lambda *a: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     clock = [0]
     monkeypatch.setattr(browser.time, "monotonic", lambda: clock[0])
     monkeypatch.setattr(browser.time, "sleep", lambda *_: clock.__setitem__(0, 30))
@@ -131,7 +131,7 @@ def test_metadata_only_video_requests_muted_decoding_and_saves_why_it_waits(vide
     from src.video.security import Deferred
     monkeypatch.setattr(browser, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(safari, "open_url", lambda *a: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     clock = [0]
     monkeypatch.setattr(browser.time, "monotonic", lambda: clock[0])
     monkeypatch.setattr(browser.time, "sleep", lambda *_: clock.__setitem__(0, 30))
@@ -174,7 +174,7 @@ def test_first_seek_timeout_saves_empty_progress_and_bounded_player_diagnostics(
     from src.video.security import Deferred
     monkeypatch.setattr(browser, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(safari, "open_url", lambda *a: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     clock = [0]
     monkeypatch.setattr(browser.time, "monotonic", lambda: clock[0])
     monkeypatch.setattr(browser.time, "sleep", lambda *_: clock.__setitem__(0, 30))
@@ -209,7 +209,7 @@ def test_native_player_recovers_after_x_pauses_the_first_play_request(
         pytest.skip("Node is needed for page JavaScript")
     monkeypatch.setattr(browser, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(safari, "open_url", lambda *a: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     clock = [0]
     monkeypatch.setattr(browser.time, "monotonic", lambda: clock[0])
     monkeypatch.setattr(browser.time, "sleep", lambda *_: clock.__setitem__(0, 30))
@@ -288,7 +288,7 @@ def test_cors_protected_native_video_remains_unchecked(video_store, browser_cfg,
     monkeypatch.setattr(browser, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(safari, "open_url", lambda *a: True)
     closed = []
-    monkeypatch.setattr(safari, "close_front_tab", lambda: closed.append(True))
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: closed.append(True))
     monkeypatch.setattr(browser, "_json", lambda js, *a: {"error": "frame access denied"} if "png:c.toDataURL" in js else {"duration": 4, "ready_state": 2})
     client = browser.SafariVideoClient(video_store, browser_cfg)
     with pytest.raises(AccessError, match="origin policy"):
@@ -305,7 +305,7 @@ def test_long_browser_fingerprint_resumes_without_claiming_partial_success(video
     from src.video.security import Deferred
     monkeypatch.setattr(browser, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(safari, "open_url", lambda *a: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     captured = []
     def page(js, *a):
         if "png:c.toDataURL" not in js:
@@ -390,7 +390,7 @@ def test_gap_sampling_persists_real_times_and_requires_all_thirty_cells(video_st
     from src.video.security import Deferred
     monkeypatch.setattr(browser, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(safari, "open_url", lambda *a: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     sample = []
     original_script = browser._sample_frame_script
     def script(select, requested, start, end):
@@ -586,7 +586,7 @@ def test_preroll_wait_keeps_revision_two_partial_samples_and_transaction_bound(
     from src.video.security import Deferred
     monkeypatch.setattr(browser, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(safari, "open_url", lambda *a: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     elapsed = [0]
     monkeypatch.setattr(browser.time, "monotonic", lambda: elapsed[0])
     monkeypatch.setattr(browser.time, "sleep", lambda seconds: elapsed.__setitem__(0, elapsed[0] + seconds))
@@ -899,7 +899,7 @@ def test_account_proof_waits_for_a_slow_home_page_and_read_turns_reuse_it(video_
     from src.core import account
     monkeypatch.setattr(browser, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(browser.time, "sleep", lambda *_: None)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: True)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: True)
     opened = []
     monkeypatch.setattr(safari, "open_url", lambda url: opened.append(url) or True)
     reads = []
@@ -921,7 +921,7 @@ def test_account_proof_still_refuses_another_account(video_store, browser_cfg, m
     from contextlib import nullcontext
     monkeypatch.setattr(browser, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(browser.time, "sleep", lambda *_: None)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: True)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: True)
     monkeypatch.setattr(safari, "open_url", lambda url: True)
     monkeypatch.setattr(browser, "_json", lambda *_: {"host": True, "account": "/someone_else"})
     with pytest.raises(AccessError, match="could not be verified"):

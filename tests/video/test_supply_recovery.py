@@ -322,7 +322,7 @@ def test_capture_reaches_unseen_then_least_recent_sources_and_skips_saved_bytes(
     opened = []
     monkeypatch.setattr(source_browser.time, "time", lambda: now)
     monkeypatch.setattr(safari_video, "browser_session", lambda: nullcontext())
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     def open_url(url):
         opened.append(url.rstrip("/").rsplit("/", 1)[-1])
         return True
@@ -349,7 +349,7 @@ def test_known_over_duration_requires_bound_source_and_never_queues_download(
     monkeypatch.setattr(source_browser.time, "time", lambda: now)
     monkeypatch.setattr(safari_video, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(safari, "open_url", lambda *a: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(safari, "_run_js", lambda *a, **k: json.dumps(payload))
     result = source_browser.capture_next(video_store, cfg, now)
     doc = video_store.candidate(ident)["document"]

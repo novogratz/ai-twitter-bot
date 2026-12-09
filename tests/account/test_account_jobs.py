@@ -209,7 +209,7 @@ def _stub_like_browser(monkeypatch, tmp_path):
     monkeypatch.setenv("DRY_RUN", "0")
     monkeypatch.setattr(safari, "open_url", lambda *a, **k: True)
     monkeypatch.setattr(safari, "_scroll_page", lambda: None)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(twitter_client.time, "sleep", lambda *_: None)
     requested = []
 
@@ -812,7 +812,7 @@ def live_follow(monkeypatch, settings_override, memory_ledger, tmp_path):
     state = {"page": "/thesimaximalist/followers", "followers": [], "profile": "CLICKED",
              "visits": []}
     monkeypatch.setattr(tc.time, "sleep", lambda *_: None)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(safari, "open_url", lambda url, *a, **k: state["visits"].append(url) or True)
     monkeypatch.setattr(safari, "_run_js", lambda js, *a, **k: (
         json.dumps({"path": state["page"], "handles": state["followers"]})

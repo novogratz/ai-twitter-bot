@@ -18,7 +18,7 @@ def safari_page(monkeypatch, payload):
     calls = []
     monkeypatch.setattr(safari_video, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(safari, "open_url", lambda url: calls.append(("open", url)) or True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: calls.append(("close",)))
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: calls.append(("close",)))
     monkeypatch.setattr(safari, "_run_js", lambda js, **kw: calls.append(("js", kw.get("target_url"))) or (
         "scrolled" if "scrollBy" in js else json.dumps(payload(kw.get("target_url")) if callable(payload) else payload)))
     monkeypatch.setattr(instagram_browse.time, "sleep", lambda seconds: None)
@@ -321,7 +321,7 @@ def test_capture_reopens_a_source_tab_that_vanished_and_names_a_page_that_never_
     opens = []
     monkeypatch.setattr(safari_video, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(safari, "open_url", lambda url: opens.append(url) or True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(native_source.time, "sleep", lambda seconds: None)
     monkeypatch.setattr(safari, "_run_js", lambda js, **kw: json.dumps(reel_payload(now, "AAAAA1"))
                         if len(opens) == 2 and kw.get("target_url", "").endswith("/reels/AAAAA1") else "")
@@ -346,7 +346,7 @@ def test_capture_follows_a_redirect_that_happens_after_the_first_answer(video_st
         "source_id": "AAAAA1", "creator": "creator", "permission_id": "grant"}], now, cfg)
     monkeypatch.setattr(safari_video, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(safari, "open_url", lambda url: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(native_source.time, "sleep", lambda seconds: None)
     polls = []
     def page(js, **kw):

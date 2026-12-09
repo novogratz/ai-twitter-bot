@@ -258,7 +258,7 @@ def capture(row, cfg, now):
                         raise AccessError("source page did not open")
                 time.sleep(.5)
         finally:
-            safari.close_front_tab()
+            safari.close_front_tab(only=safari.origin(url))
     if not payload or not payload.get("canonical_url"):
         raise AccessError("source page did not stay open")
     observed = canonical(platform, payload.get("canonical_url", ""))

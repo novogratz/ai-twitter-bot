@@ -389,8 +389,21 @@ def _navigate_to_first_tweet():
     _run_applescript(script, timeout_s=KEYSTROKE_TIMEOUT_S)
 
 
-def close_front_tab():
-    """Close the frontmost Safari tab to save memory.
+X_TABS = ("https://x.com/", "https://twitter.com/", "https://mobile.x.com/", "https://mobile.twitter.com/")
+
+
+def origin(url: str) -> str:
+    """"https://host/" of `url`, for `close_front_tab(only=...)`; "" when it has none."""
+    match = re.match(r"(https://[^/?#]+)", url or "")
+    return match.group(1) + "/" if match else ""
+
+
+def close_front_tab(only=X_TABS):
+    """Close the frontmost Safari tab to save memory, only when it shows a page under one of `only` (X by default).
+
+    2026-12-09, 17:16 to 17:36: when X's page budget refused a page (14:13), nothing opened, and the caller's cleanup
+    still closed the current tab, whatever it showed: redothat's tab in the middle of a remake (three remakes got no
+    answer from it), the coach's grok.com tab, the Operator's own tabs (Safari was left with one tab).
 
     2026-12-09: a hidden read's tab sits at the end of the window, and the coach's buttons open their X page after it.
     Closing that page made Safari select its left neighbour, the hidden tab, which then could not be closed as the
@@ -400,11 +413,20 @@ def close_front_tab():
     with _in_flight_lock:
         hidden = sorted(_in_flight)
     keep = "{" + ", ".join(f'"{_escape_for_applescript(url)}"' for url in hidden) + "}"
+    prefixes = tuple(p for p in ((only,) if isinstance(only, str) else tuple(only or ())) if p)
+    if not prefixes:
+        return
+    allowed_list = "{" + ", ".join(f'"{_escape_for_applescript(p)}"' for p in prefixes) + "}"
     script = f'''
     tell application "Safari"
         if (count of windows) > 0 then
             tell front window
-                if (count of tabs) > 1 then
+                set allowed to false
+                set here to URL of current tab
+                repeat with p in {allowed_list}
+                    if here starts with (p as text) then set allowed to true
+                end repeat
+                if allowed and (count of tabs) > 1 then
                     close current tab
                     set inflight to {keep}
                     set u to URL of current tab

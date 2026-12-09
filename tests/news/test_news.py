@@ -475,7 +475,7 @@ def test_safari_write_requires_exact_receipt_before_ledger(store,cfg,story,doc,m
     monkeypatch.setattr(news_page,"composer",click)
     receipt="https://x.com/ExampleAuthor/status/12345"
     monkeypatch.setattr(news_page,"receipt",lambda *a,**k:receipt if received else "")
-    monkeypatch.setattr(safari,"close_front_tab",lambda:None)
+    monkeypatch.setattr(safari,"close_front_tab",lambda **k:None)
     monkeypatch.setattr(twitter_client,"_record_posted",lambda *a:None)
     rows=[]
     monkeypatch.setattr(action_guard,"record",lambda *a,**k:rows.append((a,k)))
@@ -497,7 +497,7 @@ def test_uncertain_news_is_read_and_confirmed_once_without_resending(store, cfg,
     monkeypatch.setattr(safari_video, "require_browser_owner", lambda: None)
     monkeypatch.setattr(twitter_client, "require_active", lambda: None)
     monkeypatch.setattr(safari, "open_url", lambda url: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(content_guard, "note_posted", lambda *a: None)
     monkeypatch.setattr(twitter_client, "_record_posted", lambda *a: None)
     def forbidden(*a, **kw):

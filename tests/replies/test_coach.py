@@ -409,7 +409,7 @@ def test_the_chat_is_read_once_a_report_header_shows_not_at_the_first_400_charac
                   _json.dumps({"text": "chat\n" + DOCUMENT})] + [_json.dumps({"text": "chat\n" + DOCUMENT})] * 6)
     monkeypatch.setattr(coach_page, "require_active", lambda: None)
     monkeypatch.setattr(coach_page.safari, "open_url", lambda url: True)
-    monkeypatch.setattr(coach_page.safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(coach_page.safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(coach_page.safari, "_run_js", lambda js, *a, **k: "" if js is coach_page._BOTTOM else next(pages))
     monkeypatch.setattr(coach_page.time, "sleep", lambda s: None)
     assert "(Toronto time)" in coach_page.read("https://x.com/i/chat/bots/coach")
@@ -455,7 +455,7 @@ def test_a_report_sent_as_one_long_message_is_read_from_its_header(monkeypatch):
 
     monkeypatch.setattr(coach_page, "require_active", lambda: None)
     monkeypatch.setattr(coach_page.safari, "open_url", lambda url: True)
-    monkeypatch.setattr(coach_page.safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(coach_page.safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(coach_page.safari, "_run_js", run_js)
     monkeypatch.setattr(coach_page.time, "sleep", lambda s: None)
     monkeypatch.setattr(coach_page, "_last", {"tail": "", "text": ""})
