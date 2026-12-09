@@ -599,3 +599,107 @@ def test_a_repost_the_coach_marks_political_is_not_made(monkeypatch):
     monkeypatch.setattr(coach.twitter_client, "coach_repost", lambda *a, **k: pytest.fail("reposted a political post"))
     jeff = [a for a in coach.actions(FOCUSED) if a["url"].split("/")[3] == "jeffxmemes"][0]
     assert coach._repost(jeff) == "done"
+
+
+IDEAS = """@thesimaximalist · 10:45 AM (Toronto time) · focused report
+
+🎬 POST IDEAS
+
+1 · Grok Imagine, cinematic: Grok takes the #1 video crown · 11:45 AM (post this one next)
+
+Prompt: Vertical 9:16, cinematic Hollywood awards-night stage, deep red curtains, golden spotlights, film grain. A chrome robot host rips open a golden envelope and shouts: GROK IMAGINE!
+
+Caption:
+
+Every AI lab has a video model.
+Grok Imagine just took the crown. 👑
+Made with @grok
+
+→  [[Post|https://x.com/intent/post?text=Every%20AI%20lab%20has%20a%20video%20model.%0A%0AGrok%20Imagine%20just%20took%20the%20crown.%20%F0%9F%91%91%0A%0AMade%20with%20%40grok]]
+
+2 · Engagement text post, images vs video · about 1:15 PM
+
+AI images had their moment.
+AI video belongs to Grok Imagine. 🚀
+
+→  [[Post|https://x.com/intent/post?text=AI%20images%20had%20their%20moment.%0A%0AAI%20video%20belongs%20to%20Grok%20Imagine.%20%F0%9F%9A%80]]
+
+3 · Credited quote, @cb_doge on Grok and the mom test · about 2:45 PM
+
+Caption:
+
+Forget the benchmarks.
+The real eval is whether your mom trusts it.
+
+→  [[Quote|https://x.com/intent/post?text=Forget%20the%20benchmarks.%0A%0AThe%20real%20eval%20is%20whether%20your%20mom%20trusts%20it.&url=https%3A%2F%2Fx.com%2Fcb_doge%2Fstatus%2F2130679268384588185]]  ·  [[Original post|https://x.com/cb_doge/status/2130679268384588185]]
+
+Next original: 11:45 AM, idea 1. Your last originals went out around 10:20.
+
+Hot in AI right now: Grok Imagine just hit #1 on Vercel's AI video leaderboard.
+"""
+
+
+def test_the_coach_s_post_ideas_are_read_with_their_times_and_buttons():
+    """2026-12-09, the 10:45 AM report's 🎬 POST IDEAS; the Operator: "follow everything the coach says we should do"."""
+    from datetime import datetime
+    now = datetime.fromisoformat("2026-12-09T11:20:00-05:00")
+    found = coach.post_ideas(IDEAS, now)
+    assert [(i["n"], i["kind"], i["clock"]) for i in found] == [(1, "imagine", "11:45 AM"), (2, "text", "1:15 PM"),
+                                                                 (3, "quote", "2:45 PM")]
+    assert (found[0]["at"].hour, found[0]["at"].minute, found[1]["at"].hour) == (11, 45, 13)
+    assert found[0]["prompt"].startswith("Vertical 9:16") and found[0]["text"].endswith("Made with @grok")
+    assert found[1]["text"] == "AI images had their moment.\n\nAI video belongs to Grok Imagine. 🚀"
+    assert found[2]["quote"] == "https://x.com/cb_doge/status/2130679268384588185" and found[2]["href"].count("url=") == 1
+    assert coach.actions(IDEAS) == []                       # ideas are posts of ours, never a Like or a Reply
+
+
+def test_next_original_holds_the_studio_until_the_coach_s_time(monkeypatch, settings_override):
+    """"Next original: 11:45 AM, idea 1": the studio's other posts wait, so the coach's idea is the next original."""
+    from datetime import datetime
+    from src.guards import creative_store
+    settings_override(CREATIVE_ENABLED=True)
+    now = {"t": datetime.fromisoformat("2026-12-09T11:20:00-05:00")}
+    monkeypatch.setattr(coach.active_hours, "now_local", lambda: now["t"])
+    monkeypatch.setattr(creative_store.active_hours, "now_local", lambda: now["t"])
+    monkeypatch.setattr(coach.coach_page, "read", lambda url: "chat\n" + IDEAS)
+    coach._state.update(report="", read_at=-1e9, actions=[], empty=0)
+    ideas.clear()
+    coach._read("https://x.com/i/chat/bots/coach")
+    assert creative_store.refusal("news") == "the coach holds originals until 11:45 AM"
+    assert [item["n"] for item in ideas.planned()] == [1, 2, 3]
+    now["t"] = datetime.fromisoformat("2026-12-09T11:45:00-05:00")
+    assert "holds" not in creative_store.refusal("news")
+    coach.coach_picks.hold_originals(None)
+    ideas.clear()
+
+
+TABLE = """@thesimaximalist · 11:40 AM (Toronto time)
+REPORT 2026-12-09T11:40:00-05:00 | followers 12,961 | originals today 24/8 | replies today 572/120 | last original 11:39 | POST NEXT 7:00 AM tomorrow
+ACTIONS
+1 | REPLY | @Chrishelmersen |  [[x.com/intent/post|https://x.com/intent/post?text=Jensen%27s%20dance%20card%20is%20full%20%F0%9F%98%82&in_reply_to=2130702018134040989]]  | Jensen's dance card is full 😂 | comment 11:32: "Jensen Chad can't be with th"
+
+2 | LIKE | @Chrishelmersen |  [[x.com/intent/like|https://x.com/intent/like?tweet_id=2130702018134040989]]  | - | like it too
+
+28 | REPLY | @achilles1169 |  [[x.com/intent/post|https://x.com/intent/post?text=Tesla%20as%20a%20control%20room%20is%20such%20a%20power%20move%20%F0%9F%9A%97&in_reply_to=2130698871705944324]]  | Tesla as a control room is such a power move 🚗 | Tesla creator
+
+MACHINE BLOCK
+JSON
+{"id":"REPLY:2130702018134040989","n":1,"type":"REPLY","url":"https://x.com/intent/post?text=x&in_reply_to=2130702018134040989","text":"x","media":null,"priority":2}
+FOR BENOÎT
+🚨 Elon posted 3 minutes ago:  [[Elon's post|https://x.com/elonmusk/status/2130705554733682972]] . It quotes episode one of The Merge.
+Reply idea: "Well, you directed it 😂😂😂"
+ [[Ready-to-post reply|https://x.com/intent/post?text=Well%20you%20directed%20it%20%F0%9F%98%82%F0%9F%98%82%F0%9F%98%82&in_reply_to=2130705554733682972]]
+"""
+
+
+def test_the_coach_s_table_report_is_read_row_by_row():
+    """2026-12-09, 11:06: the coach writes a table for its agent; the bot read none of it ("Nothing to act on in
+    report 11:06AM"). The Operator: "fix that shit bro, grok.com works you need to find this"."""
+    found = {a["url"]: a for a in coach.actions(TABLE)}
+    chris = found["https://x.com/chrishelmersen/status/2130702018134040989"]
+    assert chris["kind"] == "comment" and chris["reply"] == "Jensen's dance card is full 😂" and chris["like"]
+    assert chris["like_href"] == "https://x.com/intent/like?tweet_id=2130702018134040989"
+    assert found["https://x.com/achilles1169/status/2130698871705944324"]["kind"] == "post"
+    elon = found["https://x.com/elonmusk/status/2130705554733682972"]
+    assert elon["kind"] == "post" and elon["reply"] == "Well you directed it 😂😂😂"
+    assert len(found) == 3

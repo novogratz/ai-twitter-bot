@@ -7,7 +7,7 @@ import time
 
 from ..core.logger import log
 from ..guards import active_hours
-from . import safari, x_urls
+from . import safari, search_budget, x_urls
 from .profile_evidence import count
 
 _PROFILE = r"""(() => {
@@ -157,6 +157,9 @@ def quotes(status_url: str, *, views: int = 2) -> list:
     (Operator, 2026-12-05: "reply to people quote retweeting my bangers and like it")."""
     url = x_urls.canonical_status_url(status_url)
     if not url:
+        return []
+    # A post's quotes list is an X search (2026-12-09: X answers 50 searches a quarter of an hour).
+    if not search_budget.take(f"quotes of {url}", 1):
         return []
     found = {}
     with safari._safari_lock:

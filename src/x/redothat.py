@@ -286,10 +286,10 @@ def submit(link: str, profile: str, max_seconds: float = 0) -> dict:
                        " return JSON.stringify(text.slice(i).replace(/\\n+/g, ' | ').slice(0, 400)); })()")
             log.info("[FACESWAP] No face count after Fetch; the form shows: %s", str(form)[:400])
             raise RedothatError("face count did not appear" + (" (still fetching)" if "Fetching" in str(form) else "")) from None
-        # The Operator, 2026-12-07, 20:02: "please only do basic video with 1 person either singing or giving a speech
-        # with close face for now".
-        if faces != 1:
-            raise RedothatError(f"{faces} faces found; one clearly visible person needed")
+        # The Operator, 2026-12-09: "i want to be able ot do all face swap < 30s, from close up far away etc, with
+        # small faces, with lots of characters" (until then one close face only, 2026-12-07): any clip with a person.
+        if not faces:
+            raise RedothatError("no face found")
         if not _click("Continue"):
             raise RedothatError("step 1 Continue missing")
         _wait(lambda: _step().get("step") == "2", 15, "profile step")
@@ -345,13 +345,61 @@ def status(ident: str) -> str:
         time.sleep(5)
         value = _js("(() => { const t=document.body.innerText; const m=t.match(/video from [^\\n]*\\n(Queued|In progress|Done|Failed)/);"
                     " const f=t.match(/\\nFailure\\n([^\\n]+)/);"
-                    " return JSON.stringify([m ? m[1].toLowerCase() : 'unknown', f ? f[1].trim().slice(0, 200) : '']); })()")
-        state, why = value if isinstance(value, list) and len(value) == 2 else ("unknown", "")
+                    " return JSON.stringify([m ? m[1].toLowerCase() : 'unknown', f ? f[1].trim().slice(0, 200) : '',"
+                    " !!document.getElementById('visa-plans')]); })()")
+        state, why, review = value if isinstance(value, list) and len(value) == 3 else ("unknown", "", False)
         if state == "failed" and why:
             _reasons[ident] = str(why)
+        if state == "in progress" and review:
+            got = accept_frames(ident)
+            if got.get("accepted"):
+                log.info("[FACESWAP] Remake %s: accepted its %d painted frame(s); it goes on to the animation.",
+                         ident, got["accepted"])
         return state if state in ("queued", "in progress", "done", "failed") else "unknown"
     finally:
         _close_tab(f"{HOST}/generation?id={ident}")
+
+
+# redothat's default recipe, Auto, paints one frame per shot and then waits, with no time limit, until the remake's
+# owner accepts each painted frame (its "Review before animating" section, `#visa-plans`): the Operator, 2026-12-09,
+# on a Trump remake cancelled before it started, "you need to tell bot he needs to accept the frames first". Read
+# in redothat's code (serveur/orchestration/visas-plans-auto.mjs, public/admin-visa-plans.js): GET
+# /api/admin/remake/cles?generation=<id> lists the frames waiting, POST /api/admin/remake/cles {generation, travail,
+# empreinte, accepter: true} with the page's X-CSRF-Token accepts one; the last one sends the remake to the render
+# queue. Our own review judges the finished remake before it is posted.
+_ACCEPT_START = r"""(() => { window.__rdtVisa = null;
+  const id = new URLSearchParams(location.search).get('id'); const token = document.body.dataset.jetonCsrf || '';
+  (async () => {
+    const r = await fetch('/api/admin/remake/cles?' + new URLSearchParams({generation: id}), {cache: 'no-store', credentials: 'same-origin'});
+    if (!r.ok) return {error: 'list ' + r.status};
+    const keys = ((await r.json()) || {}).cles || [];
+    let accepted = 0, errors = [];
+    for (const k of keys) {
+      const p = await fetch('/api/admin/remake/cles', {method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': token},
+        body: JSON.stringify({generation: id, travail: k.travail, empreinte: k.empreinte, accepter: true})});
+      if (p.ok) accepted++; else errors.push(p.status);
+    }
+    return {waiting: keys.length, accepted, errors};
+  })().then(v => { window.__rdtVisa = v; }, e => { window.__rdtVisa = {error: String(e).slice(0, 120)}; });
+  return JSON.stringify('started'); })()"""
+
+
+def accept_frames(ident: str) -> dict:
+    """Accept every painted frame the remake waits on, on its page in redothat's own tab: {"waiting", "accepted"}
+    ({} when none could be read)."""
+    if not _ID.match(ident) or _js(_ACCEPT_START, 10) != "started":
+        return {}
+    deadline = time.monotonic() + 40
+    while time.monotonic() < deadline:
+        time.sleep(1)
+        got = _js("JSON.stringify(window.__rdtVisa)", 8)
+        if isinstance(got, dict):
+            if got.get("error"):
+                log.info("[FACESWAP] Remake %s: its painted frames could not be accepted (%s).", ident, got["error"])
+                return {}
+            return got
+    return {}
 
 
 def failure_reason(ident: str) -> str:

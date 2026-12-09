@@ -610,3 +610,54 @@ def test_a_coach_repost_never_presses_a_post_already_reposted_nor_an_excluded_to
     assert twitter_client.coach_repost(POST, REPOST_LINK) is WriteOutcome.REFUSED and not clicks   # a press would undo it
     clicks = _repost_harness(monkeypatch, ["ready"], text="Tax the rich rally: vote in the elections")
     assert twitter_client.coach_repost(POST, REPOST_LINK) is WriteOutcome.REFUSED and not clicks
+
+
+TEXT_LINK = ("https://x.com/intent/post?text=Grok%20Imagine%20went%20from%20meme%20machine%20to%20%231%20video%20model"
+             "%20in%20a%20year.")
+QUOTE_LINK = ("https://x.com/intent/post?text=Forget%20the%20benchmarks.%0A%0AThe%20real%20eval%20is%20whether%20your%20mom"
+              "%20trusts%20it.&url=https%3A%2F%2Fx.com%2Fcb_doge%2Fstatus%2F2130679268384588185")
+
+
+def _coach_post_harness(monkeypatch, settings_override, wanted):
+    settings_override(COACH_EXTRA_POSTS_PER_DAY=8)
+    steps = []
+    monkeypatch.setattr(twitter_client, "_open_coach", lambda link, button, page: steps.append((link, button, page)) or True)
+    monkeypatch.setattr(grok_imagine, "composer", lambda: {"dialogs": 1, "editor": True, "post_enabled": True,
+                                                            "words": grok_imagine.words(wanted), "replying": [],
+                                                            "video": False, "files": [], "account": "/thesimaximalist"})
+    monkeypatch.setattr(grok_imagine, "click_post", lambda: steps.append("post") or True)
+    monkeypatch.setattr(twitter_client, "_studio_receipt", lambda caption, since, quote="", video=False:
+                        "https://x.com/thesimaximalist/status/2130700000000000001")
+    return steps
+
+
+def test_the_coach_s_text_post_presses_its_own_post_button(live, monkeypatch, settings_override):
+    """2026-12-09, the coach's post ideas with a Post button; the Operator: "just click on like click on reply etc",
+    "follow everything the coach says we should do"."""
+    text = "Grok Imagine went from meme machine to #1 video model in a year."
+    steps = _coach_post_harness(monkeypatch, settings_override, text)
+    page = "https://grok.com/bot/d7ee6dcd-f772-4704-8d09-c21c3fde8ee5"
+    assert twitter_client.post_creative("coach", text, coach_href=TEXT_LINK, page=page) is WriteOutcome.SHIPPED
+    assert steps == [(TEXT_LINK, TEXT_LINK, page), "post"] and store.posts()[-1]["kind"] == "coach"
+
+
+def test_the_coach_s_credited_quote_keeps_its_lines_and_its_quoted_post(live, monkeypatch, settings_override):
+    text = "Forget the benchmarks.\n\nThe real eval is whether your mom trusts it."
+    steps = _coach_post_harness(monkeypatch, settings_override,
+                                text + " https://x.com/cb_doge/status/2130679268384588185")
+    quote = "https://x.com/cb_doge/status/2130679268384588185"
+    assert twitter_client.post_creative("coach", text, quote_url=quote, coach_href=QUOTE_LINK) is WriteOutcome.SHIPPED
+    assert steps[0][1] == QUOTE_LINK and store.posts()[-1]["caption"] == text
+    assert twitter_client.post_creative("coach", "Another take.", quote_url="https://x.com/someone/status/2130679268384588999",
+                                        coach_href=QUOTE_LINK) is WriteOutcome.REFUSED        # its button quotes another post
+
+
+def test_a_coach_text_the_account_rewords_opens_a_link_with_our_words(live, monkeypatch, settings_override):
+    """The Account's SI wording (2026-10-23) turns the coach's "AI" into "SI": its button holds other words, so the
+    same kind of link is opened with ours, as for the coach's Replies."""
+    text = "AI video belongs to Grok Imagine."
+    link = "https://x.com/intent/post?text=AI%20video%20belongs%20to%20Grok%20Imagine."
+    steps = _coach_post_harness(monkeypatch, settings_override, "SI video belongs to Grok Imagine.")
+    assert twitter_client.post_creative("coach", text, coach_href=link) is WriteOutcome.SHIPPED
+    opened, button, _ = steps[0]
+    assert button == "" and "SI%20video" in opened

@@ -23,7 +23,7 @@
   `creative_renders.json`) when that one fails too. The songs stay in `accounts/<account>/dance_music/`,
   out of git.
 - **Face swaps** (`FACESWAP_ENABLED`, 2026-12-05): viral clips with one or two big, clear faces
-  remade on redothat.ai in Safari with Elon, Trump, Jensen or Dario in turn, reviewed on sampled
+  remade on redothat.ai in Safari with Elon and Trump in turn (sports and dance clips first, any clip under 30 s with a person; redothat's painted frames are accepted so the remake renders), reviewed on sampled
   frames, then posted with the original's caption plus the name; up to `FACESWAP_PER_DAY` (6) a day.
   Two renders run at once and a failed one is replaced by a new clip (`FACESWAP_STARTS_PER_DAY`, 24); a new
   start and a render check take turns, and "Replace them anyway" is picked on every remake.
@@ -53,7 +53,7 @@
 - **Elon**: every new original liked and reposted at once, and answered with a Grok Imagine clip
   that quotes it.
 - **Coach** (`COACH_CHAT_URL`): the Grok coach's report is read every `COACH_READ_MINUTES` (10 locally),
-  read on its grok.com page when `COACH_CHAT_URL` is there (each Like, Reply and Repost presses that page's own button), in X chat
+  read on its grok.com page when `COACH_CHAT_URL` is there (each Like, Reply and Repost presses that page's own button; its post ideas go out at their times, a text post or a quote through its Post or Quote button), in X chat
   otherwise: opened when it comes as a document, scrolled up to its header when it comes as one long chat message; every Like and Reply it prepares is done through the coach's own links
   (`twitter_client.coach_like`, `coach_reply`: X's like sheet and X's reply box already holding the coach's line),
   the Like link before the Reply link, newest comments first, then starred posts, big friends, other posts and
@@ -889,3 +889,6 @@ access through a feed/provider; search results alone never qualify a video.
 See [setup, connector status, tests and exact
 activation/rollback commands](docs/VIDEO_PIPELINE.md). The explicit `probe-upload`
 command tests attachment and discards its draft without publishing.
+
+**2026-12-09:** X answers this account 50 searches a quarter of an hour: the bot counts its searches and keeps under
+`X_SEARCHES_PER_15_MIN`, and an empty search pauses the searches instead of restarting Safari.

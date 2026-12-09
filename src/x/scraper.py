@@ -8,7 +8,7 @@ from ..core import config, settings
 from ..core.json_safety import sanitize_for_json
 from ..core.logger import log
 from ..guards.active_hours import OutsideActiveHours
-from . import safari, x_urls
+from . import safari, search_budget, x_urls
 
 # Reactive black-screen recovery: track consecutive blank pages.
 # When Safari renders an empty app shell (service worker stale state), every
@@ -71,12 +71,17 @@ def _trigger_black_screen_recovery(reason_detail: str) -> None:
 
 def _record_timed_out_scrape(label: str) -> None:
     """Treat repeated Safari JS timeouts like blank X renders."""
-    _record_blank_page(is_home_feed="home feed" in label, label=label)
+    _record_blank_page(is_home_feed="home feed" in label, label=label, timed_out=True)
 
 
-def _record_blank_page(is_home_feed: bool = False, label: str = ""):
+def _record_blank_page(is_home_feed: bool = False, label: str = "", *, timed_out: bool = False):
     global _blank_page_count, _home_feed_blank_count
     if label in _LEGIT_EMPTY_LABELS:
+        return
+    if label.startswith("search '") and not timed_out:
+        # An empty search is X's answer, never a wedged Safari: X answers 50 searches a quarter of an hour
+        # (2026-12-09: three empty searches restarted Safari about every 15 minutes, a black X page each time).
+        search_budget.empty(label)
         return
     if _in_post_restart_grace():
         log.info("[SCRAPE] Blank page within post-restart grace — not counting toward restart threshold.")
@@ -572,10 +577,17 @@ def scrape_x_search(query: str, max_tweets: int = 10, tab: str = "top", text_lim
     import urllib.parse
     f_param = "top" if tab == "top" else "live"
     search_url = f"https://x.com/search?q={urllib.parse.quote(query)}&src=typed_query&f={f_param}"
+    label = f"search '{query}' ({f_param})"
     if scroll_passes == 0 and settings.get("X_BACKGROUND_READS"):
-        tweets = _background_search(search_url, f"search '{query}' ({f_param})", max_tweets, text_limit)
+        if not search_budget.take(label, 1):
+            return []
+        tweets = _background_search(search_url, label, max_tweets, text_limit)
         if tweets is not None:
+            search_budget.answered()
             return tweets
+    # A load asks X once; reading past its first page asks again (2026-12-09: X answers 50 a quarter of an hour).
+    if not search_budget.take(label, 2 if scroll_passes else 1):
+        return []
     with safari._safari_lock:
         log.info(f"[SCRAPE] Searching X ({f_param}) for: {query}")
         if not safari.open_url(search_url):
@@ -584,7 +596,7 @@ def scrape_x_search(query: str, max_tweets: int = 10, tab: str = "top", text_lim
             time.sleep(8)
             tweets, seen = [], set()
             for index in range(scroll_passes + 1):
-                visible = _scrape_tweets_from_page(f"search '{query}' ({f_param})", max_tweets, text_limit)
+                visible = _scrape_tweets_from_page(label, max_tweets, text_limit)
                 added = 0
                 for tweet in visible:
                     sid = x_urls.status_id(tweet.get("url", ""))
@@ -596,6 +608,8 @@ def scrape_x_search(query: str, max_tweets: int = 10, tab: str = "top", text_lim
                     break
                 if not safari._scroll_timeline():
                     break
+            if tweets:
+                search_budget.answered()
             return tweets[:max_tweets]
         finally:
             safari.close_front_tab()

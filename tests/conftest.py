@@ -345,7 +345,10 @@ def _fresh_job_memory(monkeypatch):
     monkeypatch.setattr(_diagnostics, "TRACKER", _diagnostics.Tracker())
     from src.guards import content_guard as _cg
     monkeypatch.setattr(_cg, "_RECENT_NORM", [])
+    from src.x import search_budget as _searches   # 2026-12-09: X's 50 searches a quarter of an hour, counted
+    _searches.reset()
     yield
+    _searches.reset()
 
 
 @_pytest.fixture(autouse=True)
