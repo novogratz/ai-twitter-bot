@@ -7,8 +7,11 @@ and presses that Like once the post itself is on the page (LIKED needs the post 
 `twitter_client.coach_reply` opens the coach's Reply link, checks one reply box to that author holding exactly the
 line, sends it and needs our own-status receipt (`judge_thanks(coach=True)` for a comment, `judge_reply` for a post,
 the Replied store, the Reply spacing and daily ceiling; a line the Account rewords, SI for AI, opens the same link
-with the admitted line). The coach job uses them for everything: the Like link first, then the Reply link. A reply
-to one of our Replies that the coach answers is now answered too (it was liked only, the 2026-12-05 rule).
+with the admitted line). Before the Reply link, the post's page is read in a hidden tab (`answered_below`): one of our
+posts under it, a Reply sent from the phone, and the coach's Reply is not sent (2026-11-29); a page that cannot be read
+leaves the decision to the coach's own "unanswered" list. The coach job uses them for everything: the Like link
+first, then the Reply link. A reply to one of our Replies that the coach answers is now answered too (it was liked
+only, the 2026-12-05 rule), since "act on each and every action of 'si maximalist coach'" (December 7).
 
 2026-12-08, 22:35, the coach first — Benoit at 22:30: "can you prioritize the grok bot coach", "when bot start". The
 coach job's reads, likes and Replies take Safari and the Reply send turn at the watched author's priority
