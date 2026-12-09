@@ -2586,7 +2586,39 @@ def coach_link(href: str, kind: str, status_url: str) -> str:
     return ""
 
 
-def coach_like(status_url: str, like_href: str) -> LikeOutcome:
+_CLICK_COACH = r"""(() => {
+  const want = HREF;
+  const a = [...document.querySelectorAll('a[href]')].find(e => e.getAttribute('href') === want);
+  if (!a) return 'none';
+  a.scrollIntoView({block: 'center'});
+  a.click();
+  return 'clicked';
+})()"""
+
+
+def _open_coach(link: str, button: str, page: str) -> bool:
+    """X's page for the coach's action, opened by pressing the coach's own button on its grok.com page (the Operator,
+    2026-12-09: "do not do it yourself just click on like click on reply etc", "those are buttons on the page bro").
+    Read live: a click opens X's page in a new tab, made the current one. A button the page does not show (its link
+    rewritten for our wording, or the page moved on): the same link is opened instead."""
+    if page and button:
+        before = safari._run_js("location.href", 5, log_prefix="[COACH]") or ""
+        if safari.run_js_in_coach_page(_CLICK_COACH.replace("HREF", json.dumps(button)), page, 15) == "clicked":
+            deadline = time.monotonic() + 12
+            while time.monotonic() < deadline:
+                time.sleep(1)
+                now = safari._run_js("location.href", 5, log_prefix="[COACH]") or ""
+                if now != before and now.startswith("https://x.com/"):
+                    log.info("[COACH] Pressed the coach's %s button: %s", "Like" if "/intent/like" in button else "Reply",
+                             now[:120])
+                    return True
+            log.info("[COACH] The coach's button opened no X page in 12 s: %s", button[:120])
+            return False
+        log.info("[COACH] The coach page shows no such button; its link is opened instead: %s", button[:120])
+    return _open_or_abort(link, "COACH")
+
+
+def coach_like(status_url: str, like_href: str, *, page: str = "") -> LikeOutcome:
     """Like a post or a comment through the coach's own Like link.
 
     The Operator, 2026-12-08: "all you have to do is to click on like and erply with coach", "its not the same i
@@ -2617,7 +2649,7 @@ def coach_like(status_url: str, like_href: str) -> LikeOutcome:
         return safari._run_js(_COACH_LIKE % (json.dumps(sid), "true" if click else "false"), 10, log_prefix="[COACH]")
 
     def steps():
-        if not _open_or_abort(link, "COACH"):
+        if not _open_coach(link, (like_href or "").strip(), page):
             return LikeOutcome.FAILED
         state = ""
         # 2026-12-08, 23:19: for a minute X drew the like page after the 15 s this waited; four likes failed.
@@ -2654,7 +2686,7 @@ def coach_like(status_url: str, like_href: str) -> LikeOutcome:
 
 
 @reply_activity()
-def coach_reply(status_url: str, reply_href: str, *, comment: bool, recent: tuple = ()) -> WriteOutcome:
+def coach_reply(status_url: str, reply_href: str, *, comment: bool, recent: tuple = (), page: str = "") -> WriteOutcome:
     """Answer a post or a comment through the coach's own Reply link.
 
     The Operator, 2026-12-08: "you click on reply it will reply the person you will just have to click submit", "i
@@ -2708,7 +2740,8 @@ def coach_reply(status_url: str, reply_href: str, *, comment: bool, recent: tupl
         nonlocal submitted_at
         sent = False
         try:
-            if not _activate_or_abort(target) or not _open_or_abort(admitted["link"], "COACH"):
+            button = (reply_href or "").strip() if admitted["link"] == link else ""   # reworded: its own link
+            if not _activate_or_abort(target) or not _open_coach(admitted["link"], button, page):
                 return WriteOutcome.FAILED
             wanted = grok_imagine.words(admitted["text"])
             view = {}

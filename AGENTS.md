@@ -1,3 +1,22 @@
+2026-12-09, 10:45, the coach on grok.com, its own buttons pressed, every report all day — Benoit at 10:15: "the si
+maximalist coach page is opened on safari so make sure you do follow everything. Please update your flow so you are
+following that coach and doing everything it asks all day long .... every 30 mins", then "click directy from the grok
+bot coach stuff", "do not do it yourself just click on like click on reply etc", "those are buttons on the page bro".
+He had opened the coach at grok.com/bot/<id> (the same bot as the X chat): that page draws the whole conversation,
+every report with its Reply and Like buttons (links to X's intent pages, target _blank), and "Working" while the
+coach still writes. `COACH_CHAT_URL` points there locally; `coach_page.read_grok` reads it in its own tab (opened at
+the end of the front window when missing, reloaded after 40 minutes without a new report), and a report still being
+written is read again two minutes later (the 8:56, 9:22 and 9:50 AM reports had been read mid-writing: "0 actions").
+Each Like and Reply presses the coach page's own button (`twitter_client._open_coach`: read live, a click opens X's
+page in a new current tab), then the same steps as before: X's Like on the like sheet, X's Reply on the reply box
+holding the coach's line, the receipt; a button the page no longer shows, or a line our wording changed, opens the
+same link instead. Live at 10:36: @nupura18's comment liked and answered ("Glad it made you laugh this hard.") by
+pressing the coach's buttons. Each report's "Hold originals until 11:30 AM" holds every studio post and face swap
+until then (`coach_picks.hold_originals`, `creative_store.refusal`), and comment answers are one short real sentence,
+never an emoji alone (the coach in every report: "Self-reposts and emoji-only replies drag down reach", "Real
+sentences are what travel"; it replaces the lone emoji of December 7). The coach's reposts ("Like and Repost
+@JeffXmemes"), its asks to undo the self-reposts made by hand and its post ideas are not done.
+
 2026-12-09, 01:45, Grok Imagine paused until Sunday, then once a day at the level of October 6 — Benoit in the lab
 group at 01:23: "pause grok imagine until Sunday then do things to the level of
 https://x.com/thesimaximalist/status/2107607335971463430 once a day". That post (October 6, 894.7K views, 2.8K likes,

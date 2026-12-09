@@ -523,3 +523,47 @@ def test_a_coach_reply_page_x_never_drew_is_tried_again(live, monkeypatch):
     steps = _reply_harness(monkeypatch, {"dialogs": 0, "editor": False, "post_enabled": False, "replying": []})
     assert twitter_client.coach_reply(COMMENT, REPLY_LINK, comment=True) is WriteOutcome.FAILED
     assert "submit" not in steps and steps[-1] == "released"
+
+
+COACH_PAGE = "https://grok.com/bot/d7ee6dcd-f772-4704-8d09-c21c3fde8ee5"
+
+
+def test_a_coach_action_presses_the_coach_pages_own_button(monkeypatch):
+    """The Operator, 2026-12-09: "do not do it yourself just click on like click on reply etc", "those are buttons on
+    the page bro". Read live: a click on the coach page's Like opens X's like page in a new current tab."""
+    import json as _json
+    href = "https://x.com/intent/like?tweet_id=2130678886925234310"
+    pressed, current = [], {"url": COACH_PAGE}
+
+    def coach_js(js, where, timeout_s=30):
+        pressed.append(where)
+        assert _json.dumps(href) in js and ".click()" in js
+        current["url"] = href
+        return "clicked"
+
+    monkeypatch.setattr(twitter_client.safari, "run_js_in_coach_page", coach_js)
+    monkeypatch.setattr(twitter_client.safari, "_run_js", lambda js, *a, **k: current["url"] if js == "location.href" else "")
+    monkeypatch.setattr(twitter_client.time, "sleep", lambda s: None)
+    monkeypatch.setattr(twitter_client, "_open_or_abort", lambda url, tag: pytest.fail("opened instead of pressed"))
+    assert twitter_client._open_coach(href, href, COACH_PAGE) and pressed == [COACH_PAGE]
+
+
+def test_a_button_the_coach_page_does_not_show_opens_its_link(monkeypatch):
+    href = "https://x.com/intent/like?tweet_id=2130678886925234310"
+    opened = []
+    monkeypatch.setattr(twitter_client.safari, "run_js_in_coach_page", lambda js, where, timeout_s=30: "none")
+    monkeypatch.setattr(twitter_client.safari, "_run_js", lambda js, *a, **k: "https://x.com/home")
+    monkeypatch.setattr(twitter_client, "_open_or_abort", lambda url, tag: opened.append(url) or True)
+    assert twitter_client._open_coach(href, href, COACH_PAGE) and opened == [href]
+    assert twitter_client._open_coach(href, "", "") and opened == [href, href]      # X chat coach: its link
+
+
+def test_a_pressed_button_that_opens_no_x_page_fails_without_opening_it_twice(monkeypatch):
+    href = "https://x.com/intent/like?tweet_id=2130678886925234310"
+    monkeypatch.setattr(twitter_client.safari, "run_js_in_coach_page", lambda js, where, timeout_s=30: "clicked")
+    monkeypatch.setattr(twitter_client.safari, "_run_js", lambda js, *a, **k: COACH_PAGE)
+    clock = {"t": 0.0}
+    monkeypatch.setattr(twitter_client.time, "monotonic", lambda: clock["t"])
+    monkeypatch.setattr(twitter_client.time, "sleep", lambda s: clock.__setitem__("t", clock["t"] + s))
+    monkeypatch.setattr(twitter_client, "_open_or_abort", lambda url, tag: pytest.fail("opened a second time"))
+    assert twitter_client._open_coach(href, href, COACH_PAGE) is False

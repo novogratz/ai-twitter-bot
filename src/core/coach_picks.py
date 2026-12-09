@@ -41,3 +41,20 @@ def picked(url: str) -> bool:
 def clear():
     with _lock:
         _picks.clear()
+
+
+# 2026-12-09: each report's "DO THIS NOW" can say "Hold originals until 11:30 AM"; the Operator: "doing everything it
+# asks". Until then no studio post or face swap goes out (the watched author's clips are Replies, not originals).
+_hold = {"until": None}
+
+
+def hold_originals(until) -> None:
+    with _lock:
+        _hold["until"] = until
+
+
+def originals_held(now) -> str:
+    """The coach's hold on new originals, "" when none: its end as the coach wrote it."""
+    with _lock:
+        until = _hold["until"]
+    return until.strftime("%I:%M %p").lstrip("0") if until is not None and now < until else ""

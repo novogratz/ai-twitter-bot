@@ -33,6 +33,7 @@ from ..guards import active_hours
 from ..x import coach_page, twitter_client, x_urls
 from . import reply_pipeline
 
+_HOLD = re.compile(r"Hold (?:new |the next )?originals until (\d{1,2})(?::(\d{2}))? ?([AP]M)", re.I)
 _HEADER = re.compile(r"@([A-Za-z0-9_]{1,15}) · (\d{1,2}:\d{2} ?[AP]M) \(Toronto time\)")
 _LINK = re.compile(r"\[\[([^|\]]*)\|([^\]]*)\]\]")
 _BULLET = re.compile(r"^•\s*(⭐\s*)?@([A-Za-z0-9_]{1,15})")
@@ -192,7 +193,7 @@ def warnings(report: str) -> list:
 def _read(url: str) -> None:
     _state["read_at"] = time.monotonic()
     with work_priority.scope(PRIORITY):
-        text = coach_page.read(url)
+        text = coach_page.read_grok(url) if coach_page.is_grok(url) else coach_page.read(url)
     clock, report = latest_report(text)
     if not report:
         _state["empty"] = _state.get("empty", 0) + 1
@@ -215,6 +216,18 @@ def _read(url: str) -> None:
     for action in found:
         if action["kind"] == "post" and action["reply"]:
             coach_picks.pick(action["url"])   # its lifts hold wherever the post is met, answered or not
+    hold = _HOLD.search(report)
+    if hold:
+        now = active_hours.now_local()
+        hour, minute = int(hold.group(1)) % 12 + (12 if hold.group(3).upper() == "PM" else 0), int(hold.group(2) or 0)
+        until = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        if until > now:
+            coach_picks.hold_originals(until)
+            log.info("[COACH] Holding originals until %s, as the coach asks.", hold.group(0).split("until", 1)[1].strip())
+    if coach_page.writing(report):
+        # 2026-12-09: the 8:56 AM, 9:22 AM and 9:50 AM reports were read while the coach still wrote them.
+        log.info("[COACH] The coach is still writing report %s; reading it again in two minutes.", clock)
+        _state["read_at"] = time.monotonic() - settings.get("COACH_READ_MINUTES") * 60 + 120
     comments = sum(1 for a in found if a["kind"] == "comment")
     log.info("[COACH] Report %s: %d comments and %d posts to like or answer (%d with a ready Reply).", clock,
              comments, len(found) - comments, sum(1 for a in found if a["reply"]))
@@ -251,6 +264,12 @@ def _drawn(outcome) -> None:
         safari_hygiene.restart_safari(reason="coach links: X drew no page")
 
 
+def _page() -> str:
+    """The coach's grok.com page whose buttons are pressed; "" when the coach is read in X chat."""
+    url = settings.get("COACH_CHAT_URL").strip()
+    return url.rstrip("/") if coach_page.is_grok(url) else ""
+
+
 def _like(action, budget) -> str:
     """The coach's Like link for this post: "liked" when the post shows our like, else "done", "retry" or "budget"."""
     if not action["like"] or not action.get("like_href") or twitter_client.already_liked(action["url"]):
@@ -259,7 +278,7 @@ def _like(action, budget) -> str:
         return "budget"
     budget["likes"] -= 1
     with work_priority.scope(PRIORITY):
-        outcome = twitter_client.coach_like(action["url"], action["like_href"])
+        outcome = twitter_client.coach_like(action["url"], action["like_href"], page=_page())
     _drawn(outcome)
     budget["liked"] += bool(outcome)
     if outcome or outcome.value in ("already_liked", "dry_run"):
@@ -278,7 +297,7 @@ def _reply(action, budget, *, comment: bool) -> str:
         return "budget"
     budget["replies"] -= 1
     with work_priority.scope(PRIORITY), reply_pipeline.reply_slot("COACH", action["url"]):
-        outcome = twitter_client.coach_reply(action["url"], action["reply_href"], comment=comment,
+        outcome = twitter_client.coach_reply(action["url"], action["reply_href"], comment=comment, page=_page(),
                                              recent=tuple(commenter_thanks.recent()) if comment else ())
     _drawn(outcome)
     if outcome:

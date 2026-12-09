@@ -229,6 +229,23 @@ def run_js_in_tab(js: str, prefix: str, timeout_s: int = 15) -> str:
     require_active()
     if not _X_PAGE.fullmatch(prefix or ""):
         raise ValueError("a background read takes an x.com page address")
+    return _js_in_first_tab(js, prefix, timeout_s, skip_current=True)
+
+
+_COACH_PAGE = re.compile(r"https://grok\.com/bot/[A-Za-z0-9-]+/?")
+
+
+def run_js_in_coach_page(js: str, page: str, timeout_s: int = 30) -> str:
+    """Run `js` in the first tab showing the coach's grok.com page `page`, the current tab included (2026-12-09: the
+    Operator keeps it open and wants its own Like and Reply buttons pressed); "__no_tab__" when no tab shows it."""
+    require_active()
+    if not _COACH_PAGE.fullmatch(page or ""):
+        raise ValueError("the coach page is a grok.com/bot/<id> address")
+    return _js_in_first_tab(js, page.rstrip("/"), timeout_s, skip_current=False)
+
+
+def _js_in_first_tab(js: str, prefix: str, timeout_s: int, *, skip_current: bool) -> str:
+    skip = "and not (wid = front_w and (index of t) = front_i)" if skip_current else ""
     path = None
     try:
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".js", delete=False) as tmp:
@@ -242,7 +259,7 @@ tell application "Safari"
   repeat with w in windows
     set wid to id of w
     repeat with t in (tabs of w)
-      if (URL of t starts with "{_escape_for_applescript(prefix)}") and not (wid = front_w and (index of t) = front_i) then
+      if (URL of t starts with "{_escape_for_applescript(prefix)}") {skip} then
         return do JavaScript jsCode in t
       end if
     end repeat

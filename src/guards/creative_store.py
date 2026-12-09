@@ -108,6 +108,10 @@ def refusal(kind: str, source: str = "", now=None) -> str:
         return f"daily studio ceiling reached ({len(today)})"
     if until := paused(kind, now):
         return f"Grok Imagine paused until {until}"
+    if kind != "watch":
+        from ..core import coach_picks
+        if held := coach_picks.originals_held(now):
+            return f"the coach holds originals until {held}"
     ceiling = cap(kind, now)
     if sum(1 for row in today if row["kind"] == kind) >= ceiling:
         return f"daily {kind} ceiling reached ({ceiling})"
