@@ -97,3 +97,26 @@ def test_two_hidden_pages_at_most_and_one_per_address(tabs, monkeypatch):
         with safari.background_tab(STATUS) as same:
             assert first and not same
     assert tabs == [("open", STATUS), ("close", STATUS)] and not safari._in_flight
+
+
+def test_a_profile_is_read_in_its_own_tab_until_x_draws_it(monkeypatch, settings_override):
+    """2026-12-09: the follower read waited a fixed 3 s in the front tab and read once; 71 posts that morning were
+    dropped as "author follower count unavailable". It is read in a hidden tab until X draws the profile."""
+    import json as _json
+    from contextlib import contextmanager
+    from src.x import profile_evidence, safari as _safari
+    settings_override(X_BACKGROUND_READS=True)
+    opened = []
+
+    @contextmanager
+    def tab(url):
+        opened.append(url)
+        yield True
+    answers = iter(["{}", "{}", _json.dumps({"handle": "emollick", "followers": "312.4K", "bio": "AI prof"})])
+    monkeypatch.setattr(_safari, "background_tab", tab)
+    monkeypatch.setattr(_safari, "run_js_in_tab", lambda js, url, timeout_s=15: next(answers))
+    monkeypatch.setattr(_safari, "open_url", lambda *a, **k: pytest.fail("the front tab is not used"))
+    monkeypatch.setattr(profile_evidence.time, "sleep", lambda s: None)
+    row = profile_evidence.read("EMollick")
+    assert opened == ["https://x.com/emollick"]
+    assert row["followers"] == 312400 and row["handle"] == "emollick"

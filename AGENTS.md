@@ -1,3 +1,10 @@
+2026-12-09, 12:40, the follower floor read in a hidden tab — From 06:00 to 12:20, 71 Reply candidates were dropped
+as "author follower count unavailable": the floor's profile read (`profile_evidence.read`, for
+`REPLY_BROAD_MIN_FOLLOWERS`) took the front tab, waited a fixed 3 s and read once, so a profile X drew later counted
+as no answer. With `X_BACKGROUND_READS` it is read in a hidden tab of its own, again each second for about ten
+seconds, without a turn of the front tab; the front-tab read, kept for when no hidden tab opens, now reads for up to
+ten seconds too. The floor itself (2,000) is unchanged.
+
 2026-12-09, 12:30, redothat's own reason for a refused start — At 12:12 an Instagram goal celebration with several
 players was declined "video check did not appear": when redothat's start check finds a clip impossible (several faces
 or no face at its start, which the page cannot force), its Start stays disabled and step 3 says why, and the bot
