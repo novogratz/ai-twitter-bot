@@ -11,7 +11,7 @@ def fresh(settings_override, monkeypatch):
     settings_override(X_SEARCHES_PER_15_MIN=44, X_BACKGROUND_READS=False)
     search_budget.reset()
     clock = {"t": 1000.0}
-    monkeypatch.setattr(search_budget.time, "monotonic", lambda: clock["t"])
+    monkeypatch.setattr(search_budget.time, "time", lambda: clock["t"])
     scraper._reset_blank_page_count()
     yield clock
     search_budget.reset()
@@ -63,3 +63,18 @@ def test_blank_ordinary_pages_still_restart_a_wedged_safari(fresh, monkeypatch):
     for label in ("profile @a", "profile @b", "profile @c"):
         scraper._record_blank_page(label=label)
     assert restarts
+
+
+def test_a_restart_keeps_the_searches_x_still_counts(monkeypatch, settings_override):
+    """2026-12-09, 12:37: five minutes after a restart X stopped answering, "15 sent in 15 minutes": a restart forgot
+    the searches X still counted. The count survives the restart."""
+    settings_override(X_SEARCHES_PER_15_MIN=44)
+    now = {"t": 1_800_000_000.0}
+    monkeypatch.setattr(search_budget.time, "time", lambda: now["t"])
+    for i in range(20):
+        assert search_budget.take(f"search {i}")
+    search_budget.reset()                       # a new process: nothing in memory
+    now["t"] += 300
+    assert search_budget.used() == 20
+    now["t"] += 601
+    assert search_budget.used() == 0
