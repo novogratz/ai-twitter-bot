@@ -1123,7 +1123,10 @@ def test_a_start_redothat_refuses_carries_redothat_s_own_reason(monkeypatch):
     assert "Start" not in clicks
 
 
-def test_a_clip_auto_refuses_starts_on_the_default_viggle_version(monkeypatch):
+@pytest.mark.parametrize("refusal", ["No Auto version is compatible with this video and these settings.",
+                                     "All shots will stay unchanged. There is nothing to render.",
+                                     "This shot will stay unchanged: this recipe cannot replace a face in isolation here."])
+def test_a_clip_auto_refuses_starts_on_the_default_viggle_version(monkeypatch, refusal):
     """2026-12-09, 12:28: redothat's Auto recipe refuses, by design, any clip whose start needs "Start anyway" ("No
     Auto version is compatible with this video and these settings"); the default Viggle version takes it."""
     from src.x import redothat
@@ -1144,7 +1147,7 @@ def test_a_clip_auto_refuses_starts_on_the_default_viggle_version(monkeypatch):
     monkeypatch.setattr(redothat, "_step", step)
     def js(script, timeout=12):
         if script is redothat._STEP3_SAID:
-            return ["No Auto version is compatible with this video and these settings."]
+            return [refusal]
         if script is redothat._MANUAL_VIGGLE:
             recipe[0] = "Viggle 480 · v2"
             return {"value": "6b1e", "name": "Viggle 480 · v2"}
@@ -1154,3 +1157,19 @@ def test_a_clip_auto_refuses_starts_on_the_default_viggle_version(monkeypatch):
     monkeypatch.setattr(redothat, "_js", js)
     started = redothat.submit(CLIP, "Trump", max_seconds=30)
     assert started["id"] == "af3a0c62-2ee6-888d-a1dd-8607945d9f38" and "Start" in clicks
+
+
+def test_a_remake_whose_new_face_lands_on_a_second_person_is_not_posted(monkeypatch):
+    """2026-12-09: clips with several people are remade from the person tracked at the start; a teammate who catches
+    the face must keep the remake off X."""
+    from pathlib import Path
+    from src.creative import faceswap
+    from src.video import codex_session, media
+    monkeypatch.setattr(media, "probe", lambda path, cfg: {"duration": 8.0, "width": 720, "height": 1280})
+    monkeypatch.setattr(media, "ffmpeg", lambda args, cfg: Path(args[-1]).write_bytes(b"jpg"))
+    from src.video import repost_review
+    monkeypatch.setattr(repost_review, "_sheets", lambda frames, folder: [])
+    monkeypatch.setattr(codex_session, "call", lambda *a, **k: ({"rating": 8, "swap_visible": True, "one_person": False,
+                                                                 "flattering": True, "safe": True, "notes": "", "suggestion": ""}, None))
+    verdict = faceswap.review(Path("/tmp/x.mp4"), "Donald Trump", "goal celebration")
+    assert verdict["post"] is False and verdict["why"] == "the new face lands on a second person"

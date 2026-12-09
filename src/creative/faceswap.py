@@ -211,7 +211,8 @@ def review(path, person: str, source_text: str) -> dict:
             return {"rating": 0, "post": False, "why": "too few readable frames"}
         schema = inspection.object_schema({
             "rating": {"type": "integer", "minimum": 0, "maximum": 10},
-            "swap_visible": {"type": "boolean"}, "flattering": {"type": "boolean"}, "safe": {"type": "boolean"},
+            "swap_visible": {"type": "boolean"}, "one_person": {"type": "boolean"}, "flattering": {"type": "boolean"},
+            "safe": {"type": "boolean"},
             "notes": {"type": "string", "maxLength": 300}, "suggestion": {"type": "string", "maxLength": 200}})
         prompt = (
             "You rate a face-swap remake before it is posted on X by an AI parody account. The attached "
@@ -223,6 +224,9 @@ def review(path, person: str, source_text: str) -> dict:
             "clip is a banger. 7-8: the swap reads clearly through most of the clip, small glitches. 4-6: a "
             "semi-fail (the original person shows through for a while, melting, flicker). 0-3: no visible swap.\n"
             "swap_visible: the swapped person is clearly on screen in most frames.\n"
+            "one_person: the new face sits on one person only; false when a second person (a teammate, a dancer "
+            "beside them) wears it too, or when it jumps from one person to another (2026-12-09: clips with "
+            "several people are remade from the person tracked at the start).\n"
             "flattering: the person comes across cool, funny or heroic, never humiliated, sexualized, hurt, "
             "arrested, scared or doing something shameful, and never the butt of the joke: false when an audience "
             "laughs at, boos or mocks the person on screen, or when the original caption makes fun of them or of "
@@ -246,13 +250,14 @@ def review(path, person: str, source_text: str) -> dict:
     why = ("not safe to post" if verdict.get("safe") is not True
            else "the person does not come across well" if verdict.get("flattering") is not True
            else "the swap is not visible" if verdict.get("swap_visible") is not True
+           else "the new face lands on a second person" if verdict.get("one_person") is False
            else f"rated {rating}/10, below {settings.get('FACESWAP_MIN_RATING')}"
            if rating < settings.get("FACESWAP_MIN_RATING") else "")
     return {"rating": rating, "notes": str(verdict.get("notes") or ""), "suggestion": str(verdict.get("suggestion") or ""),
             "post": not why, "why": why}
 
 
-_SWAP_KEYS = ("rating", "swap_visible", "flattering", "safe", "notes", "suggestion")
+_SWAP_KEYS = ("rating", "swap_visible", "one_person", "flattering", "safe", "notes", "suggestion")
 
 
 def _claude_review(prompt: str, sheets, folder, keys=_SWAP_KEYS, tag: str = "[FACESWAP]") -> dict:

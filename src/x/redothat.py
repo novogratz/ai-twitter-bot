@@ -143,6 +143,7 @@ _MANUAL_VIGGLE = r"""(() => {
   r.dispatchEvent(new Event('change', {bubbles: true}));
   const name = r.closest('label') && r.closest('label').querySelector('.ligne-version-nom');
   return JSON.stringify({value: r.value, name: name ? name.innerText.trim() : ''}); })()"""
+_VIGGLE_TAKES = ("no auto version", "nothing to render", "cannot replace a face in isolation")
 _RECIPE_SHOWN = "JSON.stringify(((document.querySelector('#recette-choisie') || {}).innerText || '').trim())"
 
 
@@ -348,7 +349,11 @@ def submit(link: str, profile: str, max_seconds: float = 0) -> dict:
                 # start, a mouth moving or unreadable there), by design. The default Viggle version takes it with
                 # the "Start anyway" the bot pressed before Auto (2026-12-06). Several faces or no face at the
                 # start offer no "anyway" and stay declined.
-                if not manual and any("no auto version" in line.lower() for line in said):
+                # 2026-12-09, 12:53: Auto keeps a shot unchanged unless a single face is in every frame of it ("All
+                # shots will stay unchanged. There is nothing to render.", "this recipe cannot replace a face in
+                # isolation here"), while the Operator asked for sports and dances "with lots of characters". The
+                # Viggle version checks only the start and swaps the person it tracks from there.
+                if not manual and any(cue in line.lower() for line in said for cue in _VIGGLE_TAKES):
                     picked = _js(_MANUAL_VIGGLE)
                     if isinstance(picked, dict) and picked.get("value"):
                         manual = True
