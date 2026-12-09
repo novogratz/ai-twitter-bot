@@ -1,3 +1,9 @@
+2026-12-09, 13:25, a silent remake is judged and named silent — The first remake through the Viggle fallback (13:20,
+the car karaoke) came back from redothat without its sound track; the strict video probe refused it and the bot
+rated it 0/10 "unreadable video" on redothat, which told Pierre nothing. `faceswap.review` now reads such a file's
+size and length on its own, judges its frames as usual, and does not post it, giving "the remake has no sound" as
+the reason (in the log, the lab group and the comment on redothat).
+
 2026-12-09, 13:10, clips with several people go to Viggle — Auto changes a shot only when a single face is in every
 frame of it (redothat's plans-auto.mjs, read by the redothat session), so the sports and dance clips "with lots of
 characters" Benoit asked for came back "All shots will stay unchanged. There is nothing to render." or "this recipe
