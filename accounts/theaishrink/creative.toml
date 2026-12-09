@@ -28,37 +28,24 @@ life_prompt_file = "creative_life_prompt.md"
 # the SI White House etc + a cinematic one", "do series like this every day let's build a recurring stuff", and on
 # December 6: "redo the big viral clips with Elon ... with grok imagine". Twenty Grok Imagine slots a day: five
 # dances, four WoW Forever episodes, three funny clips, and two of each daily series ([series.*] below).
+# 2026-12-08, the Operator in the lab group: "Please don't do grok imagine for now just do redothat.ai" (15:16), then
+# "i would like 2 grok imagine posts per day, 1080p 60fps. I let you decide what to do but make sure we have Elon
+# Trump or Jensen with their real voices" (19:07), after "crazy motions ... based on recent events in the world
+# around AI stuff" (11:35): two Grok Imagine slots a day, lunch and evening, each a clip on the day's AI news. The
+# dance, WoW Forever and daily series slots are off; their briefs and [series.*] tables stay for later.
 slots = [
   { clock = "05:00", kind = "news" },
-  { clock = "05:50", kind = "saga" },
   { clock = "06:50", kind = "life" },
-  { clock = "07:15", kind = "dance" },
   { clock = "07:40", kind = "news" },
-  { clock = "08:15", kind = "couple" },
-  { clock = "08:45", kind = "imagine" },
   { clock = "09:05", kind = "news" },
-  { clock = "09:30", kind = "gta" },
-  { clock = "10:15", kind = "remake" },
   { clock = "10:45", kind = "news" },
-  { clock = "11:45", kind = "dance" },
-  { clock = "12:15", kind = "cinematic" },
   { clock = "12:45", kind = "imagine" },
-  { clock = "13:15", kind = "saga" },
   { clock = "13:45", kind = "life" },
-  { clock = "14:15", kind = "dance" },
   { clock = "14:45", kind = "news" },
-  { clock = "15:15", kind = "couple" },
-  { clock = "15:45", kind = "remake" },
-  { clock = "16:15", kind = "gta" },
-  { clock = "16:45", kind = "saga" },
-  { clock = "17:15", kind = "cinematic" },
   { clock = "17:45", kind = "news" },
-  { clock = "18:45", kind = "dance" },
   { clock = "19:30", kind = "life" },
   { clock = "20:00", kind = "news" },
   { clock = "20:15", kind = "imagine" },
-  { clock = "20:45", kind = "saga" },
-  { clock = "21:45", kind = "dance" },
   { clock = "22:30", kind = "news" },
 ]
 # A slot still open this long after its clock is dropped for the day.
@@ -183,33 +170,27 @@ caption_frame = ["POV", "Elon and Optimus just", "Elon and Optimus", "in WoW For
 # and a film-news clip both came back with the original face (1/10). No scene, movie or trailer queries, and
 # every search leaves film and TV posts out.
 faceswap_queries = [
-  # The Operator, 2026-12-06, 16:12: "Usually when the face is close to caméra it works better / And when there
-  # is only 1 caméra plan in the video": three searches for single-shot, close-face clips first.
-  "(\"talking to the camera\" OR \"front camera\" OR facetime OR \"mirror selfie\" OR \"in the car\" OR \"car video\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
-  "(\"lip sync\" OR lipsync OR \"sing along\" OR singalong OR \"mouthing the words\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
-  "(\"get ready with me\" OR grwm OR \"day in my life\" OR \"honest opinion\" OR \"hot take\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
-  "(speech OR monologue OR \"stand up\" OR standup OR comedian) filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
-  "(interview OR podcast OR \"street interview\" OR \"asked him\" OR \"asked her\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
-  "(dance OR dancing OR \"dance challenge\" OR choreography OR \"dance trend\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
-  "(singing OR sings OR \"hit the note\" OR vocals OR karaoke OR cover) filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
-  "(\"this guy\" OR \"this man\" OR \"this dude\" OR \"bro said\" OR \"he said\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
-  "(reaction OR \"his reaction\" OR \"face when\" OR \"me when\" OR \"when you\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
-  "(rap OR freestyle OR \"spitting bars\" OR \"rap battle\" OR verse) filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
-  "(motivation OR motivational OR \"listen to this\" OR \"pay attention\" OR \"never give up\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
-  "(confidence OR aura OR \"walked in\" OR entrance OR swag OR \"main character\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
-  "(funny OR hilarious OR \"i can't stop laughing\" OR \"im crying\" OR lmao) filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
-  "(viral OR \"went viral\" OR \"on repeat\" OR \"can't stop watching\" OR iconic) filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
-  "(pov OR selfie OR vlog OR \"talking head\" OR \"story time\" OR storytime) filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
-  "(performance OR concert OR \"live performance\" OR \"on stage\" OR crowd) filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
-  "(prank OR \"caught off guard\" OR \"his face\" OR \"the way he\") filter:native_video -filter:replies min_faves:5000 -movie -film -scene -trailer -netflix -episode -series -anime",
+# The Operator, 2026-12-07, 20:02: "please only do basic video with 1 person either singing or giving a speech with
+# close face for now"; 2026-12-08, 08:52: "focus on American meme not international we don't understand non English
+# languages": English clips (lang:en) of one person singing, speaking or talking to the camera, nothing else.
+  "(\"talking to the camera\" OR \"front camera\" OR facetime OR selfie OR \"in the car\" OR \"car video\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(\"lip sync\" OR lipsync OR \"sing along\" OR singalong OR \"mouthing the words\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(singing OR sings OR \"hit the note\" OR vocals OR karaoke OR cover) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(speech OR monologue OR \"stand up\" OR standup OR comedian) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(motivation OR motivational OR \"listen to this\" OR \"pay attention\" OR \"never give up\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(rap OR freestyle OR \"spitting bars\" OR verse) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(podcast OR \"talking head\" OR \"story time\" OR storytime OR vlog OR pov) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(\"this guy\" OR \"this man\" OR \"this dude\" OR \"bro said\" OR \"he said\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(sermon OR preacher OR \"hot take\" OR \"honest opinion\" OR rant) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
   "filter:native_video -filter:replies min_faves:50000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
-  "filter:native_video -filter:replies min_faves:30000 (lang:es OR lang:pt OR lang:fr) -movie -film -scene -trailer -netflix -episode -series -anime",
 ]
 faceswap_min_likes = 5000
 # Whom each new remake shows, in turn. 2026-12-05: Trump's two posted swaps worked; the Operator deleted the
 # Jensen one ("this is shit Jensen doesn't look like Jensen"), and Elon's and Dario's did not pass the review
 # (0 of 3, 0 of 2): Trump three times in six, each of the others once.
-faceswap_rotation = ["Donald Trump", "Elon Musk", "Donald Trump", "Jensen Huang", "Donald Trump", "Dario Amodei"]
+# 2026-12-07, 20:19 and 20:51: "Please only do Trump or Elon", "Don't do Jensen stuff just Elon and Trump"; 2026-12-08,
+# 09:34: "Please do more with close face and put Elon on it": Elon twice in three, Trump once.
+faceswap_rotation = ["Elon Musk", "Donald Trump", "Elon Musk"]
 # The person named in the caption, and the profile label on redothat.ai.
 faceswap_profiles = { "Elon Musk" = "Elon true", "Donald Trump" = "Trump", "Jensen Huang" = "Jensen Huang", "Dario Amodei" = "Dario" }
 

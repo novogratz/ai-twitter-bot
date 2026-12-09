@@ -126,7 +126,8 @@ def poll() -> list:
             # 2026-12-05, 20:20: Benoit sent our own post with "This is shit please delete": it was queued as a
             # face swap and the bot answered "your clip is next in line". A link to one of our posts, or any link
             # in a message asking to delete, is never a face-swap source.
-            if not DELETE.search(text):
+            # 2026-12-07, 20:03: "you are missing so many replies like <link>" sent a comment under our post to redothat.
+            if not DELETE.search(text) and not NOT_A_CLIP.search(text):
                 for link in LINK.findall(text):
                     if not _ours(link.rstrip(").,")):
                         data["requests"].append({"url": link.rstrip(").,"), "person": _person(text), "from": row["from"],
@@ -138,6 +139,9 @@ def poll() -> list:
 
 
 DELETE = re.compile(r"\b(delete|remove|take (?:it |this )?down|supprime|efface)\b", re.I)
+# A link sent to show a reply, a comment or something missed is never a clip to remake.
+NOT_A_CLIP = re.compile(r"\b(repl(?:y|ies|ied|ying)|respon(?:d|se|ses|ding)|comments?|missing|missed|answer(?:ed|s)?|"
+                        r"like(?:s|d)?|coach)\b", re.I)
 
 
 # A status link as X's share button writes it: the status, then perhaps /video/1 or /photo/1 and a query.
@@ -231,6 +235,9 @@ _ISSUES = (
      "The Grok login on the Mac has lapsed: Replies and clip ideas cannot be written until it refreshes."),
     ("faceswap-post", "[FACESWAP] Post step failed", 1,
      "A face swap could not be posted: {line}"),
+    # 2026-12-08: from 3:15 PM the coach's reports came as documents and the bot did nothing for six hours.
+    ("coach", "[COACH] Nothing to act on in report", 1,
+     "The bot could not read the SI Maximalist Coach's latest report, so its likes and replies are not being done: {line}"),
 )
 _RESETS = {"replies": ("[REPLY] Confirmed",), "clip": ("clip rendering in Grok's Agent",),
            "grok-login": ("[REPLY] Confirmed",)}

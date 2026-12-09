@@ -50,7 +50,8 @@ def test_ideas_keep_the_ready_caption_and_drop_the_other_links():
 def following(settings_override, monkeypatch):
     settings_override(COACH_CHAT_URL="https://x.com/i/chat/bots/coach", COACH_READ_MINUTES=15, COACH_REPLIES_PER_REPORT=8)
     monkeypatch.setattr(coach.active_hours, "may_reply", lambda: True)
-    coach._state.update(report="", read_at=-1e9)
+    coach._state.update(report="", read_at=-1e9, actions=[])
+    coach._finished.clear(); coach._tries.clear()
     coach_picks.clear(); ideas.clear()
     monkeypatch.setattr(coach.coach_page, "read", lambda url: REPORT)
     monkeypatch.setattr(coach.x_urls, "age", lambda url, *a: timedelta(minutes=20))
@@ -63,13 +64,13 @@ def following(settings_override, monkeypatch):
 
 def test_a_new_report_is_acted_on_once_through_the_reply_pipeline(following):
     assert coach.run_coach_cycle() == 2
-    candidates = following[0]
+    candidates = [c for run in following for c in run]
     assert [c.coach for c in candidates][0].startswith("Instant quota upgrades")
     assert all(c.source.startswith("COACH/") and c.text.startswith("the full source") for c in candidates)
     assert coach_picks.picked("https://x.com/Jason/status/2128958470540116256")
     assert "GTA 6" in ideas.unused()
     coach._state["read_at"] = -1e9
-    assert coach.run_coach_cycle() == 0 and len(following) == 1      # the same report is not answered twice
+    assert coach.run_coach_cycle() == 0 and len(following) == 2      # the same report is not answered twice
 
 
 def test_no_url_means_no_coach(settings_override):
@@ -144,3 +145,186 @@ def test_a_pick_we_already_answered_is_never_opened(following, monkeypatch):
     assert coach.run_coach_cycle() == 1
     assert first not in opened and len(opened) == 1
     assert coach_picks.picked(first)                     # still a pick: its own rules still hold elsewhere
+
+
+DOCUMENT = """simaximalist-958pm-report.mdDocument
+simaximalist-958pm-report.md
+
+@thesimaximalist · 9:58 PM (Toronto time)
+🛡️ Heads-up: you sent emoji-only replies between 9:16 and 9:28 PM.
+✅ DO THIS NOW
+Then @uuryetkindeveci (17.8K) "boyband era unlocked" [[Your post|https://x.com/thesimaximalist/status/2130365389171282178]]
+💬 UNANSWERED COMMENTS
+New since 9:45 PM
+•@SuddenlyJon (2,954) · Transcending politics 🤌🏼 · 1m
+
+"Good dance moves really do unite everyone."
+→  [[Reply|https://x.com/intent/post?text=Good%20dance%20moves%20really%20do%20unite%20everyone.&in_reply_to=2130496588015640961]]  ·  [[Like|https://x.com/intent/like?tweet_id=2130496588015640961]]
+•@untershine (1,045) · A mechanic is only as good as his tools. 😎 · 11m · liked already
+
+"And these tools keep getting sharper every week."
+→  [[Reply|https://x.com/intent/post?text=And%20these%20tools%20keep%20getting%20sharper%20every%20week.&in_reply_to=2130493972229636318]]
+Earlier (last 24h)
+•@grok (9.5M) · on your reply · The shareholders’ plot armor is unmatched 😂 · 9h 48m
+
+"A full redemption arc for Jensen next season sounds like the plan."
+→  [[Reply|https://x.com/intent/post?text=A%20full%20redemption%20arc%20for%20Jensen%20next%20season%20sounds%20like%20the%20plan.&in_reply_to=2130348999236276435]]  ·  [[Like|https://x.com/intent/like?tweet_id=2130348999236276435]]
+•@thesimaximalist (1) · our own · 2h
+→  [[Like|https://x.com/intent/like?tweet_id=2130348999236276436]]
+Like only (you replied but haven't liked yet):  [[@Wesley68205404|https://x.com/intent/like?tweet_id=2130348999236276437]]  ·  [[@Masoomehtq|https://x.com/intent/like?tweet_id=2130348999236276438]]
+🤝 BIG FRIENDS
+•@JeffXmemes (46K) · VIP who shouted you out · "AOC announces Senate bid" (political meme, Like only) · 12 likes, 1h 4m
+
+→  [[Like|https://x.com/intent/like?tweet_id=2130480583428149487]]  ·  [[Post|https://x.com/JeffXmemes/status/2130480583428149487]]
+•@cb_doge (1.9M) · meme friend · Tesla FSD is now superhuman · 139 likes, 3h 19m
+
+"Months without a single intervention is the kind of stat that quietly changes everything."
+→  [[Reply|https://x.com/intent/post?text=Months%20without%20a%20single%20intervention%20is%20the%20kind%20of%20stat%20that%20quietly%20changes%20everything.&in_reply_to=2130447073271246900]]  ·  [[Like|https://x.com/intent/like?tweet_id=2130447073271246900]]  ·  [[Repost|https://x.com/intent/retweet?tweet_id=2130447073271246900]]  ·  [[Post|https://x.com/cb_doge/status/2130447073271246900]]
+💬 REPLIES
+•⭐ @Jason (1.9M) · Asks Anthropic for a one-click way to connect Grok Bot and ChatGPT · 43 likes, 1h 17m
+
+"One-click handoffs between agents is the feature that ends the walled garden era fastest."
+→  [[Reply|https://x.com/intent/post?text=One-click%20handoffs%20between%20agents%20is%20the%20feature%20that%20ends%20the%20walled%20garden%20era%20fastest.&in_reply_to=2130477387557027941]]  ·  [[Like|https://x.com/intent/like?tweet_id=2130477387557027941]]  ·  [[Post|https://x.com/Jason/status/2130477387557027941]]
+🎬 POST IDEAS
+1 · Credited quote of @cb_doge's Grok Imagine leaderboard post
+→  [[Quote|https://x.com/intent/post?url=https%3A%2F%2Fx.com%2Fcb_doge%2Fstatus%2F2130296549888729148]]  ·  [[Original post|https://x.com/cb_doge/status/2130296549888729148]]
+→  [[Post|https://x.com/intent/post?text=Somebody%20left%20the%20grid%20open.]]
+"""
+
+
+def test_a_document_report_yields_every_reply_and_like_the_coach_prepared():
+    """2026-12-08: from 3:15 PM the coach sent its reports as documents and the bot read only the card: six hours of
+    "0 picks". The Operator: "like and reply to all the things asked in the grok bot"."""
+    from src.x import coach_page
+    assert coach_page.document_only("@thesimaximalist · 9:58 PM (Toronto time)\n\nsimaximalist-958pm-report.mdDocument")
+    assert not coach_page.document_only(DOCUMENT)
+    clock, report = coach.latest_report("old chat\n" + DOCUMENT)
+    assert clock == "9:58PM"
+    found = coach.actions(report)
+    by_id = {a["url"].rsplit("/", 1)[1]: a for a in found}
+    assert by_id["2130496588015640961"] == {
+        "kind": "comment", "section": "comment", "url": "https://x.com/suddenlyjon/status/2130496588015640961",
+        "reply": "Good dance moves really do unite everyone.", "like": True, "star": False}
+    assert by_id["2130493972229636318"]["like"] is False                      # "liked already": the Reply alone
+    assert by_id["2130348999236276435"]["kind"] == "comment"                  # a reply to our reply: judged at the page
+    assert "2130348999236276436" not in by_id                                 # never our own post
+    assert by_id["2130348999236276437"] == {"kind": "comment", "section": "comment", "reply": "", "like": True,
+                                            "star": False, "url": "https://x.com/wesley68205404/status/2130348999236276437"}
+    assert by_id["2130480583428149487"]["reply"] == "" and by_id["2130480583428149487"]["like"]
+    assert by_id["2130447073271246900"]["kind"] == "post" and by_id["2130447073271246900"]["section"] == "friend"
+    assert by_id["2130477387557027941"]["star"] and by_id["2130477387557027941"]["url"].startswith("https://x.com/jason/")
+    assert "2130296549888729148" not in by_id                                 # post ideas and quotes are not done here
+    assert len(found) == 8
+
+
+def test_the_newest_comments_come_first_then_the_starred_posts_friends_posts_and_older_comments(monkeypatch):
+    from datetime import timedelta
+    ages = {"2130496588015640961": timedelta(minutes=1), "2130493972229636318": timedelta(minutes=11),
+            "2130348999236276435": timedelta(hours=9)}
+    monkeypatch.setattr(coach.x_urls, "age", lambda url, *a: ages.get(url.rsplit("/", 1)[1], timedelta(hours=1)))
+    order = [a["url"].rsplit("/", 1)[1] for a in coach.ordered(coach.actions(coach.latest_report(DOCUMENT)[1]))]
+    assert order[:2] == ["2130496588015640961", "2130493972229636318"]
+    assert order.index("2130477387557027941") < order.index("2130480583428149487") < order.index("2130348999236276435")
+
+
+@pytest.fixture
+def doing(settings_override, monkeypatch):
+    """The coach job on the document above, every write recorded instead of sent."""
+    from datetime import timedelta
+    from src.guards import reply_admission
+    from src.guards.reply_admission import Verdict
+    from src.x import twitter_client
+    settings_override(COACH_CHAT_URL="https://x.com/i/chat/bots/coach", COACH_READ_MINUTES=10,
+                      COACH_REPLIES_PER_REPORT=12, COACH_LIKES_PER_RUN=30)
+    monkeypatch.setattr(coach.active_hours, "may_reply", lambda: True)
+    coach._state.update(report="", read_at=-1e9, actions=[])
+    coach._finished.clear(); coach._tries.clear(); coach_picks.clear(); ideas.clear()
+    monkeypatch.setattr(coach.coach_page, "read", lambda url: DOCUMENT)
+    monkeypatch.setattr(coach.x_urls, "age", lambda url, *a: timedelta(minutes=30))
+    done = []
+
+    class Outcome:
+        def __init__(self, ok, value):
+            self.ok, self.value = ok, value
+
+        def __bool__(self):
+            return self.ok
+    monkeypatch.setattr(twitter_client, "already_liked", lambda url: False)
+    monkeypatch.setattr(reply_admission, "judge_comment", lambda url: Verdict(None, author=coach.x_urls.author(url)))
+    pages = {"2130348999236276435": {"follow_up": True}}
+    monkeypatch.setattr(twitter_client, "read_comment",
+                        lambda url: pages.get(url.rsplit("/", 1)[1], {"url": url, "text": "a comment", "parent_text": "ours"}))
+    monkeypatch.setattr(twitter_client, "thank_commenter", lambda url, text, **kw: done.append(
+        ("answer", url, text, kw["coach"])) or Outcome(True, "shipped"))
+    monkeypatch.setattr(twitter_client, "heart_follow_up", lambda url: done.append(("heart", url)) or Outcome(True, "liked"))
+    monkeypatch.setattr(twitter_client, "like_courtesy_post", lambda url: done.append(
+        ("like", url, coach.courtesy.allowed(url, "like"))) or Outcome(True, "liked"))
+    monkeypatch.setattr(twitter_client, "read_reply_source", lambda url: {"text": "the full source of " + url, "likes": 40})
+    monkeypatch.setattr(coach.reply_pipeline, "reply_slot", lambda label, url: __import__("contextlib").nullcontext())
+    monkeypatch.setattr(coach.reply_pipeline, "run", lambda job, candidates, cycle, **kw: done.append(
+        ("reply", candidates[0].url, candidates[0].coach)) or 1)
+    return done
+
+
+def test_every_comment_is_liked_and_answered_with_the_coach_line_and_a_reply_to_our_reply_only_liked(doing):
+    """Operator, 2026-12-08: "you just have to click on the button like and reply etc from the coach", "always like
+    before hitting replying"; 2026-12-05: "if the guy decide to reply on our reply we just like it and we dont re
+    reply". thank_commenter likes the comment before it answers; the pipeline likes a post before its Reply."""
+    sent = coach.run_coach_cycle()
+    assert ("answer", "https://x.com/suddenlyjon/status/2130496588015640961",
+            "Good dance moves really do unite everyone.", True) in doing
+    assert ("heart", "https://x.com/grok/status/2130348999236276435") in doing          # liked, never answered
+    assert not any(row[0] == "answer" and "2130348999236276435" in row[1] for row in doing)
+    assert ("heart", "https://x.com/wesley68205404/status/2130348999236276437") in doing   # a like-only line
+    assert ("like", "https://x.com/jeffxmemes/status/2130480583428149487", True) in doing
+    assert ("reply", "https://x.com/jason/status/2130477387557027941",
+            "One-click handoffs between agents is the feature that ends the walled garden era fastest.") in doing
+    assert coach_picks.picked("https://x.com/cb_doge/status/2130447073271246900")
+    assert sent == 4
+    before = len(doing)
+    coach._state["read_at"] = -1e9
+    assert coach.run_coach_cycle() == 0 and len(doing) == before               # nothing done twice
+
+
+def test_the_turn_stops_at_its_budget_and_the_next_turn_carries_on(doing, settings_override):
+    settings_override(COACH_REPLIES_PER_REPORT=1, COACH_LIKES_PER_RUN=1)
+    coach.run_coach_cycle()
+    first = list(doing)
+    assert sum(1 for row in first if row[0] in ("answer", "reply")) == 1
+    assert sum(1 for row in first if row[0] in ("heart", "like")) == 1
+    coach.run_coach_cycle()
+    assert len(doing) > len(first)
+
+
+def test_a_report_the_bot_cannot_read_is_told_to_the_lab(settings_override, monkeypatch, caplog):
+    """2026-12-08: six hours of reports went undone and nothing said so."""
+    import logging
+    from src.creative import lab_chat
+    settings_override(COACH_CHAT_URL="https://x.com/i/chat/bots/coach", COACH_READ_MINUTES=10)
+    monkeypatch.setattr(coach.active_hours, "may_reply", lambda: True)
+    coach._state.update(report="", read_at=-1e9, actions=[])
+    monkeypatch.setattr(coach.coach_page, "read", lambda url: "@thesimaximalist · 9:58 PM (Toronto time)\n\n"
+                                                                 "simaximalist-958pm-report.mdDocument")
+    with caplog.at_level(logging.WARNING):
+        assert coach.run_coach_cycle() == 0
+    line = next(r.getMessage() for r in caplog.records if "Nothing to act on" in r.getMessage())
+    assert "document the bot could not open" in line
+    assert any(key == "coach" and mark in line for key, mark, *_ in lab_chat._ISSUES)
+
+
+def test_a_coach_line_may_be_two_short_sentences_on_a_comment(monkeypatch):
+    from src.guards import reply_admission
+    from src.guards.reply_admission import Verdict
+    monkeypatch.setattr(reply_admission, "judge_comment", lambda url: Verdict(None, author="blackstarforl"))
+    monkeypatch.setattr(reply_admission.action_guard, "can_post", lambda *a, **k: (True, ""))
+    line = "Glad you want to save it. You can download the video right from the post."
+    url = "https://x.com/BlackstarForL/status/2130367351459618990"
+    assert not reply_admission.judge_thanks(url, line)                      # our own thank-yous stay short
+    assert reply_admission.judge_thanks(url, line, coach=True)
+
+
+def test_a_link_sent_about_replies_is_not_a_clip_to_remake():
+    """2026-12-07, 20:03: "you are missing so many replies like <link>" was queued as a face swap."""
+    from src.creative import lab_chat
+    assert lab_chat.NOT_A_CLIP.search("@RedothatAiBot you are missing so many replies like https://x.com/a/status/1")
+    assert not lab_chat.NOT_A_CLIP.search("elon on this one https://x.com/a/status/1")

@@ -9,11 +9,13 @@ Mark Zuckerberg and Shivon Zilis. Every person on screen is one of them, or a ge
 astronaut, a crowd, a mascot). Never put anyone else's face in a clip, not even when the news is
 about them; their company can appear as a robot, a logo-free product or a stage name instead.
 
-THE STARS (the Operator, 2026-12-07: "for the grok imagine ones please do Elon and Optimus don't bring Trump"):
-Elon Musk, CEO of Tesla and SpaceX, and his Tesla Optimus robot are in every clip, side by side in the middle of
-the frame and of the action, the heroes of the scene; anyone else from the cast plays around them. Donald Trump
-is NOT in our clips, unless the series brief below names him. They always look great: confident, cool,
-winning, never the butt of the joke.
+THE STARS (the Operator, 2026-12-08: "crazy motions ... at least Elon or Jensen or Trump in it and something that
+can become viral ... based on recent events in the world around AI stuff", then "make sure we have Elon Trump or
+Jensen with their real voices"): Elon Musk, CEO of Tesla and SpaceX, Donald Trump and Jensen Huang, CEO of Nvidia,
+are the stars: at least one of them, at most two, in the middle of the frame and of the action, the heroes of the
+scene; Elon's Tesla Optimus robot may join him. They talk on screen in their own real, recognizable voices (Elon
+Musk's voice, Donald Trump's voice, Jensen Huang's voice): one or two short spoken lines each, never a narrator.
+They always look great: confident, cool, winning, never the butt of the joke.
 
 WHAT THIS ACCOUNT POSTS: big-screen moments, never small sketches. What works (proven hits of this
 account; pick what fits the moment and vary it from the recent posts listed below):
@@ -67,8 +69,8 @@ say in one plain sentence who is there, what happens and why it is funny or impr
   action a camera could film: a person does something to an object or another person.
 - The joke or wow must be readable without sound: big gestures, clear facial reactions (a crowd
   roaring, a jaw dropping, a soldier saluting), and a final image that is the payoff.
-- One location, one storyline, at most three from the cast: Elon and Optimus, plus at most one
-  more. Extras (a crowd, robots, soldiers) stay small in the background, never close to the camera.
+- One location, one storyline, at most three from the cast, Elon, Trump or Jensen among them. Extras
+  (a crowd, robots, soldiers) stay small in the background, never close to the camera.
 
 CLEAN RENDER (the Operator, 2026-12-06: "so many glitches"): Grok Imagine melts and swaps faces at every
 cut, on shaky or whipping camera moves, in crowds and on hands holding small things. So: one continuous
@@ -122,7 +124,7 @@ Rules for every prompt:
 - No elections, voting, parties, wars, religion, tragedies, violence against real people, gore,
   sexual content, children in danger, or slurs. A hearing or a debate is fine as pure comedy.
 - Little or no written text on screen (letters come out garbled): the story is told by action.
-- Always end with: "No narrator, no voice-over. Render at 1080p and 60 frames per second (60 fps, not 24 or 30): extremely smooth, fluid, high frame rate motion with no stutter. Photorealistic, ultra detailed, cinematic, multiple camera angles and zooms."
+- Always end with: "No narrator, no voice-over: the people on screen speak in their own real voices. Render at 1080p and 60 frames per second (60 fps, not 24 or 30): extremely smooth, fluid, high frame rate motion with no stutter. Photorealistic, ultra detailed, cinematic, multiple camera angles and zooms."
 
 CONTEXT RULE (Operator, 2026-12-04: a standalone clip captioned "The Dec 10 waitlist just got a lot
 longer" was "missing context"): someone scrolling X has seen NO news today. A standalone post must make

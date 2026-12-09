@@ -616,6 +616,11 @@ def _already_liked(url: str) -> bool:
     return url in _load_liked_set()
 
 
+def already_liked(url: str) -> bool:
+    """The like cache holds this exact status (a like the bot made or saw on the page)."""
+    return _already_liked(x_urls.canonical_status_url(url or "") or url)
+
+
 def _mark_liked(url: str) -> None:
     """Append the status ID of `url` to the liked cache, capped at 50k from
     the tail."""
@@ -2052,7 +2057,11 @@ def post_faceswap(path, caption: str, source: str) -> WriteOutcome:
     from ..guards.active_hours import OutsideActiveHours
     from ..video import config as video_config
     from . import grok_imagine, safari_video
-    caption = reply_wording.apply(_scrub_metadata_leaks(" ".join(str(caption).split())), kind="original")
+    # The Operator, 2026-12-08, 08:52: "when you post a ReDoThat please jump a line with \\n when you write made with
+    # grok and ReDoThat": spaces are tidied line by line; the caption's own line breaks stay.
+    caption = "\n".join(" ".join(line.split()) for line in str(caption).splitlines())
+    caption = re.sub(r"\n{3,}", "\n\n", caption).strip()
+    caption = reply_wording.apply(_scrub_metadata_leaks(caption), kind="original")
     source = (x_urls.canonical_status_url(source) or str(source).strip()) if source else ""
     state = {"ident": "", "sent": False, "url": "", "composer": None}
 
@@ -2519,9 +2528,11 @@ def read_comment(url: str) -> dict:
 
 
 @reply_activity()
-def thank_commenter(comment_url: str, reply_text: str, *, expected_text: str, recent: tuple = ()) -> WriteOutcome:
+def thank_commenter(comment_url: str, reply_text: str, *, expected_text: str, recent: tuple = (),
+                    coach: bool = False) -> WriteOutcome:
     """One short Reply under a comment on one of our posts (Operator, 2026-11-25).
 
+    `coach`: the line is the Operator's coach's ready Reply (2026-12-08), held to the ordinary Reply length.
     `reply_admission.judge_thanks` owns the rules; the Replied store claims the
     comment for ever, the ledger gets a Reply row and a Debate turn for the
     commenter. SHIPPED only with an exact own-status receipt."""
@@ -2537,7 +2548,7 @@ def thank_commenter(comment_url: str, reply_text: str, *, expected_text: str, re
 
     def judge():
         nonlocal admitted_text, author
-        verdict = reply_admission.judge_thanks(comment_url, reply_text, recent)
+        verdict = reply_admission.judge_thanks(comment_url, reply_text, recent, coach=coach)
         if not verdict:
             log.info("[THANKS] not admitted (%s: %s): %s %r", verdict.refusal.value, verdict.reason,
                      comment_url, (reply_text or "")[:80])

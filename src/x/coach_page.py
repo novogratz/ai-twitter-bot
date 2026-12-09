@@ -4,7 +4,10 @@ Operator, 2026-12-04: "there is a SI maximalist coach tab in X.com in grok bots,
 the bot says as well". Verified live the same day: the chat renders inside shadow roots under
 [data-testid="xchatEmbedRoute"]; each report carries "Reply", "Like" and "Post" links per picked
 post (x.com/intent/post?text=...&in_reply_to=ID, x.com/intent/like?tweet_id=ID, the status URL)
-and "Post it" links for ready post ideas. Read only: nothing here types or clicks.
+and "Post it" links for ready post ideas. Read only: nothing here types, and the one click opens
+the newest report when the coach sent it as a document (2026-12-08, from 3:15 PM: the chat shows a
+"simaximalist-958pm-report.md" card, data-testid "grok-bot-markdown-file-card"; a click opens it at
+/file/<id> with the whole report and its links below the chat).
 """
 import json
 import time
@@ -49,6 +52,65 @@ _BOTTOM = r"""(() => {
 })()"""
 
 
+# The document a click opens is drawn after the chat, in the page's own DOM and its shadow roots alike.
+_READ_ALL = r"""(() => {
+  const out = [];
+  const block = new Set(['DIV', 'P', 'LI', 'BR', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'SECTION', 'ARTICLE', 'UL', 'OL',
+                         'TR', 'PRE', 'BLOCKQUOTE']);
+  const walk = node => {
+    for (const c of node.childNodes) {
+      if (c.nodeType === 3) { out.push(c.textContent); continue; }
+      if (c.nodeType !== 1 || ['STYLE', 'SCRIPT', 'NOSCRIPT', 'svg', 'SVG'].includes(c.tagName)) continue;
+      if (c.tagName === 'A') { out.push(' [[' + (c.innerText || '').trim() + '|' + (c.getAttribute('href') || '') + ']] '); continue; }
+      if (c.shadowRoot) walk(c.shadowRoot);
+      walk(c);
+      if (block.has(c.tagName)) out.push('\n');
+    }
+  };
+  walk(document.body);
+  const text = out.join('').replace(/[ \t ]+\n/g, '\n').replace(/\n{3,}/g, '\n\n');
+  return JSON.stringify({url: location.href, text});
+})()"""
+
+_OPEN_DOCUMENT = r"""(() => {
+  const cards = [];
+  const walk = root => {
+    for (const e of root.querySelectorAll('*')) {
+      if (e.shadowRoot) walk(e.shadowRoot);
+      if (e.getAttribute && e.getAttribute('data-testid') === 'grok-bot-markdown-file-card') cards.push(e);
+    }
+  };
+  walk(document);
+  if (!cards.length) return 'none';
+  const card = cards[cards.length - 1];
+  (card.querySelector('[role=button]') || card).click();
+  return 'clicked';
+})()"""
+
+
+def document_only(text: str) -> bool:
+    """The newest report in the chat is a document card, its text and links not in the chat itself."""
+    rest = (text or "")[(text or "").rfind("(Toronto time)"):]
+    return "(Toronto time)" in rest and "report.md" in rest and "[[" not in rest
+
+
+def _document() -> str:
+    """Open the newest report document from the chat already on screen; its page text, "" when it never showed."""
+    if safari._run_js(_OPEN_DOCUMENT, 10, log_prefix="[COACH]") != "clicked":
+        return ""
+    deadline = time.monotonic() + 25
+    while time.monotonic() < deadline:
+        time.sleep(3)
+        try:
+            page = json.loads(safari._run_js(_READ_ALL, 20, log_prefix="[COACH]") or "{}")
+        except (TypeError, ValueError):
+            continue
+        text = page.get("text", "") if isinstance(page, dict) else ""
+        if "/file/" in str(page.get("url", "")) and not document_only(text) and "[[" in text[text.rfind("(Toronto time)"):]:
+            return text
+    return ""
+
+
 def read(url: str, *, wait: int = 25) -> str:
     """The coach chat's text with inline [[label|href]] links; "" when it never rendered."""
     require_active()
@@ -71,7 +133,11 @@ def read(url: str, *, wait: int = 25) -> str:
                         page = json.loads(safari._run_js(_READ, 15, log_prefix="[COACH]") or "{}")
                     except (TypeError, ValueError):
                         return ""
-                    return page.get("text", "") if isinstance(page, dict) else ""
+                    text = page.get("text", "") if isinstance(page, dict) else ""
+                    if document_only(text):
+                        # 2026-12-08: every report from 3:15 PM was a document; the bot read only its card.
+                        return _document() or text
+                    return text
             return ""
         finally:
             safari.close_front_tab()

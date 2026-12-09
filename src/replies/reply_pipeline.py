@@ -385,7 +385,8 @@ def _audience_refusal(candidate) -> str:
 
 
 def _generate(job: Job, candidate: Candidate, author: str) -> Generation:
-    if candidate.coach and settings.get("REPLY_CURATED_MODE") and settings.get("REPLY_BROAD_DISCOVERY"):
+    if (candidate.coach and settings.get("REPLY_CURATED_MODE") and settings.get("REPLY_BROAD_DISCOVERY")
+            and not settings.get("COACH_VERBATIM")):
         # Operator, 2026-12-04: follow the coach, but its lines read like an analyst ("replies are too
         # robotics ... too long"): its angle goes into our own short, casual draft of the full source.
         log.info(f"[{job.label}] Generating reply for @{author} from the coach's angle...")

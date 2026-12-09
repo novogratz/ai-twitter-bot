@@ -1,3 +1,34 @@
+2026-12-08, 22:45, every Like and Reply of the coach; the lab group's asks of December 7 and 8 — From 3:15 PM every
+report of the SI Maximalist Coach came as a document ("simaximalist-958pm-report.md") and the coach job read only its
+card: "0 picks" for six hours. Before that it answered three or four big posts a report and never gave a Like or
+answered a comment, while a report lists up to 280 open comments on our posts, each with a ready Reply and a Like.
+Benoit in the lab group: "please follow and act on each and every action of 'si maximalist coach' grok bot", "you
+click on reply it will reply the person you will just have to click submit", "You are late on SI maximalist coach
+replies likes etc please do them every 30 minutes", then here: "like and reply to all the things asked in the grok
+bot", "always like before hitting replying". `coach_page.read` opens the newest report document (the chat's
+`grok-bot-markdown-file-card`, then /file/<id>); `coach.actions` takes every Reply and Like of its comments, big
+friends and big posts (a "Like only" list too); `coach.ordered` does the comments under two hours old first, then the
+starred posts, the big friends, the other posts and the older comments. Each turn (every minute; the chat is read
+every `COACH_READ_MINUTES`, 10 locally) gives at most `COACH_REPLIES_PER_REPORT` Replies (12 locally) and
+`COACH_LIKES_PER_RUN` likes (30): a comment gets `thank_commenter` with the coach's line (`coach=True`, the ordinary
+Reply length of 30 words and 160 characters), which likes it first; a reply to one of our Replies is liked only (the
+2026-12-05 rule); a big post goes through the Reply pipeline with the coach's line as written (`COACH_VERBATIM`, on
+locally), which likes it first; a Like alone goes through `like_courtesy_post` or `heart_follow_up`. A coach pick is
+no longer refused as "addressed to another recipient" (11 on December 8), "promotion or engagement bait" (6) or an
+unknown language; no-bot requests, the excluded topics and French still refuse it. A report the bot cannot read is
+told to the lab group. Reposts and the coach's ready posts are not done. Also from the group, unread since the
+evening of December 7: face swaps of Elon (twice in three) and Trump only ("Don't do Jensen stuff just Elon and
+Trump", "put Elon on it"), one person singing or speaking ("only do basic video with 1 person either singing or
+giving a speech with close face"), English clips only (`lang:en`, "we don't understand non English languages"),
+two faces declined at redothat; the blank line before "Made with @grok and redothat.ai" is kept (`post_faceswap`
+flattened every line break); a link sent about replies is never a clip to remake. Locally `POST_CLEANUP_HOURS=5`
+("auto delete post after 5h if we don't have 1k views", which also deletes today's weak posts as he asked at 19:33)
+and `CREATIVE_IMAGINE_PER_DAY=2` ("i would like 2 grok imagine posts per day ... make sure we have Elon Trump or
+Jensen with their real voices"): two slots on the day's AI news, 12:45 and 20:15, where Elon, Trump or Jensen talk
+in their own real voices; the dance, WoW Forever and series slots are off, their briefs kept.
+`accounts/theaishrink/local_settings.env.example` keeps the local settings in the repo without the Telegram token
+and the coach's address ("save everything from server on the repo"); `.agents/skills` links to `.claude/skills`.
+
 2026-12-07, 23:20, back to three everyday stories — The six story slots of 19:35 lasted four hours: of the seven
 stories the view rules had judged since December 5, six were deleted (483, 456, 15, 604 and 600 views at 16 hours, 347
 at 3.6 hours by the 23:00 day pass); only the 14:56 one cleared its floor. Benoit at 10:01: "Let's focus on the one
@@ -3213,7 +3244,7 @@ rule; cross-cutting invariants stay at the root of `tests/`.
   spacing until cleared. Check the profile before clearing it
   ([recovery](docs/OPERATIONS.md#recovery)).
 - `.claude/skills/` is the one skills source and matches the 2026-09-20
-  policy. `.codex/skills` is a relative symlink to it; OpenCode reads
+  policy. `.codex/skills` and `.agents/skills` are relative symlinks to it; OpenCode reads
   `.claude/skills` natively. Edit skills there only, and delete a skill
   rather than let it drive a disabled surface. Skills that write to X or
   start, stop or restart the bot run on an explicit operator request only,

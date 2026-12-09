@@ -52,8 +52,11 @@
   that are 3 hours old or more and under that many views per hour of age, six a pass at most.
 - **Elon**: every new original liked and reposted at once, and answered with a Grok Imagine clip
   that quotes it.
-- **Coach** (`COACH_CHAT_URL`): the Grok coach's half-hourly report is read every 15 minutes; its
-  picked posts are answered with its lines, its ideas feed the studio.
+- **Coach** (`COACH_CHAT_URL`): the Grok coach's report is read every `COACH_READ_MINUTES` (10 locally),
+  opened when it comes as a document; every Like and Reply it prepares is done, newest comments first, then
+  starred posts, big friends, other posts and older comments, a bounded number a turn: a comment gets the coach's
+  line after a like, a reply to one of our Replies a like only, a big post the coach's line through the Reply
+  pipeline after a like (`COACH_VERBATIM`). Its ideas feed the studio.
 - No video from anyone else is posted (no re-uploads, no Post Video shares).
 
 Start with `./bin/run.sh` (or `bin/watchdog.sh` to keep it alive); stop with `bin/stop_bot.sh`.

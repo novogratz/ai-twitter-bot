@@ -650,8 +650,10 @@ past a bound is brought back to it and logged as a `[SETTINGS]` warning.
 | `CREATIVE_RENDER_TIMEOUT_MINUTES` | int | `50` | floor `15`, ceiling `180` | An Agent clip not ready at 60 fps this long after its start is given up, never posted. |
 | `CREATIVE_WATCH_MAX_AGE_MINUTES` | int | `45` | floor `5`, ceiling `240` | A watched-author original older than this gets no Grok Imagine response. |
 | `COACH_CHAT_URL` | str | blank |  | The Operator's coach (a Grok bot in X chat) whose half-hourly reports the bot follows (2026-12-04): its picked posts are answered with its lines through the ordinary Reply checks, its post ideas go to the studio. Blank: no coach. |
-| `COACH_READ_MINUTES` | int | `15` | floor `5`, ceiling `60` | Minutes between two reads of the coach chat; a report is acted on once. |
-| `COACH_REPLIES_PER_REPORT` | int | `8` | floor `0`, ceiling `12` | Most picked posts answered from one coach report. |
+| `COACH_READ_MINUTES` | int | `15` | floor `5`, ceiling `60` | Minutes between two reads of the coach chat; between reads the coach job keeps doing the newest report's Replies and Likes, a bounded number a turn. |
+| `COACH_REPLIES_PER_REPORT` | int | `8` | floor `0`, ceiling `30` | Most of the coach's ready Replies sent in one turn of the coach job (a comment answer or a big post); the rest wait for the next turns. |
+| `COACH_LIKES_PER_RUN` | int | `20` | floor `0`, ceiling `60` | Most likes the coach job gives in one turn to the posts and comments the coach's report lists (2026-12-08); a Reply's own like before it is not counted here. |
+| `COACH_VERBATIM` | 0 or 1 | `0` |  | The coach's ready Reply line is sent as written instead of being redrafted in our voice (Operator, 2026-12-08: "you click on reply it will reply the person you will just have to click submit"); every final text rule still applies. |
 | `COACH_EXTRA_POSTS_PER_DAY` | int | `3` | floor `0`, ceiling `8` | Grok Imagine studio posts a day made from the coach's ideas between the studio's own slots; the studio's ceilings and spacing still apply. |
 | `THANKS_HEART_FOLLOW_UPS` | 0 or 1 | `1` |  | Operator, 2026-12-04: "we post something they reply on it we reply on their reply then if they reply we just heart it". A reply to one of our Replies is liked once, never answered. |
 | `THANKS_PER_CYCLE` | int | `3` | floor `1`, ceiling `10` | Maximum thank-you Replies to commenters per three-minute cycle; ordinary Reply spacing and the daily ceiling still apply. |

@@ -68,3 +68,24 @@ def test_a_coach_pick_of_the_watched_author_passes_the_check_on_the_opened_page(
     coach_picks.pick(watched)
     assert reply_selection.page_refusal(watched, page["text"], page) == ""
     coach_picks.clear()
+
+
+def test_a_coach_pick_is_answered_even_when_it_asks_someone_else_or_looks_like_bait(settings_override, monkeypatch):
+    """2026-12-08: 11 coach picks were refused "addressed to another recipient" and 6 "promotion or engagement bait";
+    the Operator: "do everything the bot is asking". A no-bot request still refuses."""
+    from datetime import timedelta
+    from src.guards import reply_selection
+    from src.x import x_urls
+    settings_override(REPLY_CURATED_MODE=True, REPLY_BROAD_DISCOVERY=True)
+    monkeypatch.setattr(x_urls, "age", lambda url, now=None: timedelta(minutes=20))
+    monkeypatch.setattr(reply_selection, "evidence", lambda url, text: {})
+    coach_picks.clear()
+    asked = "https://x.com/teslaownerssv/status/2130272823348494798"
+    text = "@elonmusk when will FSD v14 roll out to every Model Y owner in Europe? The AI is ready"
+    assert reply_selection.source_refusal(asked, text) == "addressed to another recipient"
+    coach_picks.pick(asked)
+    assert reply_selection.source_refusal(asked, text) == ""
+    nobots = "https://x.com/someone/status/2130272823348494799"
+    coach_picks.pick(nobots)
+    assert reply_selection.source_refusal(nobots, "New AI model drop today. No bots in my replies please") != ""
+    coach_picks.clear()

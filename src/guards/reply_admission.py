@@ -164,10 +164,14 @@ def judge_comment(url: str) -> Verdict:
 
 
 THANKS_MAX_CHARS, THANKS_MAX_WORDS = 80, 12
+# 2026-12-08: the Operator's coach writes its comment answers as one or two short sentences ("Glad you want to save
+# it. You can download the video right from the post."); its line keeps the ordinary Reply length.
+COACH_THANKS_MAX_CHARS, COACH_THANKS_MAX_WORDS = 160, 30
 
 
-def judge_thanks(url: str, draft: str, recent: tuple = ()) -> Verdict:
-    """The comment and the final text of a thank-you; `recent` holds the last ones sent."""
+def judge_thanks(url: str, draft: str, recent: tuple = (), *, coach: bool = False) -> Verdict:
+    """The comment and the final text of a thank-you; `recent` holds the last ones sent; `coach` for the
+    coach's ready line."""
     verdict = judge_comment(url)
     if not verdict:
         return verdict
@@ -176,10 +180,10 @@ def judge_thanks(url: str, draft: str, recent: tuple = ()) -> Verdict:
     if not ok:
         return Verdict(Refusal.SPACING, why, author)
     text = " ".join(humanizer.strip_dashes(reply_wording.apply(draft or "")).split())
-    if (not text or len(text) > THANKS_MAX_CHARS or len(text.split()) > THANKS_MAX_WORDS
-            or re.search(r"https?://|[@#]", text)):
-        return Verdict(Refusal.TEXT, f"a thank-you stays within {THANKS_MAX_WORDS} words and "
-                                     f"{THANKS_MAX_CHARS} characters, without links, mentions or hashtags", author)
+    words, chars = (COACH_THANKS_MAX_WORDS, COACH_THANKS_MAX_CHARS) if coach else (THANKS_MAX_WORDS, THANKS_MAX_CHARS)
+    if not text or len(text) > chars or len(text.split()) > words or re.search(r"https?://|[@#]", text):
+        return Verdict(Refusal.TEXT, f"a thank-you stays within {words} words and "
+                                     f"{chars} characters, without links, mentions or hashtags", author)
     fold = lambda value: re.sub(r"[^\w]", "", value.casefold())
     # "Dont spam": the same line never goes out twice in a row.
     if fold(text) and any(fold(text) == fold(previous) for previous in recent[:3]):
