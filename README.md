@@ -53,7 +53,7 @@
 - **Elon**: every new original liked and reposted at once, and answered with a Grok Imagine clip
   that quotes it.
 - **Coach** (`COACH_CHAT_URL`): the Grok coach's report is read every `COACH_READ_MINUTES` (10 locally),
-  opened when it comes as a document; every Like and Reply it prepares is done through the coach's own links
+  opened when it comes as a document, scrolled up to its header when it comes as one long chat message; every Like and Reply it prepares is done through the coach's own links
   (`twitter_client.coach_like`, `coach_reply`: X's like sheet and X's reply box already holding the coach's line),
   the Like link before the Reply link, newest comments first, then starred posts, big friends, other posts and
   older comments, a bounded number a turn, ahead of the ordinary Reply lanes. Its ideas feed the studio.

@@ -7,11 +7,14 @@ post (x.com/intent/post?text=...&in_reply_to=ID, x.com/intent/like?tweet_id=ID, 
 and "Post it" links for ready post ideas. Read only: nothing here types, and the one click opens
 the newest report when the coach sent it as a document (2026-12-08, from 3:15 PM: the chat shows a
 "simaximalist-958pm-report.md" card, data-testid "grok-bot-markdown-file-card"; a click opens it at
-/file/<id> with the whole report and its links below the chat).
+/file/<id> with the whole report and its links below the chat). From 2026-12-09 a report also comes as
+one long chat message: X draws only its last part, so the list is scrolled up until its header shows.
 """
 import json
+import re
 import time
 
+from ..core.logger import log
 from ..guards.active_hours import require_active
 from . import safari
 
@@ -116,6 +119,79 @@ _OPEN_DOCUMENT = r"""(() => {
 })()"""
 
 
+# 2026-12-09, 01:34 to 01:56: the newest report was one long chat message (its comments, big friends, Replies and
+# 24 post ideas) and X drew only its last 42,860 characters, without the header the job keys a report by, so every
+# read found "no report". The chat pins its list to the bottom (scrollTop set alone snapped back within 0.3 s);
+# a wheel event up lets it go, as a person's scroll does, and X then draws the older part of the report.
+_HEADER = re.compile(r"· \d{1,2}:\d{2} ?[AP]M \(Toronto time\)")
+_UP_STEP = 1500
+_UP_STEPS = 60
+_UP = r"""(() => {
+  let sc = null;
+  const walk = root => {
+    for (const e of root.querySelectorAll('*')) {
+      if (sc) return;
+      if (e.getAttribute && e.getAttribute('data-testid') === 'dm-message-scroller') { sc = e; return; }
+      if (e.shadowRoot) walk(e.shadowRoot);
+    }
+  };
+  walk(document);
+  if (!sc) return 'none';
+  const before = Math.round(sc.scrollTop);
+  sc.dispatchEvent(new WheelEvent('wheel', {deltaY: -STEP, bubbles: true, cancelable: true}));
+  sc.scrollTop = Math.max(0, before - STEP);
+  return String(before);
+})()""".replace("STEP", str(_UP_STEP))
+_last = {"tail": "", "text": ""}
+
+
+def _text() -> str:
+    for _ in range(3):
+        try:
+            page = json.loads(safari._run_js(_READ, 20, log_prefix="[COACH]") or "{}")
+            return page.get("text", "") if isinstance(page, dict) else ""
+        except (TypeError, ValueError):
+            time.sleep(1)
+    return ""
+
+
+def stitch(acc: str, now: str) -> str:
+    """`now`, a window X drew higher up the chat, joined onto `acc` where the two overlap; `acc` when they do not.
+    A window always starts with the chat's own lines ("Drop to attach", the coach's name), shorter than an anchor."""
+    pos, tried = 0, 0
+    for line in acc.splitlines(keepends=True):
+        if len(line.strip()) >= 20:
+            for size in (400, 200, max(len(line), 80)):     # the longest stretch of `acc` that `now` holds once
+                block = acc[pos:pos + size]
+                if now.count(block) == 1:
+                    return now[:now.find(block)] + acc[pos:]
+            tried += 1
+            if tried >= 12:
+                break
+        pos += len(line)
+    return acc
+
+
+def _whole_report(text: str) -> str:
+    """The chat's text from the newest report's header to its end: the list scrolled up until X draws that header."""
+    acc = text
+    for step in range(_UP_STEPS):
+        if _HEADER.search(acc):
+            log.info("[COACH] The newest report's header showed after %d scrolls up (%d characters).", step, len(acc))
+            return acc
+        before = safari._run_js(_UP, 10, log_prefix="[COACH]")
+        if before in ("", "none"):
+            break
+        time.sleep(1)
+        now = _text()
+        if now:
+            acc = stitch(acc, now)
+        if before == "0":
+            break
+    log.warning("[COACH] No report header in the chat after %d scrolls up.", step + 1)
+    return acc
+
+
 def document_only(text: str) -> bool:
     """The newest report in the chat is a document card, its text and links not in the chat itself."""
     rest = (text or "")[(text or "").rfind("(Toronto time)"):]
@@ -153,17 +229,23 @@ def read(url: str, *, wait: int = 40) -> str:
                     page = json.loads(safari._run_js(_READ, 15, log_prefix="[COACH]") or "{}")
                 except (TypeError, ValueError):
                     page = {}
-                # 2026-12-09, 01:34 and 01:41: right after a start the page held X's sidebar (400 characters and more)
-                # before the coach's messages, and the read found no report; it waits for a report's header.
-                if isinstance(page, dict) and "(Toronto time)" in page.get("text", ""):
+                # It waits for a report: its header, or the links of a report X draws without its header.
+                seen = page.get("text", "") if isinstance(page, dict) else ""
+                if "(Toronto time)" in seen or "x.com/intent/" in seen:
                     for _ in range(3):
                         safari._run_js(_BOTTOM, 10, log_prefix="[COACH]")
                         time.sleep(2)
-                    try:
-                        page = json.loads(safari._run_js(_READ, 15, log_prefix="[COACH]") or "{}")
-                    except (TypeError, ValueError):
-                        return ""
-                    text = page.get("text", "") if isinstance(page, dict) else ""
+                    text = _text()
+                    if text and not _HEADER.search(text) and "x.com/intent/" in text:
+                        tail = text[-4000:]
+                        if tail == _last["tail"] and _last["text"]:
+                            return _last["text"]             # the same chat as the last read: no scrolling again
+                        text = _whole_report(text)
+                        if _HEADER.search(text):
+                            _last.update(tail=tail, text=text)
+                        if document_only(text):
+                            safari._run_js(_BOTTOM, 10, log_prefix="[COACH]")
+                            time.sleep(2)
                     if document_only(text):
                         # 2026-12-08: every report from 3:15 PM was a document; the bot read only its card.
                         return _document() or text

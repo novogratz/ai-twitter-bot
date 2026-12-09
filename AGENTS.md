@@ -35,8 +35,11 @@ a page of the coach's links X never draws (no like sheet, no reply box: 23:19 an
 restarted) is FAILED and tried once more, it waits 24 s instead of 15 to 18, and after three such pages in a row
 the coach job restarts Safari (`coach._drawn`, `safari_hygiene.restart_safari`);
 the chat is read once a report's "(Toronto time)" header shows (up to 40 s), not at its first 400 characters, and a
-read that finds no report is tried again a minute later (2026-12-09, 01:34 and 01:41: right after each start the
-page held X's sidebar only and the next read came ten minutes later);
+read that finds no report is tried again a minute later, once (2026-12-09, 01:34 to 01:56: every read found no
+report); a report sent as one long chat message, of which X draws only the last part without its header (the
+11:53 PM one: 275 actions), is read by scrolling the chat up, a wheel event first since the chat pins its list to
+the bottom, and stitching each window X draws until the header shows (`coach_page.stitch`, `_whole_report`; 32 s
+live, then the same chat is not scrolled again);
 `twitter_client.coach_reply` opens the coach's Reply link, checks one reply box to that author holding exactly the
 line, sends it and needs our own-status receipt (`judge_thanks(coach=True)` for a comment, `judge_reply` for a post,
 the Replied store, the Reply spacing and daily ceiling; a line the Account rewords, SI for AI, opens the same link
