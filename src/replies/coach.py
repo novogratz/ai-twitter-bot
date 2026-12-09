@@ -195,9 +195,15 @@ def _read(url: str) -> None:
         text = coach_page.read(url)
     clock, report = latest_report(text)
     if not report:
-        log.info("[COACH] No report readable in the coach chat; reading it again in a minute.")
-        _state["read_at"] = time.monotonic() - settings.get("COACH_READ_MINUTES") * 60 + 60
+        _state["empty"] = _state.get("empty", 0) + 1
+        if _state["empty"] == 1:          # once: a chat still loading, never a read a minute for ever
+            log.info("[COACH] No report readable in the coach chat; reading it again in a minute.")
+            _state["read_at"] = time.monotonic() - settings.get("COACH_READ_MINUTES") * 60 + 60
+        else:
+            log.warning("[COACH] No report readable in the coach chat again; next read in %d minutes.",
+                        settings.get("COACH_READ_MINUTES"))
         return
+    _state["empty"] = 0
     from ..creative import ideas
     ideas.offer(ideas_text(report))
     if clock != _state["report"]:

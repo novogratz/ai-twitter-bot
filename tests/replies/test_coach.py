@@ -391,10 +391,13 @@ def test_a_chat_read_before_the_reports_load_is_tried_again_in_a_minute(monkeypa
     clock = {"t": 10_000.0}
     monkeypatch.setattr(coach.time, "monotonic", lambda: clock["t"])
     monkeypatch.setattr(coach.coach_page, "read", lambda url: "Home Explore Notifications Chat " * 30)
-    coach._state.update(report="", read_at=-1e9, actions=[])
+    coach._state.update(report="", read_at=-1e9, actions=[], empty=0)
     coach._read("https://x.com/i/chat/bots/coach")
     clock["t"] += 61
     assert clock["t"] - coach._state["read_at"] >= 10 * 60          # due again a minute later, not ten
+    coach._read("https://x.com/i/chat/bots/coach")
+    clock["t"] += 61
+    assert clock["t"] - coach._state["read_at"] < 10 * 60           # a second empty read waits the full ten
 
 
 def test_the_chat_is_read_once_a_report_header_shows_not_at_the_first_400_characters(monkeypatch):
@@ -408,3 +411,56 @@ def test_the_chat_is_read_once_a_report_header_shows_not_at_the_first_400_charac
     monkeypatch.setattr(coach_page.safari, "_run_js", lambda js, *a, **k: "" if js is coach_page._BOTTOM else next(pages))
     monkeypatch.setattr(coach_page.time, "sleep", lambda s: None)
     assert "(Toronto time)" in coach_page.read("https://x.com/i/chat/bots/coach")
+
+
+def _chat(lines):
+    return "Drop to attach\n\nSI Maximalist Coach\n\n" + "".join(line + "\n" for line in lines)
+
+
+def test_windows_drawn_higher_up_the_chat_are_stitched_in_order():
+    from src.x import coach_page
+    lines = [f"•@fan{i} (1K) · on your post · comment number {i} · 2h" for i in range(30)]
+    bottom = _chat(lines[18:30])
+    higher = _chat(lines[8:22])
+    joined = coach_page.stitch(bottom, higher)
+    assert joined == _chat(lines[8:30])
+    assert coach_page.stitch(bottom, _chat(lines[0:5])) == bottom          # no overlap: nothing joined
+
+
+def test_a_report_sent_as_one_long_message_is_read_from_its_header(monkeypatch):
+    """2026-12-09, 01:34 to 01:56: the newest report was one long chat message and X drew only its last part, without
+    its header: every read found no report. The reader scrolls up (a wheel event first: the chat pins its list to
+    the bottom) and stitches each window X draws until the header shows."""
+    import json as _json
+    from src.x import coach_page
+    whole = ["@thesimaximalist · 11:53 PM (Toronto time)", "💬 UNANSWERED COMMENTS"]
+    for i in range(40):
+        whole += [f"•@fan{i} (1K) · on your post · comment number {i} · 3h",
+                  f"→  [[Reply|https://x.com/intent/post?text=Thanks%20{i}&in_reply_to={1000 + i}]]"]
+    view = {"end": len(whole), "ups": 0}
+    size = 20
+
+    def run_js(js, *a, **k):
+        if js is coach_page._BOTTOM:
+            view["end"] = len(whole)
+            return "1"
+        if js is coach_page._UP:
+            view["ups"] += 1
+            before = view["end"]
+            view["end"] = max(size, view["end"] - 6)
+            return str(before - size)
+        return _json.dumps({"text": _chat(whole[view["end"] - size:view["end"]])})
+
+    monkeypatch.setattr(coach_page, "require_active", lambda: None)
+    monkeypatch.setattr(coach_page.safari, "open_url", lambda url: True)
+    monkeypatch.setattr(coach_page.safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(coach_page.safari, "_run_js", run_js)
+    monkeypatch.setattr(coach_page.time, "sleep", lambda s: None)
+    monkeypatch.setattr(coach_page, "_last", {"tail": "", "text": ""})
+    text = coach_page.read("https://x.com/i/chat/bots/coach")
+    clock, report = coach.latest_report(text)
+    assert clock == "11:53PM" and report == "\n".join(whole) + "\n"
+    found = coach.actions(report)
+    assert [a["url"].rsplit("/", 1)[1] for a in found] == [str(1000 + i) for i in range(40)]
+    ups = view["ups"]
+    assert coach_page.read("https://x.com/i/chat/bots/coach") == text and view["ups"] == ups   # unchanged: no scrolling
