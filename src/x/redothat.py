@@ -148,6 +148,13 @@ _STEP3_SAID = r"""(() => { """ + _FORM + r"""
   return JSON.stringify([...new Set([...alerts, ...lines])].map(l => l.replace(/\s+/g, ' ').slice(0, 160)).slice(0, 4)); })()"""
 
 
+# Step 3's own text, when its check neither finishes nor says why (2026-12-09, 17:16: the first link carrying a "#t="
+# start ended "video check did not appear" with nothing to tell a "#t=" problem from chance).
+_STEP3_TEXT = r"""(() => { """ + _FORM + r"""
+  const i = text.indexOf('Step 3 of 3');
+  return JSON.stringify((i >= 0 ? text.slice(i) : text.slice(-700)).replace(/\s+/g, ' ').trim().slice(0, 500)); })()"""
+
+
 # The default recipe's newest Viggle version, picked the way the page picks one (read in redothat's code,
 # public/ecran-remake.js: one change listener on #feuille-recette records the choice and re-runs the start check;
 # the versions come default recipe first, Auto last as #choix-auto).
@@ -405,7 +412,9 @@ def submit(link: str, profile: str, max_seconds: float = 0) -> dict:
                 # start), Start stays disabled and step 3 says why. That verdict is the reason, not a timeout.
                 said = _js(_STEP3_SAID)
                 if not (isinstance(said, list) and said):
-                    raise exc
+                    shown = _js(_STEP3_TEXT)
+                    log.info("[FACESWAP] Step 3 never finished its check (%s); the page shows: %s", _step(), shown)
+                    raise RedothatError(f"{exc}; step 3 shows: {str(shown or '')[:200]}") from None
                 log.info("[FACESWAP] Step 3 kept Start disabled: %s", " | ".join(said))
                 # 2026-12-09, 12:28: redothat's Auto recipe refuses any clip whose start asks for a confirmation
                 # ("No Auto version is compatible with this video and these settings": a small face at the
