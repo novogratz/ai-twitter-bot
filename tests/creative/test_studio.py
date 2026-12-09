@@ -1021,3 +1021,66 @@ def test_spoken_lines_are_screenplay_lines_never_a_description():
             "synced, in their own real voices") in prompt
     ask = studio._agent_prompt({"seconds": 10, "aspect": "16:9", "prompt": SPOKEN}, None)
     assert "The only voices are the storyboard's quoted dialogue lines" in ask and "no text-to-speech" in ask
+
+
+def _plan(now):
+    from src.replies import coach
+    return coach.post_ideas(open(__file__.replace("creative/test_studio.py", "replies/test_coach.py")).read()
+                            .split('IDEAS = """', 1)[1].split('"""', 1)[0], now)
+
+
+def test_the_coach_s_clip_idea_starts_early_enough_to_be_ready_at_its_time(clock, monkeypatch, settings_override):
+    """2026-12-09, 10:45 AM report: "1 · Grok Imagine, cinematic ... · 11:45 AM (post this one next)", with its own
+    prompt and caption; the Operator: "follow everything the coach says we should do"."""
+    settings_override(CREATIVE_60FPS=True, CREATIVE_RENDERS_IN_FLIGHT=2)
+    clock["at"] = datetime.fromisoformat("2026-12-09T11:05:00-05:00")
+    ideas.plan(_plan(clock["at"]))
+    made = []
+    monkeypatch.setattr(studio, "_make", lambda kind, idea, key="", credit="", **kw: made.append((kind, idea, key, credit)) or True)
+    assert studio._coach_plan(clock["at"], config.load()) == 0        # 40 minutes ahead: not yet
+    clock["at"] = datetime.fromisoformat("2026-12-09T11:12:00-05:00")
+    assert studio._coach_plan(clock["at"], config.load()) == 1
+    kind, idea, key, credit = made[0]
+    assert kind == "imagine" and key.startswith("coachplan/2026-12-09/") and credit == "Made with @grok @imagine"
+    assert idea["caption"] == "Every AI lab has a video model.\nGrok Imagine just took the crown. 👑" or \
+        idea["caption"] == "Every AI lab has a video model.\n\nGrok Imagine just took the crown. 👑"
+    assert idea["aspect"] == "9:16" and idea["lines"] and "awards-night" in idea["prompt"]
+    assert "60 frames per second" in idea["prompt"]
+
+
+def test_the_coach_s_text_post_and_quote_go_at_their_time_through_its_buttons(clock, monkeypatch, settings_override):
+    settings_override(COACH_EXTRA_POSTS_PER_DAY=8, COACH_CHAT_URL="https://grok.com/bot/d7ee6dcd-f772-4704-8d09-c21c3fde8ee5")
+    clock["at"] = datetime.fromisoformat("2026-12-09T13:10:00-05:00")
+    plan = [item for item in _plan(clock["at"]) if item["kind"] != "imagine"]
+    ideas.plan(plan)
+    posted = []
+    monkeypatch.setattr(studio.twitter_client, "post_creative", lambda kind, caption, **kw: posted.append((kind, caption, kw)) or True)
+    assert studio._coach_plan(clock["at"], config.load()) == 0 and not posted        # 1:15 PM not come yet
+    clock["at"] = datetime.fromisoformat("2026-12-09T13:16:00-05:00")
+    assert studio._coach_plan(clock["at"], config.load()) == 1
+    kind, caption, kw = posted[0]
+    assert kind == "coach" and caption.startswith("AI images had their moment.") and kw["coach_href"] == plan[0]["href"]
+    assert kw["page"].startswith("https://grok.com/bot/") and not kw["quote_url"]
+    clock["at"] = datetime.fromisoformat("2026-12-09T14:50:00-05:00")
+    monkeypatch.setattr(studio.store, "slots_done", lambda now=None: {kw["slot"]})
+    assert studio._coach_plan(clock["at"], config.load()) == 1
+    assert posted[1][0] == "coach" and posted[1][2]["quote_url"] == "https://x.com/cb_doge/status/2130679268384588185"
+
+
+def test_a_ready_clip_waits_out_the_coach_s_hold_instead_of_being_dropped(clock, monkeypatch, settings_override):
+    """2026-12-09: a ready clip refused "the coach holds originals until 11:45 AM" was dropped as if the day were
+    full; the hold, as the gap between posts, clears by itself."""
+    from src.core import coach_picks
+    from src.guards import render_store
+    settings_override(CREATIVE_60FPS=True, CREATIVE_REVIEW=False)
+    clock["at"] = datetime.fromisoformat("2026-12-09T11:20:00-05:00")
+    coach_picks.hold_originals(datetime.fromisoformat("2026-12-09T11:45:00-05:00"))
+    try:
+        ident = render_store.add(kind="imagine", slot="coachplan/x", caption="Grok Imagine just took the crown.",
+                                 prompt="p", url="https://grok.com/imagine/post/abc", post="abc")
+        render_store.update(ident, state="ready", fps=60)
+        monkeypatch.setattr(studio, "_post_render", lambda row: pytest.fail("posted during the coach's hold"))
+        assert studio._advance_renders(clock["at"]) == 0
+        assert next(r for r in render_store.renders() if r["id"] == ident)["state"] == "ready"
+    finally:
+        coach_picks.hold_originals(None)

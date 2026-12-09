@@ -295,7 +295,7 @@ def test_blank_page_storm_post_restart_grace_and_label_diversity(monkeypatch):
     assert restarts == [], "single-page empty loop is not a wedge — no restart"
     scraper._reset_blank_page_count()
     scraper._record_blank_page(label="following feed")
-    scraper._record_blank_page(label="search 'ai'")
+    scraper._record_blank_page(label="status page")   # 2026-12-09: an empty search is X's limit, never counted
     scraper._record_blank_page(label="@TheAIShrink")
     assert restarts == ["black_screen_recovery"], "diverse-label blanks = wedge = restart"
     scraper._reset_blank_page_count()

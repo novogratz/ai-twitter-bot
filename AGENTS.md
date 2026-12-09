@@ -1,3 +1,50 @@
+2026-12-09, 12:15, the coach's table report — From 11:06 the coach writes for its agent: "REPORT ... | POST NEXT
+...", "ACTIONS", one row per action ("1 | REPLY | @handle | [[x.com/intent/post|...]] | the line | comment 11:32:
+..."), a JSON "MACHINE BLOCK", and an Elon alert with a [[Ready-to-post reply|...]]. The bot read none of it ("Nothing
+to act on in report 11:06AM"); Benoit: "fix that shit bro, grok.com works you need to find this". `coach.actions`
+reads the rows (a row whose last column starts "comment" is a comment on our posts) and the ready-to-post replies
+(the post found by its own link in the report): 16 actions in the 11:40 AM report. Its "originals today 24/8 ...
+POST NEXT 7:00 AM tomorrow" and "no more posts" are advice to post less, which the bot does not follow (December 5);
+face swaps no longer wait for the coach's holds ("do redothat.ai all day", "i dont want to pause anything"). Locally
+`POST_CLEANUP_HOURS=6` ("the 1000 mark should be after 6 hours not 5 hours").
+
+2026-12-09, 12:05, X's search limit, redothat's painted frames, sports and dance swaps, one Grok Imagine a day —
+Benoit at 11:25: "why x has the background issue again? fix it", "also make sure we do fix that for future". Read
+live at 11:28 (bot paused, hidden tab): X answers this account 50 searches a quarter of an hour (SearchTimeline's
+x-rate-limit-limit 50; one search page load asks it once). In the 15 minutes before 11:22 the bot sent 20 front-tab
+searches, 10 hidden-tab ones and quote lists: X then answered every search with nothing, three empty searches were
+read as a wedged Safari, and Safari was restarted about every 15 minutes (22 restarts on December 7, 65 on December 8,
+34 by 11:25 today), a black X page each time until X's next window. `x/search_budget.py` counts every search (search
+pages, quote lists) and keeps under `X_SEARCHES_PER_15_MIN` (44): the watched author's search may use them all, a
+Reply search all but ten, a routine search all but twenty; past it a search waits instead of loading. Empty answers
+to different searches pause the searches until X's window ends; an empty search never restarts Safari (blank
+ordinary pages still do). Then, in the lab group and here: "lets push hard on redothat.ai ... with Elon or Trump",
+"you need to tell bot he needs to accept the frames first" (a Trump remake cancelled before it started), "only do
+redothat with elon and trump", "push more content on sports like Trump doing a basketball, a soccer goal, a football
+americain thing, baseball etc, while they continue to sing or dance", "all face swap < 30s, from close up far away
+etc, with small faces, with lots of characters", "do grok imagine like 1 a day". redothat's default recipe, Auto,
+paints one frame per shot and waits, with no time limit, until the remake's owner accepts each one (read in
+redothat's code: GET and POST /api/admin/remake/cles); `redothat.status` now accepts them
+(`redothat.accept_frames`) and our review still judges the finished remake. A clip is declined only when redothat
+finds no face (one close face only since December 7), the opening-frame check no longer asks for a single large
+face, the searches start with basketball, soccer, American football, baseball, other sports, dances and
+celebrations, and Elon and Trump take turns. Locally `FACESWAP_PER_DAY=20`, `FACESWAP_IN_FLIGHT=6`,
+`FACESWAP_STARTS_PER_DAY=96` (the ceilings) and `CREATIVE_IMAGINE_PER_DAY=1`.
+
+2026-12-09, 11:40, the coach's post ideas at their times — Each report ends with 🎬 POST IDEAS, each with its time and
+a ready button ("1 · Grok Imagine, cinematic: Grok takes the #1 video crown · 11:45 AM (post this one next)" with its
+prompt and caption, "2 · Engagement text post ... · about 1:15 PM", "3 · Credited quote, @cb_doge ... · about 2:45 PM"
+with a [[Quote|x.com/intent/post?text=...&url=...]] button), and "Next original: 11:45 AM, idea 1". The bot handed
+the report's text to the studio as loose ideas. `coach.post_ideas` reads each idea (number, time, kind, the coach's
+prompt, its button's exact text and quoted post); `studio._coach_plan` starts a Grok Imagine idea 35 minutes before
+its time from the coach's own prompt and caption (our credit line, the caption's line breaks kept), and posts a text
+idea or a credited quote at its time by pressing the coach's Post or Quote button (`post_creative("coach", ...,
+coach_href=, page=)`, kind `coach` in creative_posts.json under `COACH_EXTRA_POSTS_PER_DAY`): X's composer must hold
+exactly its text and the quoted post's link; a text our wording changes (SI for AI) opens the same kind of link with
+our words. "Next original: <time>" holds the studio's other posts until then, as "Hold originals until" does. A
+ready clip refused for the coach's hold was dropped as if the day were full: it now waits, as for the gap between
+posts. An idea with an excluded word, or three hours past its time, is not posted.
+
 2026-12-09, 11:25, the coach's focused report, its reposts, its newest buttons — From 10:45 the coach writes a
 "focused report": an ⚡ ACTION LIST (REPLY, LIKE, REPOST and POST buttons in its order), then 🚀 ELON PLAY,
 💬 NEW COMMENTS, 🤝 BIG FRIENDS, 🎯 SMART REPLIES and 🎬 POST IDEAS. The bot knew only the older section names and read

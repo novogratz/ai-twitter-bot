@@ -34,6 +34,8 @@ from ..x import coach_page, twitter_client, x_urls
 from . import reply_pipeline
 
 _HOLD = re.compile(r"Hold (?:new |the next )?originals until (\d{1,2})(?::(\d{2}))? ?([AP]M)", re.I)
+# 2026-12-09, 10:45 report: "Next original: 11:45 AM, idea 1. Your last originals went out around 10:20."
+_NEXT = re.compile(r"Next original:?\s*(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*([AP]M)", re.I)
 _HEADER = re.compile(r"@([A-Za-z0-9_]{1,15}) · (\d{1,2}:\d{2} ?[AP]M) \(Toronto time\)")
 _LINK = re.compile(r"\[\[([^|\]]*)\|([^\]]*)\]\]")
 _BULLET = re.compile(r"^•\s*(⭐\s*)?@([A-Za-z0-9_]{1,15})")
@@ -68,6 +70,69 @@ def _x_link(href: str):
     return parsed.path, urllib.parse.parse_qs(parsed.query)
 
 
+# 2026-12-09, 11:06: the coach writes for its agent now: "REPORT ... | POST NEXT ...", "ACTIONS", then one row per
+# action, "1 | REPLY | @Chrishelmersen | [[x.com/intent/post|https://x.com/intent/post?text=...&in_reply_to=ID]] |
+# Jensen's dance card is full 😂 | comment 11:32: ...", "2 | LIKE | @Chrishelmersen | [[x.com/intent/like|...]] |
+# - | like it too", a JSON "MACHINE BLOCK", and "🚨 Elon posted 3 minutes ago: [[Elon's post|...]]" with a
+# [[Ready-to-post reply|...]]. The bot read none of it: "Nothing to act on in report 11:06AM".
+_ROW = re.compile(r"^\s*\d+\s*\|\s*(REPLY|LIKE|REPOST|RETWEET)\s*\|\s*@([A-Za-z0-9_]{1,15})\s*\|(.*)$", re.I)
+
+
+def _table_actions(report: str, own: set) -> list:
+    """The rows of the coach's ACTIONS table and its ready-to-post replies, as `actions` gives them."""
+    found, order = {}, []
+    status_links = {}
+    for match in _LINK.finditer(report or ""):
+        href = match.group(2).strip()
+        if "/status/" in href:
+            canonical = x_urls.canonical_status_url(href)
+            if canonical:
+                status_links.setdefault(x_urls.status_id(canonical), canonical)
+
+    def entry(sid, url, kind):
+        if sid not in found:
+            found[sid] = {"kind": kind, "section": kind if kind == "comment" else "post", "url": url, "reply": "",
+                          "like": False, "star": False, "reply_href": "", "like_href": "", "repost_href": "",
+                          "political": False}
+            order.append(sid)
+        return found[sid]
+
+    for raw in (report or "").splitlines():
+        row = _ROW.match(raw.strip())
+        ready = None if row else next((m for m in _LINK.finditer(raw) if "ready" in m.group(1).lower()), None)
+        if not row and not ready:
+            continue
+        link = (_LINK.search(row.group(3)) if row else ready)
+        if not link:
+            continue
+        href = link.group(2).strip()
+        parsed = urllib.parse.urlsplit(href)
+        query = urllib.parse.parse_qs(parsed.query)
+        if parsed.scheme != "https" or parsed.netloc not in ("x.com", "twitter.com"):
+            continue
+        sid = (query.get("in_reply_to") or query.get("tweet_id") or [""])[0]
+        if not sid.isdigit():
+            continue
+        if row:
+            handle = row.group(2).lower()
+            context = row.group(3).rsplit("|", 1)[-1].strip().lower()
+            kind = "comment" if context.startswith(("comment", "reply to your", "on your")) else "post"
+            url = x_urls.canonical_status_url(f"https://x.com/{handle}/status/{sid}")
+        else:
+            url, kind = status_links.get(sid, ""), "post"
+        if not url or x_urls.author(url) in own:
+            continue
+        item = entry(sid, url, kind)
+        what = row.group(1).upper() if row else "REPLY"
+        if what == "REPLY" and parsed.path == "/intent/post" and query.get("text"):
+            item["reply"], item["reply_href"] = " ".join(query["text"][0].split()), href
+        elif what == "LIKE" and parsed.path == "/intent/like":
+            item["like"], item["like_href"] = True, href
+        elif what in ("REPOST", "RETWEET") and parsed.path == "/intent/retweet":
+            item["repost_href"] = href
+    return [found[sid] for sid in order if found[sid]["reply"] or found[sid]["like"] or found[sid]["repost_href"]]
+
+
 def actions(report: str) -> list:
     """Every Reply and Like the report prepared, in report order.
 
@@ -81,6 +146,9 @@ def actions(report: str) -> list:
         own = set(account.own_handles())
     except Exception:
         pass
+    for item in _table_actions(report, own):
+        seen.add(f"{item['kind']}:{x_urls.status_id(item['url'])}")
+        out.append(item)
     for line in (report or "").splitlines():
         line = line.strip()
         upper = line.upper()
@@ -187,6 +255,76 @@ def ideas_text(report: str) -> str:
     return "\n".join(line for line in lines if line and not SLOW_DOWN.search(line))[:5000]
 
 
+_IDEA = re.compile(r"^(\d{1,2})\s*·\s*(.+)$")
+_CLOCK = re.compile(r"\b(\d{1,2})(?::(\d{2}))?\s*([AP])\.?M\b", re.I)
+_IDEAS_END = re.compile(r"^(?:next original|hot in ai|heads-up)", re.I)
+_OTHER_SECTION = re.compile(r"ACTION LIST|ELON PLAY|NEW COMMENTS|UNANSWERED COMMENTS|BIG FRIENDS|SMART REPLIES|DO THIS NOW")
+
+
+def _clock_today(match, now):
+    hour = int(match.group(1)) % 12 + (12 if match.group(3).upper() == "P" else 0)
+    return now.replace(hour=hour, minute=int(match.group(2) or 0), second=0, microsecond=0)
+
+
+def post_ideas(report: str, now=None) -> list:
+    """The report's 🎬 POST IDEAS, each with its number, title, time, kind (a Grok Imagine clip, a text post or a
+    credited quote), the coach's prompt and the ready text and button (2026-12-09: "follow everything the coach
+    says we should do"). The button's own text is the post: the lines shown above it are the same words."""
+    now = now or active_hours.now_local()
+    out, inside, item, part = [], False, None, ""
+    for raw in (report or "").splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        upper = line.upper()
+        if len(line) <= 60 and "POST IDEAS" in upper:
+            inside, item = True, None
+            continue
+        if not inside:
+            continue
+        if _IDEAS_END.match(line) or (len(line) <= 60 and _OTHER_SECTION.search(upper)):
+            inside, item = False, None
+            continue
+        head = _IDEA.match(line)
+        if head and "[[" not in line:
+            parts = [piece.strip() for piece in head.group(2).split("·")]
+            when = next((m for piece in parts[1:] for m in [_CLOCK.search(piece)] if m), None)
+            item = {"n": int(head.group(1)), "title": parts[0][:200], "at": _clock_today(when, now) if when else None,
+                    "clock": when.group(0).upper().replace(".", "") if when else "", "prompt": "", "text": "",
+                    "href": "", "quote": "", "quote_link": "", "original": "", "next": "next" in line.lower()}
+            out.append(item)
+            part = ""
+            continue
+        if item is None:
+            continue
+        links = list(_LINK.finditer(line))
+        for match in links:
+            label, href = match.group(1).strip().lower(), match.group(2).strip()
+            parsed = urllib.parse.urlsplit(href)
+            query = urllib.parse.parse_qs(parsed.query)
+            if (parsed.scheme == "https" and parsed.netloc in ("x.com", "twitter.com") and parsed.path == "/intent/post"
+                    and label.split()[0] in ("post", "quote") and query.get("text") and not query.get("in_reply_to")):
+                item["href"], item["text"] = href, query["text"][0]
+                item["quote_link"] = (query.get("url") or [""])[0]
+                item["quote"] = x_urls.canonical_status_url(item["quote_link"]) if item["quote_link"] else ""
+            elif label.startswith("original"):
+                item["original"] = x_urls.canonical_status_url(href) or ""
+        if links:
+            part = ""
+            continue
+        if line.lower().startswith("prompt:"):
+            part, item["prompt"] = "prompt", line.split(":", 1)[1].strip()
+        elif line.lower().startswith("caption:"):
+            part = "caption"
+        elif part == "prompt":
+            item["prompt"] = (item["prompt"] + " " + line).strip()
+    for item in out:
+        imagine = bool(item["prompt"]) or "grok imagine" in item["title"].lower()
+        item["kind"] = "imagine" if imagine else "quote" if item["quote"] else "text"
+    return [item for item in out if item["text"] and item["href"] and (item["kind"] != "imagine" or item["prompt"])
+            and (not item["quote_link"] or item["quote"])]
+
+
 SLOW_DOWN = re.compile(
     r"\b(?:post|posting|reply|replying|replies|tweet|tweeting)\w*\s+(?:less|fewer|slower)\b|\b(?:fewer|less)\s+"
     r"(?:posts?|replies|tweets?|content)\b|\bslow (?:it )?down\b|\bbreathe\b|\bcut back\b|\bhold off\b|\bundo\b"
@@ -215,7 +353,8 @@ def _read(url: str) -> None:
     _state["empty"] = 0
     from ..creative import ideas
     ideas.offer(ideas_text(report))
-    if clock != _state["report"]:
+    logged = clock != _state["report"]
+    if logged:
         _state["report"] = clock
         for line in warnings(report):
             log.warning("[COACH] %s", line[:300])
@@ -224,14 +363,28 @@ def _read(url: str) -> None:
     for action in found:
         if action["kind"] == "post" and action["reply"]:
             coach_picks.pick(action["url"])   # its lifts hold wherever the post is met, answered or not
-    hold = _HOLD.search(report)
-    if hold:
-        now = active_hours.now_local()
-        hour, minute = int(hold.group(1)) % 12 + (12 if hold.group(3).upper() == "PM" else 0), int(hold.group(2) or 0)
-        until = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
-        if until > now:
-            coach_picks.hold_originals(until)
-            log.info("[COACH] Holding originals until %s, as the coach asks.", hold.group(0).split("until", 1)[1].strip())
+    now = active_hours.now_local()
+    plan = post_ideas(report, now)
+    ideas.plan(plan)
+    listed = [(item["n"], item["kind"], item["clock"]) for item in plan]
+    if plan and listed != _state.get("plan"):
+        _state["plan"] = listed
+        log.info("[COACH] Post ideas: %s.", "; ".join(
+            f"{item['n']} {item['kind']} {('at ' + item['clock']) if item['clock'] else 'now'}: {item['title'][:60]}"
+            for item in plan))
+    # The coach's hold on new originals: "Hold originals until 11:30 AM", or "Next original: 11:45 AM, idea 1"
+    # (2026-12-09, 10:45): the studio's other posts wait until then, so that idea is the next original.
+    holds = []
+    for pattern in (_HOLD, _NEXT):
+        hold = pattern.search(report)
+        if hold:
+            hour = int(hold.group(1)) % 12 + (12 if hold.group(3).upper() == "PM" else 0)
+            holds.append(now.replace(hour=hour, minute=int(hold.group(2) or 0), second=0, microsecond=0))
+    until = max(holds, default=None)
+    if until and until > now:
+        coach_picks.hold_originals(until)
+        if logged:
+            log.info("[COACH] Holding originals until %s, as the coach asks.", until.strftime("%I:%M %p").lstrip("0"))
     if coach_page.writing(report):
         # 2026-12-09: the 8:56 AM, 9:22 AM and 9:50 AM reports were read while the coach still wrote them.
         log.info("[COACH] The coach is still writing report %s; reading it again in two minutes.", clock)

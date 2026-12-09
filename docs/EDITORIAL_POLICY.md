@@ -2867,3 +2867,13 @@ from 8/10), and the coach's listed comments are answered past four a person a da
 2026-12-09, 11:25, the coach's reposts — the coach's focused report asks for reposts; each is made by pressing its
 Repost button and X's "Repost" sheet, for that one post, never twice; an item the coach marks political or a post
 with an excluded word is not reposted.
+
+2026-12-09, 11:40, the coach's post ideas — each idea of the coach's report is posted at its time: a Grok Imagine
+clip made from its own prompt with its caption, a text post or a credited quote through its own Post or Quote
+button; "Next original: <time>" holds the studio's other posts until then. The studio's ceilings, its spacing, the
+excluded topics and the Account's wording still apply.
+
+2026-12-09, 12:05, searches, face swaps, Grok Imagine — the bot keeps under X's limit of 50 searches a quarter of an
+hour and never restarts Safari for an empty search. Face swaps: Elon and Trump in turn, sports and dance clips first,
+any clip under 30 s with a person in it (close up or far away, one person or several); redothat's painted frames
+are accepted so the remake renders; our review still decides what posts. One Grok Imagine clip a day locally.

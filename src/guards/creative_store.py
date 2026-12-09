@@ -5,7 +5,8 @@ day", "Do at least 3 grok imagine per day", "any Elon musk tweet ... generate a 
 that you can upload as a response". Kinds: `imagine` (a Grok Imagine clip, fresh or quoting a
 hot AI post), `news` (a short take quoting a fresh AI news post) and `watch` (a Grok Imagine
 response quoting a new original of the watched author) and `faceswap` (2026-12-05: a viral clip
-remade on redothat.ai with one of the cast; its source is the clip it remade).
+remade on redothat.ai with one of the cast; its source is the clip it remade) and `coach` (2026-12-09: a text
+post or a credited quote of the coach's post ideas, posted through its own button).
 
 A claim is written before the browser can send anything and is never released once the Post
 click may have happened: an uncertain send keeps its source, its daily count and its spacing,
@@ -21,10 +22,10 @@ from ..x import x_urls
 from . import active_hours
 
 STATE = StateFile("creative_posts.json", {"posts": []}, GUARDED)
-KINDS = ("imagine", "news", "watch", "faceswap", "life")
+KINDS = ("imagine", "news", "watch", "faceswap", "life", "coach")
 STATUSES = ("pending", "confirmed", "released")
 _CAPS = {"imagine": "CREATIVE_IMAGINE_PER_DAY", "news": "CREATIVE_NEWS_PER_DAY", "watch": "CREATIVE_WATCH_PER_DAY",
-         "faceswap": "FACESWAP_PER_DAY", "life": "CREATIVE_LIFE_PER_DAY"}
+         "faceswap": "FACESWAP_PER_DAY", "life": "CREATIVE_LIFE_PER_DAY", "coach": "COACH_EXTRA_POSTS_PER_DAY"}
 
 
 def posts() -> list:
@@ -108,7 +109,7 @@ def refusal(kind: str, source: str = "", now=None) -> str:
         return f"daily studio ceiling reached ({len(today)})"
     if until := paused(kind, now):
         return f"Grok Imagine paused until {until}"
-    if kind != "watch":
+    if kind not in ("watch", "faceswap"):     # 2026-12-09: "do redothat.ai all day", "i dont want to pause anything"
         from ..core import coach_picks
         if held := coach_picks.originals_held(now):
             return f"the coach holds originals until {held}"

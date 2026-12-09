@@ -2126,7 +2126,7 @@ def post_faceswap(path, caption: str, source: str) -> WriteOutcome:
 
 def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 10, aspect: str = "16:9",
                   quote_url: str = "", slot: str = "", credit: str = "", grok_post: str = "",
-                  grok_files=()) -> WriteOutcome:
+                  grok_files=(), coach_href: str = "", page: str = "", lines: bool = False) -> WriteOutcome:
     """A studio post (Operator, 2026-12-04): a Grok Imagine clip, or a short take quoting AI news.
 
     `life` (2026-12-05) is a short everyday-life post of the persona, text only, typed in X's own
@@ -2140,22 +2140,37 @@ def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 1
 
     `grok_post` (2026-12-05) is a clip already made and upscaled to 60 fps by the Agent: it is opened
     and handed to X as it is, with `grok_files` the video ids X may name its file after.
+
+    `coach` (2026-12-09, the Operator: "follow everything the coach says we should do", "just click on like click on
+    reply etc") is a text post or a credited quote of the coach's post ideas: `coach_href` is its own Post or Quote
+    button (x.com/intent/post?text=...&url=...), pressed on the coach's grok.com `page`; X's composer must hold
+    exactly its text (and the quoted post's link). A text the Account rewords (SI for AI) opens the same kind of link
+    with our words. `lines` keeps the caption's line breaks, as the coach wrote them.
     """
     from ..core import account, reply_wording
     from ..core.state_errors import StateUnreadable
     from ..guards import action_guard, active_hours, content_guard, creative_store, respect_list
     from ..guards.active_hours import OutsideActiveHours
     from . import grok_imagine, repost_page
-    caption = reply_wording.apply(_scrub_metadata_leaks(" ".join(str(caption).split())), kind="original")
+    lines = lines or kind == "coach"
+    if lines:
+        rows = [" ".join(row.split()) for row in str(caption).strip().splitlines()]
+        caption = re.sub(r"\n{3,}", "\n\n", "\n".join(
+            reply_wording.apply(_scrub_metadata_leaks(row), kind="original") if row else "" for row in rows)).strip()
+    else:
+        caption = reply_wording.apply(_scrub_metadata_leaks(" ".join(str(caption).split())), kind="original")
     quote = x_urls.canonical_status_url(quote_url) if quote_url else ""
     imagine = kind in ("imagine", "watch")
     credit = " ".join(str(credit or "").split()) if imagine else ""
+    coach_query = urllib.parse.parse_qs(urllib.parse.urlsplit(coach_href or "").query)
+    coach_quote = (coach_query.get("url") or [""])[0]
     # The credit line ("Made with @grok @imagine") follows the caption on its own line, and the
     # quoted status URL comes last so X shows that post under ours.
     # The watched author's clip is a reply to his post, never a quote (Operator, 2026-12-06: "for Elon i dont
     # want a quote retweet grok imagine, i just want a reply on his post with grok imagine").
     reply_to = quote if kind == "watch" else ""
-    text = caption + ("\n" + credit if credit else "") + (" " + quote if imagine and quote and not reply_to else "")
+    text = (caption + (("\n\n" if "\n\n" in caption else "\n") + credit if credit else "")
+            + (" " + quote if imagine and quote and not reply_to else ""))
     state = {"ident": "", "sent": False, "grok": "", "url": ""}
 
     def admit():
@@ -2168,6 +2183,15 @@ def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 1
             why = "a news take quotes its source"
         if not why and kind == "life" and (quote or "http" in caption):
             why = "an everyday story carries no link"
+        if not why and kind == "coach":
+            parsed = urllib.parse.urlsplit(coach_href or "")
+            if (parsed.scheme != "https" or parsed.netloc not in ("x.com", "twitter.com") or parsed.path != "/intent/post"
+                    or not coach_query.get("text") or coach_query.get("in_reply_to")):
+                why = "a coach post is made through the coach's own Post or Quote button"
+            elif (x_urls.canonical_status_url(coach_quote) if coach_quote else "") != quote:
+                why = "the coach's button quotes another post"
+            elif "http" in caption:
+                why = "the coach's text carries no link of its own"
         if not why and not caption:
             why = "empty caption"
         if not why:
@@ -2271,6 +2295,39 @@ def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 1
         state["url"] = _studio_receipt(caption, since, quote=quote)
         return WriteOutcome.SHIPPED if state["url"] else WriteOutcome.UNCONFIRMED
 
+    def coach_steps():
+        # The coach's own button when our words are its words; reworded (SI for AI), the same link with ours.
+        same = grok_imagine.words(" ".join(coach_query["text"][0].split())) == grok_imagine.words(caption)
+        link = coach_href.strip() if same else "https://x.com/intent/post?" + urllib.parse.urlencode(
+            {"text": caption, **({"url": coach_quote} if coach_quote else {})}, quote_via=urllib.parse.quote)
+        if not _open_coach(link, coach_href.strip() if same else "", page):
+            return WriteOutcome.FAILED
+        wanted = [w.casefold() for w in grok_imagine.words(caption + (" " + coach_quote if coach_quote else ""))]
+        view = {}
+        for _ in range(16):
+            time.sleep(1.5)
+            view = grok_imagine.composer()
+            if (view.get("dialogs") == 1 and view.get("editor") and view.get("post_enabled")
+                    and [w.casefold() for w in view.get("words", [])] == wanted and not view.get("replying")
+                    and not view.get("video") and not view.get("files")):
+                break
+        else:
+            log.info("[STUDIO] The coach's %s button never showed one composer holding its text (%s); nothing posted.",
+                     "Quote" if quote else "Post", {k: view.get(k) for k in ("dialogs", "post_enabled", "replying")})
+            return WriteOutcome.FAILED if not view.get("dialogs") else WriteOutcome.REFUSED
+        if view.get("account", "").casefold() not in ("", "/" + config.BOT_HANDLE.casefold()):
+            log.info("[STUDIO] The composer is signed in to another account; nothing posted.")
+            return WriteOutcome.REFUSED
+        require_active()  # the last point where a stop still means nothing sent
+        since = active_hours.now_local()
+        state["sent"] = True
+        if not grok_imagine.click_post():
+            state["sent"] = False
+            return WriteOutcome.FAILED
+        time.sleep(4)
+        state["url"] = _studio_receipt(caption, since, quote=quote)
+        return WriteOutcome.SHIPPED if state["url"] else WriteOutcome.UNCONFIRMED
+
     def life_steps():
         if not _open_or_abort("https://x.com/compose/post", "STUDIO"):
             return WriteOutcome.FAILED
@@ -2295,7 +2352,8 @@ def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 1
 
     def steps():
         try:
-            outcome = imagine_steps() if imagine else life_steps() if kind == "life" else news_steps()
+            outcome = (imagine_steps() if imagine else life_steps() if kind == "life"
+                       else coach_steps() if kind == "coach" else news_steps())
         except (OutsideActiveHours, StateUnreadable):
             raise
         except Exception:
@@ -2601,6 +2659,17 @@ _CLICK_COACH = r"""(() => {
 })()"""
 
 
+def _button_name(href: str) -> str:
+    query = urllib.parse.parse_qs(urllib.parse.urlsplit(href).query)
+    if "/intent/like" in href:
+        return "Like"
+    if "/intent/retweet" in href:
+        return "Repost"
+    if query.get("in_reply_to"):
+        return "Reply"
+    return "Quote" if query.get("url") else "Post"
+
+
 def _open_coach(link: str, button: str, page: str) -> bool:
     """X's page for the coach's action, opened by pressing the coach's own button on its grok.com page (the Operator,
     2026-12-09: "do not do it yourself just click on like click on reply etc", "those are buttons on the page bro").
@@ -2614,8 +2683,7 @@ def _open_coach(link: str, button: str, page: str) -> bool:
                 time.sleep(1)
                 now = safari._run_js("location.href", 5, log_prefix="[COACH]") or ""
                 if now != before and now.startswith("https://x.com/"):
-                    log.info("[COACH] Pressed the coach's %s button: %s", "Like" if "/intent/like" in button else "Reply",
-                             now[:120])
+                    log.info("[COACH] Pressed the coach's %s button: %s", _button_name(button), now[:120])
                     return True
             log.info("[COACH] The coach's button opened no X page in 12 s: %s", button[:120])
             return False

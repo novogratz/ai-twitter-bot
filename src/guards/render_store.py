@@ -22,7 +22,7 @@ HELD = OPEN + ("rejected",)
 _FIELDS = {"kind", "slot", "caption", "prompt", "credit", "quote", "idea", "seconds", "aspect", "track",
            "post", "video", "upscale_post", "state", "checked", "checks", "note", "fps", "width", "height",
            "duration", "asked", "url", "page", "seen", "file", "attempt", "first", "rating", "review",
-           "reviewed", "review_tries", "transcript"}
+           "reviewed", "review_tries", "transcript", "lines"}
 
 
 def _data() -> dict:

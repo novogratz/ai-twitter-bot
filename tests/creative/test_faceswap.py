@@ -48,22 +48,23 @@ def test_the_cast_takes_turns(clock):
     assert faceswap._next_person(cfg) == ("Donald Trump", "Trump")
 
 
-def test_the_live_account_shows_elon_twice_in_three_and_trump_once(clock):
-    """2026-12-07: "Please only do Trump or Elon", "Don't do Jensen stuff just Elon and Trump"; 2026-12-08: "Please do
-    more with close face and put Elon on it"."""
+def test_the_live_account_shows_elon_and_trump_in_turn(clock):
+    """2026-12-07: "Please only do Trump or Elon", "Don't do Jensen stuff just Elon and Trump"; 2026-12-09: "only do
+    redothat with elon and trump", "with Elon and Trump or with elon or with trump"."""
     cfg = config.load()
     assert [faceswap._next_person(cfg)[0]] == ["Elon Musk"]
-    assert list(cfg.faceswap_rotation) == ["Elon Musk", "Donald Trump", "Elon Musk"]
+    assert list(cfg.faceswap_rotation) == ["Elon Musk", "Donald Trump"]
 
 
-def test_face_swap_searches_ask_for_english_clips_of_one_person():
-    """2026-12-07, 20:02: "only do basic video with 1 person either singing or giving a speech with close face";
-    2026-12-08: "focus on American meme not international we don't understand non English languages"."""
+def test_face_swap_searches_ask_for_english_sports_dances_songs_and_speeches():
+    """2026-12-08: "focus on American meme not international we don't understand non English languages"; 2026-12-09:
+    "push more content on sports like Trump doing a basketball, a soccer goal, a football americain thing, baseball
+    etc, while they continue to sing or dance", "some nice dances and some nice sports stuff today"."""
     cfg = config.load()
     assert cfg.faceswap_queries and all("lang:en" in query for query in cfg.faceswap_queries)
-    assert not any("lang:es" in query or "dance" in query for query in cfg.faceswap_queries)
-    assert any("singing" in query for query in cfg.faceswap_queries)
-    assert any("speech" in query for query in cfg.faceswap_queries)
+    assert not any("lang:es" in query for query in cfg.faceswap_queries)
+    for word in ("basketball", "soccer", "touchdown", "baseball", "dance", "singing", "speech"):
+        assert any(word in query for query in cfg.faceswap_queries), word
 
 
 def test_face_swaps_share_the_studio_spacing_and_have_their_own_daily_ceiling(clock, settings_override):
@@ -234,8 +235,9 @@ def test_the_profile_is_picked_by_its_label_line_and_a_miss_is_logged(monkeypatc
     assert not redothat._pick_profile("Elon true")
 
 
-def test_two_faces_are_declined_before_any_click(monkeypatch):
-    """2026-12-07, 20:02, the Operator: "please only do basic video with 1 person ... for now"."""
+def test_a_clip_with_no_face_is_declined_before_any_click(monkeypatch):
+    """2026-12-09, the Operator: "all face swap < 30s, from close up far away etc, with small faces, with lots of
+    characters": several people are fine (one close face only since 2026-12-07); a clip with nobody is not."""
     from src.x import redothat
     clicks = []
     monkeypatch.setattr(redothat, "_open", lambda url: True)
@@ -243,12 +245,12 @@ def test_two_faces_are_declined_before_any_click(monkeypatch):
     monkeypatch.setattr(redothat, "require_active", lambda: None)
     monkeypatch.setattr(redothat.time, "sleep", lambda s: None)
     monkeypatch.setattr(redothat, "_click", lambda label, tags="button": clicks.append(label) or True)
-    monkeypatch.setattr(redothat, "_step", lambda: {"step": "1", "faces": 2 if "Fetch" in clicks else None,
+    monkeypatch.setattr(redothat, "_step", lambda: {"step": "1", "faces": 0 if "Fetch" in clicks else None,
                                                     "start": False, "checking": False, "far": 0, "seconds": 28.3,
                                                     "path": "/remake"})
     monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: "ok")
     monkeypatch.setattr(redothat, "_started", lambda seconds=12: True)
-    with pytest.raises(redothat.RedothatError, match="one clearly visible person needed"):
+    with pytest.raises(redothat.RedothatError, match="no face found"):
         redothat.submit(CLIP, "Trump")
     assert "Continue" not in clicks
 
@@ -397,7 +399,7 @@ def test_a_wiped_link_is_filled_again_until_fetch_starts(monkeypatch):
     monkeypatch.setattr(redothat, "_started", lambda seconds=12: next(starts))
     monkeypatch.setattr(redothat, "_step", lambda: {"step": "1", "faces": 0 if len(fills) == 2 else None})
     monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: fills.append(1) or "ok" if "lien" in script and "set.call" in script else "ok")
-    with pytest.raises(redothat.RedothatError, match="0 faces"):
+    with pytest.raises(redothat.RedothatError, match="no face found"):
         redothat.submit(CLIP, "Trump")
     assert len(fills) == 2
 
@@ -918,7 +920,7 @@ def test_a_failed_render_says_why_in_redothats_own_words(clock, monkeypatch):
     monkeypatch.setattr(redothat, "require_active", lambda: None)
     monkeypatch.setattr(redothat.time, "sleep", lambda s: None)
     monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: [
-        "failed", "The painted face exceeds 110% of the source face width."])
+        "failed", "The painted face exceeds 110% of the source face width.", False])
     assert redothat.status(ident) == "failed"
     assert redothat.failure_reason(ident) == "The painted face exceeds 110% of the source face width."
 
@@ -1069,3 +1071,28 @@ def test_every_usable_clip_is_screened_but_at_most_three_reach_redothat(clock, s
     assert not faceswap._start(cfg)
     assert submitted == [lead["url"] for lead in leads[5:8]]             # three fetches at most
     assert screened == [lead["url"] for lead in leads[:8]]               # the ninth waits for the next turn
+
+
+def test_a_remake_waiting_on_its_painted_frames_gets_them_accepted(monkeypatch):
+    """2026-12-09, the Operator on a Trump remake cancelled before it started: "you need to tell bot he needs to
+    accept the frames first". redothat's Auto recipe waits for its owner to accept each painted frame."""
+    from src.x import redothat
+    ident = "af3a0c62-2ee6-888d-a1dd-8607945d9f38"
+    calls = []
+    monkeypatch.setattr(redothat, "_open", lambda url: True)
+    monkeypatch.setattr(redothat, "_close_tab", lambda prefix: True)
+    monkeypatch.setattr(redothat, "require_active", lambda: None)
+    monkeypatch.setattr(redothat.time, "sleep", lambda s: None)
+
+    def js(script, timeout=12):
+        calls.append(script)
+        if "visa-plans" in script and "innerText" in script:
+            return ["in progress", "", True]
+        if "__rdtVisa = null" in script:
+            assert "X-CSRF-Token" in script and "accepter: true" in script
+            return "started"
+        return {"waiting": 2, "accepted": 2, "errors": []}
+
+    monkeypatch.setattr(redothat, "_js", js)
+    assert redothat.status(ident) == "in progress"
+    assert any("__rdtVisa = null" in c for c in calls)

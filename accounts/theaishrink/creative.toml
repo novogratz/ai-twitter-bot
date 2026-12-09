@@ -172,7 +172,17 @@ caption_frame = ["POV", "Elon and Optimus just", "Elon and Optimus", "in WoW For
 faceswap_queries = [
 # The Operator, 2026-12-07, 20:02: "please only do basic video with 1 person either singing or giving a speech with
 # close face for now"; 2026-12-08, 08:52: "focus on American meme not international we don't understand non English
-# languages": English clips (lang:en) of one person singing, speaking or talking to the camera, nothing else.
+# languages": English clips (lang:en). 2026-12-09: "push more content on sports like Trump doing a basketball, a soccer
+# goal, a football americain thing, baseball etc, while they continue to sing or dance", "some nice dances and some
+# nice sports stuff today", "all face swap < 30s, from close up far away etc, with small faces, with lots of
+# characters": sports and dances first, then the singing and speaking clips.
+  "(dunk OR \"buzzer beater\" OR crossover OR \"game winner\" OR \"half court\") basketball filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(goal OR golazo OR \"free kick\" OR \"bicycle kick\" OR \"what a strike\") (soccer OR football) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(touchdown OR \"one handed catch\" OR \"hail mary\" OR \"pick six\" OR nfl) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(\"home run\" OR homer OR \"walk off\" OR \"strike out\" OR mlb) baseball filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(dance OR dancing OR \"dance challenge\" OR choreography OR \"dance battle\" OR breakdance) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(celebration OR \"celebration dance\" OR \"victory dance\" OR \"end zone\" OR \"goal celebration\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
+  "(golf OR \"hole in one\" OR boxing OR knockout OR ufc OR tennis OR \"trick shot\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
   "(\"talking to the camera\" OR \"front camera\" OR facetime OR selfie OR \"in the car\" OR \"car video\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
   "(\"lip sync\" OR lipsync OR \"sing along\" OR singalong OR \"mouthing the words\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
   "(singing OR sings OR \"hit the note\" OR vocals OR karaoke OR cover) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime",
@@ -190,7 +200,8 @@ faceswap_min_likes = 5000
 # (0 of 3, 0 of 2): Trump three times in six, each of the others once.
 # 2026-12-07, 20:19 and 20:51: "Please only do Trump or Elon", "Don't do Jensen stuff just Elon and Trump"; 2026-12-08,
 # 09:34: "Please do more with close face and put Elon on it": Elon twice in three, Trump once.
-faceswap_rotation = ["Elon Musk", "Donald Trump", "Elon Musk"]
+# 2026-12-09: "only do redothat with elon and trump", "with Elon and Trump or with elon or with trump": in turn.
+faceswap_rotation = ["Elon Musk", "Donald Trump"]
 # The person named in the caption, and the profile label on redothat.ai.
 faceswap_profiles = { "Elon Musk" = "Elon true", "Donald Trump" = "Trump", "Jensen Huang" = "Jensen Huang", "Dario Amodei" = "Dario" }
 

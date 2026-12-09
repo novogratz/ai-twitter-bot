@@ -488,9 +488,8 @@ def _frame_refusal(lead: dict, person: str) -> str:
             "person with a face-swap tool, then post the result on an AI parody account. Answer ok=false when that "
             "would make a poor or unsafe post: anyone in revealing clothing, underwear or swimwear, or a sexual pose; "
             "sexual content or a sexual emoji or caption on screen; a child; violence, a tragedy, a protest or "
-            "politics; no single clear, large face (people far away, three or more people, the back of a head, a "
-            "face hidden by a mask, a helmet or big sunglasses); a screenshot, a static image or text filling the "
-            "frame. Otherwise ok=true. why: a few plain words.")
+            "politics; no person at all; a screenshot, a static image or text filling the frame. Small or distant "
+            "faces and several people are fine. Otherwise ok=true. why: a few plain words.")
         verdict = _claude_review(prompt, [path], folder, keys=_SCREEN_KEYS)
     if not isinstance(verdict, dict) or "ok" not in verdict:
         return ""                                    # the check could not run: redothat and the review still judge

@@ -607,7 +607,7 @@ def _make(kind: str, idea: dict, slot_key: str = "", credit: str = "", track=Non
     render_store.add(kind=kind, slot=slot_key, caption=idea["caption"], prompt=idea["prompt"], credit=credit,
                      quote=idea.get("quote", ""), idea=label or idea.get("idea", ""), seconds=idea["seconds"],
                      aspect=idea["aspect"], track=track[1] if track else "", post=started["post_id"], url=started["url"],
-                     seen=started.get("before", []), attempt=attempt, first=first)
+                     seen=started.get("before", []), attempt=attempt, first=first, lines=bool(idea.get("lines")))
     log.info("[STUDIO] %s clip rendering in Grok's Agent%s: %s | caption %r", (label or kind).capitalize(),
              f" on {track[1]}" if track else "", started["url"], idea["caption"])
     _event(f"started a {label or kind} clip (renders 20-30 min): {idea['caption']}")
@@ -668,7 +668,7 @@ def _advance_renders(now) -> int:
         why = store.refusal(row["kind"], row.get("quote", ""))
         if not why:
             return _post_render(row)
-        if "apart" not in why:  # a full day or a used source never clears today
+        if not _passing(why):  # a full day or a used source never clears today; the gap and the coach's hold do
             render_store.update(row["id"], state="failed", note=why)
             log.info("[STUDIO] Ready clip %s dropped: %s", row["url"], why)
     timeout = timedelta(minutes=settings.get("CREATIVE_RENDER_TIMEOUT_MINUTES"))
@@ -967,7 +967,8 @@ def _redo(row: dict, verdict: dict) -> bool:
         if not track:
             return False
     idea = {"caption": row["caption"], "prompt": prompt, "seconds": row.get("seconds") or 15,
-            "aspect": row.get("aspect") or "16:9", "quote": row.get("quote", ""), "idea": row.get("idea", "")}
+            "aspect": row.get("aspect") or "16:9", "quote": row.get("quote", ""), "idea": row.get("idea", ""),
+            "lines": bool(row.get("lines"))}
     render_store.update(row["id"], state="redone")          # out of the renders in flight before the new one starts
     if _make(row["kind"], idea, row.get("slot", ""), row.get("credit", ""), track=track, label=row.get("idea", ""),
              attempt=2, first=row["id"]):
@@ -1026,7 +1027,7 @@ def _post_render(row: dict) -> int:
             row["kind"], row["caption"], prompt=row.get("prompt", ""), seconds=row.get("seconds") or 15,
             aspect=row.get("aspect") or "16:9", quote_url=row.get("quote", ""), slot=row.get("slot", ""),
             credit=row.get("credit", ""), grok_post=row.get("upscale_post") or row.get("post"),
-            grok_files=tuple(v for v in (row.get("video"),) if v))
+            grok_files=tuple(v for v in (row.get("video"),) if v), lines=bool(row.get("lines")))
     if outcome or outcome is WriteOutcome.UNCONFIRMED:
         render_store.update(row["id"], state="posted")
         _event(f"posted the {row['kind']} clip: {row['caption']}")
@@ -1059,6 +1060,10 @@ def run_studio_cycle():
     # 1b. A clip the Operator asked for in the lab group.
     made = _operator_clip(now, cfg)
     if made is not None:
+        return made
+    # 1c. The coach's post ideas, each at its time (2026-12-09: "follow everything the coach says we should do").
+    made = _coach_plan(now, cfg)
+    if made:
         return made
     # 2. The earliest open slot of the day.
     due = due_slot(now, cfg)
@@ -1122,12 +1127,18 @@ def run_studio_cycle():
                          label=slot.kind))
 
 
+def _passing(why: str) -> bool:
+    """A refusal that clears by itself today: the gap between studio posts, or the coach's hold on new originals
+    (2026-12-09: "Hold originals until 11:30 AM", "Next original: 11:45 AM")."""
+    return "apart" in why or "holds originals" in why
+
+
 def _start_refusal(kind: str) -> str:
     """Why a clip of `kind` may not start now. A 60 fps clip renders for a quarter of an hour before it can
-    post, so it may start inside the gap between studio posts; its post still waits for the gap
+    post, so it may start inside the gap between studio posts or the coach's hold; its post still waits for them
     (2026-12-05: each slot waited out the 40 minutes, then rendered)."""
     why = store.refusal(kind)
-    if why and settings.get("CREATIVE_60FPS") and kind in ("imagine", "watch") and "apart" in why:
+    if why and settings.get("CREATIVE_60FPS") and kind in ("imagine", "watch") and _passing(why):
         return ""
     return why
 
@@ -1158,6 +1169,77 @@ def _operator_clip(now, cfg):
         lab_chat.settle_idea(request["id"], "started")
         lab_chat.say(f"🎬 Rendering your clip now (60 fps, posts when ready): {idea['caption']}\n{idea.get('idea', '')}")
     return int(made)
+
+
+# The coach's post ideas (2026-12-09, the 10:45 AM report: "1 · Grok Imagine, cinematic ... · 11:45 AM (post this one
+# next)", "2 · Engagement text post ... · about 1:15 PM", "3 · Credited quote, @cb_doge ... · about 2:45 PM", each with a
+# Post or Quote button): a clip starts early enough to be ready at its time; a text post or a quote goes at its time.
+_PLAN_LEAD = timedelta(minutes=35)        # a 60 fps clip renders 20 to 30 minutes
+_PLAN_LATE = timedelta(hours=3)           # an idea not posted three hours past its time is left
+_COACH_CREDIT = re.compile(r"^[ \t]*made with @grok\b.*$", re.I | re.M)
+
+
+def _plan_key(item, now) -> str:
+    return f"coachplan/{now.date().isoformat()}/" + hashlib.sha1(item["text"].encode("utf-8")).hexdigest()[:10]
+
+
+def _plan_clip(item, cfg) -> dict:
+    """The coach's Grok Imagine idea as the studio's clip: its own prompt, its caption with our credit line."""
+    caption = _COACH_CREDIT.sub("", item["text"])
+    caption = re.sub(r"\n{3,}", "\n\n", "\n".join(" ".join(line.split()) for line in caption.strip().splitlines())).strip()
+    prompt = _finish_prompt(item.get("prompt", ""))
+    hit = cfg.excluded.search(caption + " " + item.get("title", ""))
+    if not caption or len(caption) > 280 or not prompt or hit or cfg.unrecognizable.search(prompt):
+        log.info("[STUDIO] Coach idea %s not made (%s): %r", item["n"], f"excluded word {hit.group(0)!r}" if hit
+                 else "a face Grok Imagine does not render well" if prompt and cfg.unrecognizable.search(prompt)
+                 else "no caption or prompt", caption[:120])
+        return {}
+    raw = item.get("prompt", "")
+    aspect = ("9:16" if re.search(r"\b9:16\b|\bvertical\b|\bportrait\b", raw, re.I)
+              else "1:1" if re.search(r"\b1:1\b|\bsquare\b", raw, re.I) else "16:9")
+    length = re.search(r"\b(6|10|15)[ -]?(?:s\b|sec|second)", raw, re.I)
+    seconds = int(length.group(1)) if length else settings.get("CREATIVE_IMAGINE_SECONDS")
+    return {"caption": caption, "prompt": prompt, "seconds": seconds, "aspect": aspect, "quote": "",
+            "idea": f"coach idea {item['n']}: {item['title']}"[:300], "still": "", "lines": True}
+
+
+def _coach_plan(now, cfg) -> int:
+    """One of the coach's post ideas whose time has come: its Grok Imagine clip started from its own prompt, or its
+    text post or credited quote posted by pressing its own Post or Quote button."""
+    for item in coach_ideas.planned():
+        key = _plan_key(item, now)
+        if key in store.slots_done(now) or key in render_store.slots_taken(now):
+            continue
+        at = item.get("at") or now
+        if now > at + _PLAN_LATE:
+            continue
+        if item["kind"] == "imagine":
+            if (now < at - _PLAN_LEAD or _start_refusal("imagine")
+                    or (settings.get("CREATIVE_60FPS") and not _room("imagine")) or not _may_try(key, 2, 900)):
+                continue
+            _tried(key)
+            idea = _plan_clip(item, cfg)
+            if not idea:
+                continue
+            with work_priority.scope(work_priority.REPLY):
+                return int(_make("imagine", idea, key, credit=cfg.credit, label=idea["idea"]))
+        if now < at or store.refusal("coach", item.get("quote", "")) or not _may_try(key, 2, 600):
+            continue
+        hit = cfg.excluded.search(item["text"] + " " + item.get("title", ""))
+        if hit:
+            log.info("[STUDIO] Coach idea %s not posted (excluded word %r): %r", item["n"], hit.group(0), item["text"][:120])
+            _tried(key); _tried(key)
+            continue
+        _tried(key)
+        log.info("[STUDIO] Coach idea %s (%s): pressing its %s button | %r", item["n"], item["title"][:80],
+                 "Quote" if item.get("quote") else "Post", item["text"][:120])
+        with work_priority.scope(work_priority.REPLY):
+            outcome = twitter_client.post_creative("coach", item["text"], quote_url=item.get("quote", ""), slot=key,
+                                                   coach_href=item["href"], page=settings.get("COACH_CHAT_URL"))
+        if outcome:
+            _event(f"posted the coach's idea {item['n']}: {item['text'][:120]}")
+        return int(bool(outcome))
+    return 0
 
 
 def _coach_extra(now, cfg) -> int:
