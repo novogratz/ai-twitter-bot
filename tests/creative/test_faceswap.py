@@ -1121,3 +1121,36 @@ def test_a_start_redothat_refuses_carries_redothat_s_own_reason(monkeypatch):
     with pytest.raises(redothat.RedothatError, match="redothat refused the start: .*Several faces at the start"):
         redothat.submit(CLIP, "Trump", max_seconds=30)
     assert "Start" not in clicks
+
+
+def test_a_clip_auto_refuses_starts_on_the_default_viggle_version(monkeypatch):
+    """2026-12-09, 12:28: redothat's Auto recipe refuses, by design, any clip whose start needs "Start anyway" ("No
+    Auto version is compatible with this video and these settings"); the default Viggle version takes it."""
+    from src.x import redothat
+    clicks, clock, recipe = [], [0.0], ["Auto"]
+    monkeypatch.setattr(redothat, "_open", lambda url: True)
+    monkeypatch.setattr(redothat, "_close_tab", lambda prefix: True)
+    monkeypatch.setattr(redothat, "require_active", lambda: None)
+    monkeypatch.setattr(redothat.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + max(s, 1)))
+    monkeypatch.setattr(redothat.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(redothat, "_click", lambda label, tags="button": clicks.append(label) or True)
+    monkeypatch.setattr(redothat, "_pick_profile", lambda p: True)
+    monkeypatch.setattr(redothat, "_started", lambda seconds=12: True)
+    monkeypatch.setattr(redothat, "_generation_page", lambda seconds=60: "/generation?id=af3a0c62-2ee6-888d-a1dd-8607945d9f38")
+    def step():
+        s = "3" if clicks.count("Continue") >= 2 else "2" if clicks.count("Continue") else "1"
+        return {"step": s, "faces": 1 if s == "1" and "Fetch" in clicks else None, "start": recipe[0] != "Auto",
+                "checking": False, "far": 0, "seconds": 12.0, "path": "/remake"}
+    monkeypatch.setattr(redothat, "_step", step)
+    def js(script, timeout=12):
+        if script is redothat._STEP3_SAID:
+            return ["No Auto version is compatible with this video and these settings."]
+        if script is redothat._MANUAL_VIGGLE:
+            recipe[0] = "Viggle 480 · v2"
+            return {"value": "6b1e", "name": "Viggle 480 · v2"}
+        if script is redothat._RECIPE_SHOWN:
+            return recipe[0]
+        return "ok"
+    monkeypatch.setattr(redothat, "_js", js)
+    started = redothat.submit(CLIP, "Trump", max_seconds=30)
+    assert started["id"] == "af3a0c62-2ee6-888d-a1dd-8607945d9f38" and "Start" in clicks

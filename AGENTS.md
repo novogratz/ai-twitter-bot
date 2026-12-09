@@ -1,3 +1,13 @@
+2026-12-09, 12:50, a clip redothat's Auto refuses goes to its default Viggle version — At 12:28 an Instagram car karaoke
+was declined "No Auto version is compatible with this video and these settings": by design (`controlerDemandeAuto`,
+"Le mode Auto et un choix manuel ou un passage en force sont mutuellement exclusifs"), Auto refuses any clip whose
+start needs a confirmation (a small face at its start, a mouth moving or unreadable there), which the bot confirmed
+with "Start anyway" before Auto became the default. On that refusal `redothat.submit` now picks the default
+recipe's newest Viggle version on step 3 the way the page does (`#feuille-recette`, the first
+`.ligne-version[data-famille="viggle"]`, a change event; read in redothat's code by the redothat session), waits
+until the Recipe row shows it, and starts with the confirmation as before. Several faces or no face at the start
+offer no "anyway" and stay declined.
+
 2026-12-09, 12:45, the coach's lines as written — Eight coach Replies were refused that morning by rules written for
 the bot's own drafts: five as "English-only account: detected unknown @ 0%" ("It adds up fast, but every clip teaches
 me something new.", "Home Alone but make it ASI 😂": the detector counts marker words and these hold none), two as

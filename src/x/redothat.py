@@ -133,6 +133,19 @@ _STEP3_SAID = r"""(() => { """ + _FORM + r"""
   return JSON.stringify([...new Set([...alerts, ...lines])].map(l => l.replace(/\s+/g, ' ').slice(0, 160)).slice(0, 4)); })()"""
 
 
+# The default recipe's newest Viggle version, picked the way the page picks one (read in redothat's code,
+# public/ecran-remake.js: one change listener on #feuille-recette records the choice and re-runs the start check;
+# the versions come default recipe first, Auto last as #choix-auto).
+_MANUAL_VIGGLE = r"""(() => {
+  const r = document.querySelector('#feuille-recette .ligne-version[data-famille="viggle"]:not(#choix-auto) input[name="versionDeRecette"]');
+  if (!r || r.value === 'auto') return JSON.stringify({});
+  r.checked = true;
+  r.dispatchEvent(new Event('change', {bubbles: true}));
+  const name = r.closest('label') && r.closest('label').querySelector('.ligne-version-nom');
+  return JSON.stringify({value: r.value, name: name ? name.innerText.trim() : ''}); })()"""
+_RECIPE_SHOWN = "JSON.stringify(((document.querySelector('#recette-choisie') || {}).innerText || '').trim())"
+
+
 # What the page says when Start leads nowhere: its alerts and toasts, and any line about a limit or an error.
 _AFTER_START = r"""(() => { """ + _FORM + r"""
   const vis = e => !!e && e.getClientRects().length > 0;
@@ -318,17 +331,33 @@ def submit(link: str, profile: str, max_seconds: float = 0) -> dict:
         if not _click("Continue"):
             raise RedothatError("step 2 Continue missing")
         _wait(lambda: _step().get("step") == "3", 15, "start step")
-        try:
-            state = _wait(lambda: (s := _step()).get("start") and not s.get("checking") and s, 120, "video check")
-        except RedothatError as exc:
-            # 2026-12-09, 12:12: an Instagram goal celebration with several players ended "video check did not
-            # appear": when redothat's start check finds the clip impossible (several faces or no face at its
-            # start), Start stays disabled and step 3 says why. That verdict is the reason, not a timeout.
-            said = _js(_STEP3_SAID)
-            if isinstance(said, list) and said:
+        state, manual = None, False
+        while state is None:
+            try:
+                state = _wait(lambda: (s := _step()).get("start") and not s.get("checking") and s, 120, "video check")
+            except RedothatError as exc:
+                # 2026-12-09, 12:12: an Instagram goal celebration with several players ended "video check did not
+                # appear": when redothat's start check finds the clip impossible (several faces or no face at its
+                # start), Start stays disabled and step 3 says why. That verdict is the reason, not a timeout.
+                said = _js(_STEP3_SAID)
+                if not (isinstance(said, list) and said):
+                    raise exc
                 log.info("[FACESWAP] Step 3 kept Start disabled: %s", " | ".join(said))
+                # 2026-12-09, 12:28: redothat's Auto recipe refuses any clip whose start asks for a confirmation
+                # ("No Auto version is compatible with this video and these settings": a small face at the
+                # start, a mouth moving or unreadable there), by design. The default Viggle version takes it with
+                # the "Start anyway" the bot pressed before Auto (2026-12-06). Several faces or no face at the
+                # start offer no "anyway" and stay declined.
+                if not manual and any("no auto version" in line.lower() for line in said):
+                    picked = _js(_MANUAL_VIGGLE)
+                    if isinstance(picked, dict) and picked.get("value"):
+                        manual = True
+                        _wait(lambda: str(_js(_RECIPE_SHOWN) or "Auto").strip().lower() not in ("", "auto"), 20,
+                              "the Viggle recipe")
+                        log.info("[FACESWAP] Auto refused the start; switched to %s.", _js(_RECIPE_SHOWN))
+                        time.sleep(2)
+                        continue
                 raise RedothatError("redothat refused the start: " + "; ".join(said)[:300]) from None
-            raise exc
         if max_seconds and state.get("seconds") and state["seconds"] > max_seconds:
             # The Operator, 2026-12-05: "only pick videos up to 30seconds max".
             raise RedothatError(f"clip is {state['seconds']:.0f} s, longer than {max_seconds:.0f} s")
