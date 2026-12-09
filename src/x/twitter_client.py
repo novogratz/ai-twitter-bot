@@ -2583,12 +2583,17 @@ def coach_link(href: str, kind: str, status_url: str) -> str:
         return href.strip().replace("https://twitter.com/", "https://x.com/", 1)
     if kind == "reply" and parsed.path == "/intent/post" and (query.get("in_reply_to") or [""])[0] == sid:
         return href.strip().replace("https://twitter.com/", "https://x.com/", 1)
+    if kind == "repost" and parsed.path == "/intent/retweet" and (query.get("tweet_id") or [""])[0] == sid:
+        return href.strip().replace("https://twitter.com/", "https://x.com/", 1)
     return ""
 
 
+# The same comment is listed report after report: the newest report's button is pressed, the last one on the page
+# (2026-12-09, 10:54: the first one, in an older report, scrolled the page up and the newest reports left it).
 _CLICK_COACH = r"""(() => {
   const want = HREF;
-  const a = [...document.querySelectorAll('a[href]')].find(e => e.getAttribute('href') === want);
+  const all = [...document.querySelectorAll('a[href]')].filter(e => e.getAttribute('href') === want);
+  const a = all[all.length - 1];
   if (!a) return 'none';
   a.scrollIntoView({block: 'center'});
   a.click();
@@ -2682,6 +2687,90 @@ def coach_like(status_url: str, like_href: str, *, page: str = "") -> LikeOutcom
     return confirmed_write.run(
         "LIKE", LikeOutcome, would=lambda: f"like {target} through the coach's link",
         rows=lambda: [(action_guard.LIKE, target)],
+        before_lock=(admit, confirmed_write.DRY_RUN_EXIT), under_lock=(admit,), steps=steps)
+
+
+# Read live, 2026-12-09: X's repost link shows the post under a "Welcome! Now you can repost that." sheet whose
+# confirmationSheetConfirm says "Repost"; a reposted post shows "unretweet".
+_COACH_REPOST = r"""(() => { const sid = %s, click = %s;
+  const vis = e => !!e && e.getClientRects().length > 0;
+  const art = [...document.querySelectorAll('article')].find(a => a.querySelector('a[href*="/status/' + sid + '"] time'));
+  if (!art) return 'loading';
+  if (art.querySelector('[data-testid="unretweet"]')) return 'reposted';
+  const confirm = [...document.querySelectorAll('[data-testid="confirmationSheetConfirm"]')].filter(vis);
+  if (confirm.length !== 1) return 'no_sheet';
+  if ((confirm[0].innerText || '').trim().toLowerCase() !== 'repost') return 'other_sheet';
+  if (!click) return 'ready';
+  confirm[0].click(); return 'clicked'; })()"""
+_POST_TEXT = r"""(() => { const sid = %s;
+  const art = [...document.querySelectorAll('article')].find(a => a.querySelector('a[href*="/status/' + sid + '"] time'));
+  return art ? ((art.querySelector('[data-testid="tweetText"]') || {}).innerText || '') : ''; })()"""
+
+
+def coach_repost(status_url: str, repost_href: str, *, page: str = "") -> WriteOutcome:
+    """Repost a post through the coach's own Repost button (the Operator, 2026-12-09: "follow everything the coach
+    says we should do"; its reports list REPOST actions). X's repost sheet is confirmed and SHIPPED needs the post to
+    show it reposted; a post already reposted is never pressed (a second press would undo it). Blocked accounts,
+    opt-outs and the studio's excluded topics still refuse it."""
+    from ..core import account, courtesy
+    from ..creative import config as creative_config
+    from ..guards import action_guard, active_hours, reply_admission, review_store
+    target = x_urls.canonical_status_url(status_url or "")
+    sid, author = x_urls.status_id(target or ""), x_urls.author(target or "")
+    link = coach_link(repost_href, "repost", target or "")
+
+    def admit():
+        if not target or not link or not author or author in account.own_handles():
+            return WriteOutcome.FAILED
+        if reply_admission.is_blocked_account(author) or review_store.opted_out(author) or not active_hours.may_reply():
+            return WriteOutcome.REFUSED
+        ok, why = action_guard.can_post(action_guard.WATCH_REPOST, target=target)
+        if not ok:
+            log.info("[COACH] Repost refused (%s): %s", why, target)
+            return WriteOutcome.REFUSED
+        return None
+
+    def read(click=False):
+        return safari._run_js(_COACH_REPOST % (json.dumps(sid), "true" if click else "false"), 10, log_prefix="[COACH]")
+
+    def steps():
+        if not _open_coach(link, (repost_href or "").strip(), page):
+            return WriteOutcome.FAILED
+        state = ""
+        for _ in range(16):
+            time.sleep(1.5)
+            state = read()
+            if state in ("reposted", "ready", "other_sheet"):
+                break
+        if state == "reposted":
+            log.info("[COACH] Already reposted: %s", target)
+            return WriteOutcome.REFUSED
+        if state != "ready":
+            log.info("[COACH] The coach's Repost link showed no Repost button (%s): %s", state or "unreadable", target)
+            return WriteOutcome.FAILED
+        text = safari._run_js(_POST_TEXT % json.dumps(sid), 10, log_prefix="[COACH]") or ""
+        try:
+            excluded = creative_config.load().excluded.search(text)
+        except Exception:
+            excluded = None
+        if excluded:
+            log.info("[COACH] Not reposted (excluded word %r): %s", excluded.group(0), target)
+            return WriteOutcome.REFUSED
+        if read(click=True) != "clicked":
+            return WriteOutcome.FAILED
+        for _ in range(5):
+            time.sleep(1.2)
+            if read() == "reposted":
+                log.info("[COACH] Reposted through the coach's link: %s", target)
+                return WriteOutcome.SHIPPED
+        log.info("[COACH] Pressed Repost on the coach's link but the post does not show it reposted: %s", target)
+        return WriteOutcome.UNCONFIRMED
+
+    if target and link:
+        courtesy.allow(target, ("like", "repost"))
+    return confirmed_write.run(
+        "REPOST", WriteOutcome, would=lambda: f"repost {target} through the coach's link",
+        rows=lambda: [(action_guard.WATCH_REPOST, target)],
         before_lock=(admit, confirmed_write.DRY_RUN_EXIT), under_lock=(admit,), steps=steps)
 
 

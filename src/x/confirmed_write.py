@@ -126,7 +126,8 @@ def _admit(tag: str, outcomes: type[O], would: Callable[[], str], rows: Rows,
         # Rows are read only when an allowance could apply: a refused write never reaches the ledger.
         permitted = (reply_selection.enabled()
                      or (tag == "LIKE" and (reply_parent_like.active() or courtesy.active()))
-                     or (tag == "FOLLOW" and growth_store.enabled()))
+                     or (tag == "FOLLOW" and growth_store.enabled())
+                     or (tag == "REPOST" and courtesy.active()))
         actions = rows() if permitted and tag in {"LIKE", "REPOST", "FOLLOW"} else []
         # 2026-12-05: the growth routine's follows of the accounts it picked, and its likes on their
         # pinned and recent posts (courtesy allowances for one exact status each).
@@ -134,6 +135,8 @@ def _admit(tag: str, outcomes: type[O], would: Callable[[], str], rows: Rows,
                 or not all((action == action_guard.LIKE and (reply_parent_like.allowed(target or "")
                                                              or courtesy.allowed(target or "", "like")))
                            or (action == action_guard.FOLLOW and growth_store.follow_allowed(target or ""))
+                           # 2026-12-09: a repost the coach asks for, that one status (twitter_client.coach_repost)
+                           or (action == action_guard.WATCH_REPOST and courtesy.allowed(target or "", "repost"))
                            or (reply_selection.enabled() and reply_selection.write_allowed(action, target or ""))
                            for action, target in actions)):
             log.info("[%s] Restricted Replies: this X action is disabled.", tag)

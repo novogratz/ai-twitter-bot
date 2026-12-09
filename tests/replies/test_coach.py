@@ -221,14 +221,14 @@ def test_a_document_report_yields_every_reply_and_like_the_coach_prepared():
         "kind": "comment", "section": "comment", "url": "https://x.com/suddenlyjon/status/2130496588015640961",
         "reply": "Good dance moves really do unite everyone.", "like": True, "star": False,
         "reply_href": "https://x.com/intent/post?text=Good%20dance%20moves%20really%20do%20unite%20everyone.&in_reply_to=2130496588015640961",
-        "like_href": "https://x.com/intent/like?tweet_id=2130496588015640961"}
+        "like_href": "https://x.com/intent/like?tweet_id=2130496588015640961", "repost_href": "", "political": False}
     assert by_id["2130493972229636318"]["like"] is False                      # "liked already": the Reply alone
     assert by_id["2130348999236276435"]["kind"] == "comment"                  # a reply to our reply: judged at the page
     assert "2130348999236276436" not in by_id                                 # never our own post
     assert by_id["2130348999236276437"] == {
         "kind": "comment", "section": "comment", "reply": "", "like": True, "star": False, "reply_href": "",
         "url": "https://x.com/wesley68205404/status/2130348999236276437",
-        "like_href": "https://x.com/intent/like?tweet_id=2130348999236276437"}
+        "like_href": "https://x.com/intent/like?tweet_id=2130348999236276437", "repost_href": "", "political": False}
     assert by_id["2130480583428149487"]["reply"] == "" and by_id["2130480583428149487"]["like"]
     assert by_id["2130447073271246900"]["kind"] == "post" and by_id["2130447073271246900"]["section"] == "friend"
     assert by_id["2130477387557027941"]["star"] and by_id["2130477387557027941"]["url"].startswith("https://x.com/jason/")
@@ -265,6 +265,8 @@ def doing(settings_override, monkeypatch):
     monkeypatch.setattr(twitter_client, "read_reply_source", lambda url: {"text": "the full source of " + url, "likes": 40})
     monkeypatch.setattr(coach.reply_pipeline, "reply_slot", lambda label, url: __import__("contextlib").nullcontext())
     monkeypatch.setattr(twitter_client, "coach_like", lambda url, href, **kw: done.append(("like", url, href)) or _Done("liked"))
+    monkeypatch.setattr(twitter_client, "coach_repost", lambda url, href, **kw: done.append(("repost", url, href))
+                        or _Done("shipped"))
     monkeypatch.setattr(twitter_client, "coach_reply", lambda url, href, **kw: done.append(
         ("reply", url, href, kw["comment"])) or _Done("shipped"))
     return done
@@ -513,3 +515,87 @@ def test_the_coach_holding_originals_holds_the_studio_until_that_time(monkeypatc
     now["t"] = datetime.fromisoformat("2026-12-09T11:31:00-05:00")
     assert "holds" not in creative_store.refusal("news")
     coach.coach_picks.hold_originals(None)
+
+
+def test_the_coach_page_is_scrolled_to_its_end_before_each_read_and_the_newest_button_pressed(monkeypatch):
+    """2026-12-09, 10:54: the first matching button, in an older report, scrolled the page up; the newest reports left
+    the page and the next read found the 9:22 AM report last."""
+    import json as _json
+    from src.x import coach_page, twitter_client
+    page = "https://grok.com/bot/d7ee6dcd-f772-4704-8d09-c21c3fde8ee5"
+    calls = []
+
+    def coach_js(js, where, timeout_s=30):
+        calls.append("bottom" if js is coach_page._GROK_BOTTOM else "read" if js is coach_page._READ_GROK else js)
+        return _json.dumps({"text": DOCUMENT}) if js is coach_page._READ_GROK else "1"
+
+    monkeypatch.setattr(coach_page.safari, "run_js_in_coach_page", coach_js)
+    monkeypatch.setattr(coach_page.time, "sleep", lambda s: None)
+    assert "(Toronto time)" in coach_page._grok_text(page) and calls == ["bottom", "bottom", "read"]
+    assert "all[all.length - 1]" in twitter_client._CLICK_COACH
+
+
+FOCUSED = """@thesimaximalist · 10:45 AM (Toronto time) · focused report
+
+⚡ ACTION LIST
+
+REPLY  [[x.com/intent/post|https://x.com/intent/post?text=Ha%2C%20too%20busy%20winning&in_reply_to=2130689411092468192]]  · TEXT: Ha, too busy winning
+
+LIKE  [[x.com/intent/like|https://x.com/intent/like?tweet_id=2130689411092468192]]
+
+REPOST  [[x.com/intent/retweet|https://x.com/intent/retweet?tweet_id=2130679268384588185]]
+
+🚀 ELON PLAY
+
+• @elonmusk · "Merry Christmas" quoting Tesla's 2026 Holiday Release · 19.9K likes, 7h 19m
+
+"Merry Christmas! Santa Mode is going to be legendary"
+
+→  [[Reply|https://x.com/intent/post?text=Merry%20Christmas%21&in_reply_to=2130579650699268208]]  ·  [[Like|https://x.com/intent/like?tweet_id=2130579650699268208]]
+
+💬 NEW COMMENTS
+
+• @ig_won6946 (25) · on "How is Donald J. Trump so good at everything?" · He's too busy to notice. · 3m
+
+"Ha, too busy winning"
+
+→  [[Reply|https://x.com/intent/post?text=Ha%2C%20too%20busy%20winning&in_reply_to=2130689411092468192]]  ·  [[Like|https://x.com/intent/like?tweet_id=2130689411092468192]]
+
+🤝 BIG FRIENDS
+
+• @cb_doge (1.9M) · meme friend · "A mom's trust is a pretty good benchmark for Grok." · 220 likes · 43m
+
+"Moms don't care about benchmarks"
+
+→  [[Reply|https://x.com/intent/post?text=Moms&in_reply_to=2130679268384588185]]  ·  [[Like|https://x.com/intent/like?tweet_id=2130679268384588185]]  ·  [[Repost|https://x.com/intent/retweet?tweet_id=2130679268384588185]]
+
+• @JeffXmemes (45.6K) · VIP · rally meme (political, Repost only) · liked already · 1h 45m
+
+→  [[Repost|https://x.com/intent/retweet?tweet_id=2130663540537372762]]  · liked already
+
+🎯 SMART REPLIES
+
+• @Dexerto (1.5M) · Rockstar on GTA 6 NPCs · 44m
+
+"Every NPC is the main character."
+
+→  [[Reply|https://x.com/intent/post?text=Every%20NPC&in_reply_to=2130678888913043494]]  ·  [[Like|https://x.com/intent/like?tweet_id=2130678888913043494]]
+
+🎬 POST IDEAS
+"""
+
+
+def test_the_focused_report_is_read_whole_its_reposts_too():
+    """2026-12-09, 10:45: the coach's "focused report" (⚡ ACTION LIST, 🚀 ELON PLAY, 💬 NEW COMMENTS, 🎯 SMART
+    REPLIES); the bot knew only the older section names and read 9 of its 22 actions."""
+    found = {a["url"].split("/")[3]: a for a in coach.actions(FOCUSED)}
+    assert set(found) == {"elonmusk", "ig_won6946", "cb_doge", "jeffxmemes", "dexerto"}
+    assert found["ig_won6946"]["kind"] == "comment" and found["elonmusk"]["kind"] == "post"
+    assert found["dexerto"]["kind"] == "post" and found["cb_doge"]["repost_href"].endswith("2130679268384588185")
+    assert found["jeffxmemes"]["political"] and not found["jeffxmemes"]["like"] and not found["jeffxmemes"]["reply"]
+
+
+def test_a_repost_the_coach_marks_political_is_not_made(monkeypatch):
+    monkeypatch.setattr(coach.twitter_client, "coach_repost", lambda *a, **k: pytest.fail("reposted a political post"))
+    jeff = [a for a in coach.actions(FOCUSED) if a["url"].split("/")[3] == "jeffxmemes"][0]
+    assert coach._repost(jeff) == "done"

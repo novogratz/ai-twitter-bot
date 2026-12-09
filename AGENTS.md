@@ -1,3 +1,17 @@
+2026-12-09, 11:25, the coach's focused report, its reposts, its newest buttons — From 10:45 the coach writes a
+"focused report": an ⚡ ACTION LIST (REPLY, LIKE, REPOST and POST buttons in its order), then 🚀 ELON PLAY,
+💬 NEW COMMENTS, 🤝 BIG FRIENDS, 🎯 SMART REPLIES and 🎬 POST IDEAS. The bot knew only the older section names and read
+9 of its 22 actions: `coach.actions` reads the new ones (a header is a line of 60 characters at most) and each item's
+[[Repost|x.com/intent/retweet?tweet_id=ID]]. A Repost presses the coach's button and X's "Repost" sheet
+(`twitter_client.coach_repost`, read live: "Welcome! Now you can repost that.", confirmationSheetConfirm "Repost"),
+needs the post to show `unretweet`, never presses a post already reposted (a second press would undo it), and goes in
+the ledger as `watch_repost`; the restricted-Replies gate and `can_post` admit it for that one status
+(`courtesy.allow(..., ("like", "repost"))`). An item the coach itself marks political ("@JeffXmemes · rally meme
+(political, Repost only)") and a post with a studio excluded word are not reposted. At 10:54 the bot read the 9:22 AM
+report after the 10:12 one: the same comment is listed report after report and the click pressed the first matching
+button, in an older report, so the page scrolled up and the newest reports left it; the newest (last) button is
+pressed now, and the page is scrolled to its end before each read.
+
 2026-12-09, 11:05, nothing paused; the coach's ideas and every comment it lists — Benoit at 10:55, after the
 coach's buttons went live: "i dont want to pause anything follow everything the coach says we should do". Locally
 `CREATIVE_IMAGINE_PAUSED_UNTIL` is blank again (the 01:45 pause until Sunday is lifted), `CREATIVE_IMAGINE_PER_DAY=10`

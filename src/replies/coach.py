@@ -74,7 +74,7 @@ def actions(report: str) -> list:
     [{"kind": "comment" | "post", "section", "url", "reply": the coach's line or "", "like": bool,
       "star": bool}]: "comment" for the unanswered comments on our posts, "post" for the big friends and
     the big posts to answer. Post ideas, quotes, reposts and links to other sites are left out."""
-    section, handle, star, liked, out, seen = "", "", False, False, [], set()
+    section, handle, star, liked, political, out, seen = "", "", False, False, False, [], set()
     own = set()
     try:
         from ..core import account
@@ -84,26 +84,30 @@ def actions(report: str) -> list:
     for line in (report or "").splitlines():
         line = line.strip()
         upper = line.upper()
-        if "UNANSWERED COMMENTS" in upper:
+        # 2026-12-09, 10:45: a "focused report" (⚡ ACTION LIST, 🚀 ELON PLAY, 💬 NEW COMMENTS, 🤝 BIG FRIENDS,
+        # 🎯 SMART REPLIES, 🎬 POST IDEAS); the bot knew only the older names and read 9 of its 22 actions.
+        header = len(line) <= 60
+        if header and ("UNANSWERED COMMENTS" in upper or "NEW COMMENTS" in upper):
             section = "comment"
             continue
-        if "BIG FRIENDS" in upper:
+        if header and "BIG FRIENDS" in upper:
             section = "friend"
             continue
-        if re.fullmatch(r"[^\w]*REPLIES[^\w]*", upper):
+        if header and (re.fullmatch(r"[^\w]*(?:SMART )?REPLIES[^\w]*", upper) or "ELON PLAY" in upper):
             section = "post"
             continue
-        if "POST IDEAS" in upper or "DO THIS NOW" in upper:
-            section = ""
+        if header and ("POST IDEAS" in upper or "DO THIS NOW" in upper or "ACTION LIST" in upper):
+            section = ""            # the action list repeats the items below, with their context
             continue
         bullet = _BULLET.match(line)
         if bullet:
             star, handle = bool(bullet.group(1)), bullet.group(2).lower()
             liked = "liked already" in line.lower()
+            political = "political" in line.lower()
             continue
         if not section or "[[" not in line:
             continue
-        reply, like, post, sid, like_only, reply_href, like_href = "", False, "", "", {}, "", ""
+        reply, like, post, sid, like_only, reply_href, like_href, repost_href = "", False, "", "", {}, "", "", ""
         for label, href in _LINK.findall(line):
             label = label.strip()
             path, query = _x_link(href)
@@ -114,6 +118,9 @@ def actions(report: str) -> list:
             elif path == "/intent/like" and label.lower() == "like":
                 sid = sid or (query.get("tweet_id") or [""])[0]
                 like, like_href = True, href.strip()
+            elif path == "/intent/retweet" and label.lower() == "repost":
+                sid = sid or (query.get("tweet_id") or [""])[0]
+                repost_href = href.strip()
             elif path == "/intent/like" and label.startswith("@"):
                 # A "Like only" list: one link per person, the handle as its label.
                 like_only[(query.get("tweet_id") or [""])[0]] = (label[1:].split()[0], href.strip())
@@ -123,20 +130,21 @@ def actions(report: str) -> list:
         if sid.isdigit():
             url = post if post and x_urls.status_id(post) == sid else x_urls.canonical_status_url(
                 f"https://x.com/{handle}/status/{sid}" if handle else "")
-            rows.append((url, reply, like and not liked, reply_href if reply else "", like_href))
+            rows.append((url, reply, like and not liked, reply_href if reply else "", like_href, repost_href))
         for like_id, (who, href) in like_only.items():
             if like_id.isdigit():
-                rows.append((x_urls.canonical_status_url(f"https://x.com/{who}/status/{like_id}"), "", True, "", href))
-        for url, text, want_like, reply_link, like_link in rows:
+                rows.append((x_urls.canonical_status_url(f"https://x.com/{who}/status/{like_id}"), "", True, "", href, ""))
+        for url, text, want_like, reply_link, like_link, repost_link in rows:
             if not url or x_urls.author(url) in own:
                 continue
             kind = "comment" if section == "comment" else "post"
             key = f"{kind}:{x_urls.status_id(url)}"
-            if key in seen or not (text or want_like):
+            if key in seen or not (text or want_like or repost_link):
                 continue
             seen.add(key)
             out.append({"kind": kind, "section": section, "url": url, "reply": text, "like": want_like,
-                        "star": star and section == "post", "reply_href": reply_link, "like_href": like_link})
+                        "star": star and section == "post", "reply_href": reply_link, "like_href": like_link,
+                        "repost_href": repost_link, "political": political})
     return out
 
 
@@ -317,7 +325,27 @@ def _comment(action, budget) -> str:
     return _reply(action, budget, comment=True)
 
 
+def _repost(action) -> str:
+    """The coach's Repost button, when its report asks for one (2026-12-09: "follow everything the coach says we should
+    do"). A post the coach itself marks political is not reposted: the Account stays off politics."""
+    href = action.get("repost_href")
+    if not href:
+        return "done"
+    if action.get("political"):
+        log.info("[COACH] Not reposted, the coach marks it political: %s", action["url"])
+        return "done"
+    outcome = twitter_client.coach_repost(action["url"], href, page=_page())
+    _drawn(outcome)
+    return _failed(action) if getattr(outcome, "name", "") == "FAILED" else "done"
+
+
 def _post(action, budget) -> str:
+    """A big post: the coach's Like and Reply (`_answer`), then its Repost when the report asks for one."""
+    result = _answer(action, budget)
+    return _repost(action) if result == "done" else result
+
+
+def _answer(action, budget) -> str:
     """A big post: its full source passes the Reply source checks (a coach pick lifts what core.coach_picks names),
     then the coach's Like link and Reply link."""
     from ..guards import replied_store, reply_selection
