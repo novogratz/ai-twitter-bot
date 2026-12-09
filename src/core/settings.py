@@ -355,6 +355,9 @@ _declare("GROWTH_MINUTES", int, 10, "Minutes between two growth routine turns; o
 _declare("CREATIVE_LIFE_PER_DAY", int, 0, "Most short funny everyday-life posts in the persona's voice per Toronto day (Operator, 2026-12-05: \"Bring posts funny like 'Bought gta6 for my sons today ...'\").", floor=0, ceiling=6)
 _declare("CREATIVE_STARTUP_IMAGINE", bool, False, "One Grok Imagine post right after each start, outside the slots, still under the daily ceilings and the 40-minute spacing (Operator, 2026-12-05: \"1 grok imagine ... directly when we start\").")
 _declare("FACESWAP_FRAME_CHECK", bool, False, "Before a searched clip goes to redothat, read its opening frame (X's video poster) with the review model and skip a poor or unsafe face-swap source (Operator, 2026-12-07: \"For ReDoThat we going to need better ones\"). Links sent in the lab group skip it.")
+_declare("FACESWAP_BEST_START", bool, False,
+         "Start each face-swap clip at the first second where redothat's face floor holds (bin/redothat_start.sh, "
+         "yt-dlp and the redothat clone, ~/redothat-work/redothat by default), with '#t=' on the link.")
 _declare("FACESWAP_MAX_SECONDS", int, 30, "Longest clip a face swap starts on, read on redothat before Start (Operator, 2026-12-05: \"only pick videos up to 30seconds max\").", floor=5, ceiling=120)
 _declare("FACESWAP_REPORT_MINUTES", int, 30, "Minutes between the lab group's report of today's five best face-swap posts (views, likes, replies, reposts).", floor=10, ceiling=240)
 _declare("FACESWAP_MIN_RATING", int, 7, "A face-swap remake is posted only when the frame review rates it this high out of 10 (Operator, 2026-12-05: a semi-failed swap \"we may or may not post it, you have to give it a rating on /10 and if you think we should post we post\").", floor=1, ceiling=10)

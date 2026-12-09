@@ -1289,3 +1289,29 @@ def test_the_lab_answers_know_the_prs_merged_today(monkeypatch):
     assert text == "owner/tool: 1 merged today: #2 Repaint a refused key"
     assert "merged:>=2026-12-09" in calls[0] and "owner/tool" in calls[0]
     assert faceswap._merged_today(datetime(2026, 12, 9, 15, 1)) == text and len(calls) == 1     # read once in ten minutes
+
+
+def test_a_clip_starts_at_its_best_face_when_redothat_s_floor_holds_later(monkeypatch, settings_override, tmp_path):
+    """2026-12-09: in 32 of 78 remakes the painted key never took, half of them because the face at 0 s was under 70%
+    of its best size; redothat reads a start from the link ("#t="). No start found: the link stays as it was."""
+    import subprocess
+    from pathlib import Path
+    from src.creative import faceswap
+    settings_override(FACESWAP_BEST_START=True)
+    monkeypatch.setattr("src.core.llm_client._cli_path", lambda name: "/usr/bin/" + name)
+    verdict = ['{"start": 1.5, "taille_a_0": 120, "taille_au_depart": 200, "motifs_a_0": ["visage_debut_trop_petit"]}']
+    def run(args, **kw):
+        if "yt-dlp" in args:
+            out = args[args.index("-o") + 1].replace("%(ext)s", "mp4")
+            Path(out).write_bytes(b"mp4")
+            return subprocess.CompletedProcess(args, 0, "", "")
+        return subprocess.CompletedProcess(args, 0, verdict[0] + "\n", "")
+    monkeypatch.setattr(subprocess, "run", run)
+    assert faceswap._best_start(CLIP) == 1.5
+    verdict[0] = '{"start": 0, "taille_a_0": 318, "taille_au_depart": 318, "motifs_a_0": []}'
+    assert faceswap._best_start(CLIP) is None                      # the face is fine at 0 s
+    verdict[0] = '{"start": null, "taille_a_0": 40, "taille_au_depart": null, "motifs_a_0": ["plusieurs_visages"]}'
+    assert faceswap._best_start(CLIP) is None                      # no start: the clip still goes, as before
+    assert faceswap._best_start(CLIP + "#t=2") is None             # a link that already names its start
+    settings_override(FACESWAP_BEST_START=False)
+    assert faceswap._best_start(CLIP) is None
