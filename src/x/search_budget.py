@@ -20,6 +20,8 @@ of the last 15 minutes and any pause), read once per process.
 import threading
 import time
 from collections import deque
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 from ..core import settings, work_priority
 from ..core.logger import log
@@ -28,6 +30,21 @@ from ..core.state_store import DISPOSABLE, StateFile
 WINDOW_SECONDS = 15 * 60
 WATCH_RESERVE = 10        # the watched author's search, every 90 s: ten a window
 ROUTINE_RESERVE = 20      # what routine searches leave for the Reply searches and the watch
+
+# 2026-12-09, 13:15: the Reply lanes' searches (the major AI authors, the hot and creator searches) run at background
+# priority, so they waited at 24 of 44 like routine searches while the face-swap and studio searches shared it. A search
+# made to find Reply candidates counts as a Reply search, whatever its place in Safari's queue.
+_purpose: ContextVar = ContextVar("search_purpose", default="")
+
+
+@contextmanager
+def for_replies():
+    token = _purpose.set("reply")
+    try:
+        yield
+    finally:
+        _purpose.reset(token)
+
 
 STATE = StateFile("x_search_budget.json", {"calls": [], "paused_until": 0.0}, DISPOSABLE)
 
@@ -64,6 +81,8 @@ def refusal(cost: int = 1) -> str:
     now = time.time()
     limit = settings.get("X_SEARCHES_PER_15_MIN")
     priority = work_priority.current_priority()
+    if _purpose.get() == "reply":
+        priority = min(priority, work_priority.REPLY)
     reserve = 0 if priority <= work_priority.WATCH else WATCH_RESERVE if priority == work_priority.REPLY else ROUTINE_RESERVE
     with _lock:
         _prune(now)

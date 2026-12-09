@@ -1194,3 +1194,26 @@ def test_a_remake_without_sound_is_judged_and_named_silent(monkeypatch):
     verdict = faceswap.review(Path("/tmp/silent.mp4"), "Elon Musk", "car karaoke")
     assert verdict["rating"] == 3 and verdict["post"] is False
     assert verdict["why"].startswith("the remake has no sound")
+
+
+def test_a_silent_redothat_tab_is_closed_before_a_page_opens(monkeypatch):
+    """2026-12-09, 13:23: a generation page stopped answering (100% CPU); every redothat step targets the first
+    redothat tab, so each one timed out there, opened another tab and left the silent one open."""
+    from src.x import redothat, safari as _safari
+    tabs = ["hung"]
+    closed = []
+    def run_js(script, timeout=12, log_prefix="", target_prefix=""):
+        if not tabs:
+            return "__no_tab__"
+        if tabs[0] == "hung":
+            return ""
+        if "location.href, document.readyState" in script:
+            return json.dumps([tabs[0], "complete"])
+        return '"ok"'
+    monkeypatch.setattr(_safari, "_run_js", run_js)
+    monkeypatch.setattr(redothat, "_close_tab", lambda prefix: closed.append(prefix) or (tabs.pop(0) if tabs else None) or True)
+    monkeypatch.setattr(_safari, "open_background_tab", lambda url: tabs.append(url) or True)
+    monkeypatch.setattr(redothat.time, "sleep", lambda s: None)
+    url = redothat.HOST + "/generation?id=0f39d6ad-fdaf-4d17-b2c7-bbe7c51cb231"
+    assert redothat._open(url) is True
+    assert closed == [redothat.HOST + "/"] and tabs == [url]

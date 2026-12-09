@@ -233,9 +233,11 @@ def prioritize(candidates, *, diversify_authors=False, ordinary=False):
 def scrape(label: str, what: str, read: Callable[..., list | None], *args, **kwargs) -> list:
     """A job's scrape, `read(*args, **kwargs)`. A failed one reads as nothing
     found; bedtime and an unreadable state file end the cycle."""
+    from ..x import search_budget
     start = time.monotonic()
     try:
-        found = read(*args, **kwargs) or []
+        with search_budget.for_replies():
+            found = read(*args, **kwargs) or []
     except (OutsideActiveHours, StateUnreadable):
         reply_diagnostics.record("discovery", "interrupted", time.monotonic() - start)
         raise
