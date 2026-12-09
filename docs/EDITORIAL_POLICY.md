@@ -2859,3 +2859,7 @@ from 8/10.
 just click on like click on reply etc". The coach is read on its grok.com page; each Like and Reply presses that
 page's own button, then X's Like or Reply on the page it opens. The coach's hold on originals stops every studio post
 and face swap until its time; comment answers are one short real sentence, never an emoji alone.
+
+2026-12-09, 11:05, nothing paused — Benoit: "i dont want to pause anything follow everything the coach says we
+should do". The Grok Imagine pause until December 13 is lifted (ten a day, the coach's ideas among them, still posted
+from 8/10), and the coach's listed comments are answered past four a person a day.

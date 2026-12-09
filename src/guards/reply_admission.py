@@ -128,7 +128,7 @@ def judge_parent(url: str, *, debate_turn: bool = False, is_reply: bool = False)
     return Verdict(None, author=author)
 
 
-def judge_comment(url: str) -> Verdict:
+def judge_comment(url: str, *, coach: bool = False) -> Verdict:
     """May the account thank the author of this comment on one of its posts?
 
     Operator, 2026-11-25: "always reply 1 time when people reply on our posts".
@@ -154,8 +154,10 @@ def judge_comment(url: str) -> Verdict:
     startup = judge_startup()
     if not startup:
         return Verdict(startup.refusal, startup.reason, author)
+    # The Operator, 2026-12-09, asked whether the coach's comments past four a person a day may be answered: "i dont
+    # want to pause anything follow everything the coach says we should do". A coach answer keeps every other check.
     ok, why = action_guard.can_debate_turn(author)
-    if not ok:
+    if not ok and not coach:
         return Verdict(Refusal.DEBATE_TURN_CAP, why, author)
     from . import reply_budget
     if why := reply_budget.refusal(url, comment=True):
@@ -172,7 +174,7 @@ COACH_THANKS_MAX_CHARS, COACH_THANKS_MAX_WORDS = 160, 30
 def judge_thanks(url: str, draft: str, recent: tuple = (), *, coach: bool = False) -> Verdict:
     """The comment and the final text of a thank-you; `recent` holds the last ones sent; `coach` for the
     coach's ready line."""
-    verdict = judge_comment(url)
+    verdict = judge_comment(url, coach=coach)
     if not verdict:
         return verdict
     author = verdict.author

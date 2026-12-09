@@ -246,8 +246,9 @@ watched post a short warm Reply fits is answered, politics and the other exclusi
 
 **2026-12-07:** daily Grok Imagine series (`[series.*]` in creative.toml: couple, gta, cinematic, remake), Elon and
 Optimus the stars without Trump, no narrator (spoken lines are screenplay lines, the name then the quoted line; a review that hears a narrator, or speech that is none of the scripted lines in the transcript, fails the clip); a comment on our post is liked
-**2026-12-09:** Grok Imagine paused until December 13 (`CREATIVE_IMAGINE_PAUSED_UNTIL`), then one clip a day at
-the level of the October 6 WoW Forever post (894.7K views), posted only from 8/10.
+**2026-12-09:** `CREATIVE_IMAGINE_PAUSED_UNTIL` can pause Grok Imagine until a date (blank locally since 11:05,
+"i dont want to pause anything"); clips are rated against the October 6 WoW Forever post (894.7K views) and posted
+from 8/10.
 before it is answered, and friendly comments are answered even under a political post; a coach pick passes an
 unknown-language post and the watched author's post. With `FACESWAP_FRAME_CHECK` a searched face-swap clip's opening frame is read
 before redothat, and a poor or unsafe source never takes a render. A comment answer follows its own rules, without the shared Reply delivery
