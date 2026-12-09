@@ -1173,3 +1173,24 @@ def test_a_remake_whose_new_face_lands_on_a_second_person_is_not_posted(monkeypa
                                                                  "flattering": True, "safe": True, "notes": "", "suggestion": ""}, None))
     verdict = faceswap.review(Path("/tmp/x.mp4"), "Donald Trump", "goal celebration")
     assert verdict["post"] is False and verdict["why"] == "the new face lands on a second person"
+
+
+def test_a_remake_without_sound_is_judged_and_named_silent(monkeypatch):
+    """2026-12-09, 13:20: redothat returned a remake without its sound track; the strict probe refused it and the bot
+    rated it 0/10 "unreadable video" on redothat. Its frames are judged, and the missing sound is the reason."""
+    from pathlib import Path
+    from src.creative import faceswap
+    from src.video import codex_session, media, repost_review
+    def strict(path, cfg):
+        raise media.UnsupportedMedia("unsupported duration, audio, rotation, aspect, dimensions or genuine frame rate")
+    monkeypatch.setattr(media, "probe", strict)
+    monkeypatch.setattr(media, "bounded_command", lambda args, **k: json.dumps(
+        {"format": {"duration": "13.7"}, "streams": [{"codec_type": "video", "width": 1080, "height": 1920}]}))
+    monkeypatch.setattr(media, "ffmpeg", lambda args, cfg: Path(args[-1]).write_bytes(b"jpg"))
+    monkeypatch.setattr(repost_review, "_sheets", lambda frames, folder: [])
+    monkeypatch.setattr(codex_session, "call", lambda *a, **k: ({"rating": 3, "swap_visible": False, "one_person": True,
+                                                                 "flattering": True, "safe": True, "notes": "same moustache",
+                                                                 "suggestion": ""}, None))
+    verdict = faceswap.review(Path("/tmp/silent.mp4"), "Elon Musk", "car karaoke")
+    assert verdict["rating"] == 3 and verdict["post"] is False
+    assert verdict["why"].startswith("the remake has no sound")

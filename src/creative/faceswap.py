@@ -194,10 +194,16 @@ def review(path, person: str, source_text: str) -> dict:
     from ..video.repost_review import _sheets
     from ..video.store import Store
     vcfg, vstore = video_config.load(), Store()
+    silent = False
     try:
         info = media.probe(path, vcfg)
     except Exception as exc:
-        return {"rating": 0, "post": False, "why": f"unreadable video ({type(exc).__name__})"}
+        # 2026-12-09, 13:20: a remake redothat returned without its sound track was rated 0/10 "unreadable video" on
+        # redothat, which told Pierre nothing. Its frames are still judged; the missing sound is the reason.
+        info = _video_only(path)
+        if not info:
+            return {"rating": 0, "post": False, "why": f"unreadable video ({type(exc).__name__})"}
+        silent = not info["audio"]
     with tempfile.TemporaryDirectory(prefix="faceswap-review-") as directory:
         folder = Path(directory)
         frames = []
@@ -247,7 +253,8 @@ def review(path, person: str, source_text: str) -> dict:
             if not verdict:
                 return {"rating": 0, "post": False, "retry": True, "why": f"review unavailable ({type(exc).__name__})"}
     rating = int(verdict.get("rating") or 0)
-    why = ("not safe to post" if verdict.get("safe") is not True
+    why = ("the remake has no sound: redothat returned the video without its audio track" if silent
+           else "not safe to post" if verdict.get("safe") is not True
            else "the person does not come across well" if verdict.get("flattering") is not True
            else "the swap is not visible" if verdict.get("swap_visible") is not True
            else "the new face lands on a second person" if verdict.get("one_person") is False
@@ -255,6 +262,22 @@ def review(path, person: str, source_text: str) -> dict:
            if rating < settings.get("FACESWAP_MIN_RATING") else "")
     return {"rating": rating, "notes": str(verdict.get("notes") or ""), "suggestion": str(verdict.get("suggestion") or ""),
             "post": not why, "why": why}
+
+
+def _video_only(path) -> dict:
+    """Duration, size and whether a sound track exists, for a remake the strict video probe refuses."""
+    from ..video import media
+    try:
+        data = json.loads(media.bounded_command(["ffprobe", "-v", "error", "-show_format", "-show_streams", "-of",
+                                                 "json", str(path)], timeout=30))
+        video = next(s for s in data["streams"] if s["codec_type"] == "video")
+        duration = float(data["format"]["duration"])
+    except Exception:
+        return {}
+    if not 0.5 <= duration <= 600:
+        return {}
+    return {"duration": duration, "width": int(video.get("width") or 0), "height": int(video.get("height") or 0),
+            "audio": any(s["codec_type"] == "audio" for s in data["streams"])}
 
 
 _SWAP_KEYS = ("rating", "swap_visible", "one_person", "flattering", "safe", "notes", "suggestion")
