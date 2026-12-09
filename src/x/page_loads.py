@@ -26,7 +26,9 @@ ROUTINE_RESERVE = 30
 STATE = StateFile("x_page_loads.json", {"loads": []}, DISPOSABLE)
 _lock = threading.Lock()
 _loads: deque = deque()      # wall-clock times of the X app loads
-_state = {"loaded": False, "logged": 0.0}
+_state = {"loaded": False, "logged": 0.0, "reported": 0.0}
+_by_job: dict = {}          # job label -> X page loads since the last report
+REPORT_SECONDS = 600
 
 
 def _prune(now: float) -> None:
@@ -82,6 +84,16 @@ def take(url: str, label: str = "") -> bool:
             return False
         _loads.append(now)
         STATE.write({"loads": list(_loads)})
+        job = work_priority.current_job()
+        _by_job[job] = _by_job.get(job, 0) + 1
+        if not _state["reported"]:
+            _state["reported"] = now
+        elif now - _state["reported"] >= REPORT_SECONDS:
+            report = ", ".join(f"{name} {n}" for name, n in sorted(_by_job.items(), key=lambda kv: -kv[1]))
+            _by_job.clear()
+            _state["reported"] = now
+            log.info("[SAFARI] X page loads in the last 10 min: %s (%d in the last 15 min, limit %d).",
+                     report, len(_loads), limit)
     return True
 
 
@@ -89,4 +101,5 @@ def reset() -> None:
     """Forget the count in memory (tests); the next use reads `x_page_loads.json` again."""
     with _lock:
         _loads.clear()
-        _state.update(loaded=False, logged=0.0)
+        _by_job.clear()
+        _state.update(loaded=False, logged=0.0, reported=0.0)

@@ -57,3 +57,14 @@ def test_safari_is_not_restarted_while_x_s_budget_is_spent(clock, monkeypatch):
     monkeypatch.setattr(safari_hygiene, "_quit_safari", lambda: pytest.fail("Safari must not be restarted"))
     monkeypatch.setattr(safari_hygiene, "require_active", lambda: None)
     assert safari_hygiene.restart_safari(reason="black_screen_recovery") is False
+
+
+def test_the_loads_are_reported_by_job_every_ten_minutes(clock, caplog):
+    import logging
+    with work_priority.job("coach"):
+        page_loads.take("https://x.com/a/status/1")
+    clock["t"] += 601
+    with caplog.at_level(logging.INFO):
+        page_loads.take("https://x.com/home")
+    assert any("X page loads in the last 10 min: " in r.getMessage() and "coach 1" in r.getMessage() for r in caplog.records)
+
