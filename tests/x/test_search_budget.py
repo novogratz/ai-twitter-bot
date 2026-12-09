@@ -78,3 +78,18 @@ def test_a_restart_keeps_the_searches_x_still_counts(monkeypatch, settings_overr
     assert search_budget.used() == 20
     now["t"] += 601
     assert search_budget.used() == 0
+
+
+def test_a_search_for_reply_candidates_counts_as_a_reply_search(monkeypatch, settings_override):
+    """2026-12-09, 13:15: the Reply lanes' searches ran at background priority and waited at 24 of 44 like routine
+    ones; a search made to find Reply candidates keeps only the watch's reserve."""
+    settings_override(X_SEARCHES_PER_15_MIN=44)
+    now = {"t": 1_800_000_000.0}
+    monkeypatch.setattr(search_budget.time, "time", lambda: now["t"])
+    for i in range(24):
+        assert search_budget.take(f"routine {i}")
+    assert not search_budget.take("routine 25")
+    with search_budget.for_replies():
+        for i in range(10):
+            assert search_budget.take(f"reply {i}")
+        assert not search_budget.take("reply 11")

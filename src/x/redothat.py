@@ -42,9 +42,23 @@ def _js(script: str, timeout: int = 12):
         return raw
 
 
+def _ping() -> str:
+    """"ok" when redothat's tab answers, "none" when no redothat tab is open, "hung" when one is open and silent."""
+    raw = safari._run_js("JSON.stringify('ok')", 8, log_prefix="[FACESWAP]", target_prefix=HOST)
+    return "none" if raw == "__no_tab__" else "ok" if raw == '"ok"' else "hung"
+
+
 def _open(url: str) -> bool:
     """Show `url` in redothat's own tab, added at the end of the front window when none is open (it never becomes
     the current tab); True once that tab is at `url` and loaded."""
+    # 2026-12-09, 13:23: a generation page stopped answering (its Safari process at 100% CPU). Every step targets the
+    # first redothat tab, so each one timed out on that page, opened another tab and left the silent one open:
+    # redothat work stalled. A silent redothat tab is closed before the page opens.
+    for _ in range(3):
+        if _ping() != "hung":
+            break
+        log.info("[FACESWAP] A redothat tab stopped answering; it is closed.")
+        _close_tab(HOST + "/")
     if _js("JSON.stringify('ok')", 8) == "ok":
         _js(f"(() => {{ location.href = {json.dumps(url)}; return JSON.stringify('ok'); }})()", 8)
     elif not safari.open_background_tab(url):
@@ -55,6 +69,7 @@ def _open(url: str) -> bool:
         here = _js("JSON.stringify([location.href, document.readyState])", 8)
         if isinstance(here, list) and len(here) == 2 and str(here[0]).startswith(url) and here[1] == "complete":
             return True
+    _close_tab(url)      # a page that never loaded is not left open for the next step to wait on
     return False
 
 
@@ -397,9 +412,9 @@ def status(ident: str) -> str:
     if not _ID.match(ident):
         return "unknown"
     require_active()
-    if not _open(f"{HOST}/generation?id={ident}"):
-        return "unknown"
     try:
+        if not _open(f"{HOST}/generation?id={ident}"):
+            return "unknown"
         time.sleep(5)
         value = _js("(() => { const t=document.body.innerText; const m=t.match(/video from [^\\n]*\\n(Queued|In progress|Done|Failed)/);"
                     " const f=t.match(/\\nFailure\\n([^\\n]+)/);"

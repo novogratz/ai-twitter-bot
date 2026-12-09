@@ -1,3 +1,11 @@
+2026-12-09, 13:35, Reply searches counted as Reply searches; a silent redothat tab closed — The Reply lanes' X
+searches (major AI authors, hot and creator searches) run at background priority, so the search budget held them at
+24 of 44 with the routine ones; a search made through the Reply pipeline (`reply_pipeline.scrape`) now counts as a
+Reply search (`search_budget.for_replies`), keeping only the watch's reserve. At 13:23 a redothat generation page
+stopped answering (its Safari process at 100% CPU): every redothat step targets the first redothat tab, so each timed
+out there, opened another tab and left the silent one open. `redothat._open` now closes a silent redothat tab before
+it opens a page, and closes a page that never loaded.
+
 2026-12-09, 13:25, a silent remake is judged and named silent — The first remake through the Viggle fallback (13:20,
 the car karaoke) came back from redothat without its sound track; the strict video probe refused it and the bot
 rated it 0/10 "unreadable video" on redothat, which told Pierre nothing. `faceswap.review` now reads such a file's
