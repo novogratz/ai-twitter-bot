@@ -1,3 +1,13 @@
+2026-12-09, 01:45, Grok Imagine paused until Sunday, then once a day at the level of October 6 — Benoit in the lab
+group at 01:23: "pause grok imagine until Sunday then do things to the level of
+https://x.com/thesimaximalist/status/2107607335971463430 once a day". That post (October 6, 894.7K views, 2.8K likes,
+one prompt on Grok Imagine): "POV: Elon and Optimus just logged into WoW For Ever💀 / Stormwind was not ready. ⚔️🦾".
+`CREATIVE_IMAGINE_PAUSED_UNTIL=2026-12-13` locally: before that Toronto date the Grok Imagine kinds (imagine, watch)
+have a ceiling of 0 (`creative_store.paused`, `cap`), so no slot, watched-author clip or queued idea of his starts or
+posts; an unreadable date pauses. From Sunday `CREATIVE_IMAGINE_PER_DAY=1` locally (2 before) and
+`CREATIVE_MIN_RATING=8` (6): creative_prompt.md opens with THE BAR, that post, and the review rates each clip against
+it. At 01:37 the studio had drawn a ChatGPT still for a clip; the bot was stopped at 01:38, before Grok was asked.
+
 2026-12-08, 23:05, the people on screen speak, no narrator — Benoit at 22:58: "with grok imagine you still have the
 bug where we hear both the real elon musk voice and a narrator voice. make sure we only hear the real voices of the
 characters". The prompt told Grok to name each person "EVERY time with full name AND company", so the storyboard of

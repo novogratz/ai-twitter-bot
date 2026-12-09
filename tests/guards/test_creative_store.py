@@ -61,3 +61,22 @@ def test_malformed_history_stops_the_studio(studio):
     from src.core.state_errors import StateUnreadable
     with pytest.raises(StateUnreadable):
         store.refusal("imagine")
+
+
+def test_grok_imagine_paused_until_sunday_then_once_a_day(studio, settings_override):
+    """Benoit in the lab group, 2026-12-09, 01:23: "pause grok imagine until Sunday then do things to the level of
+    [our October 6 WoW Forever post] once a day"."""
+    settings_override(CREATIVE_IMAGINE_PAUSED_UNTIL="2026-12-13", CREATIVE_IMAGINE_PER_DAY=1)
+    studio["now"] = datetime.fromisoformat("2026-12-09T12:45:00-05:00")
+    assert store.refusal("imagine") == "Grok Imagine paused until 2026-12-13"
+    assert store.refusal("watch") == "Grok Imagine paused until 2026-12-13"     # the watched author's clips too
+    assert not store.refusal("news") and store.cap("imagine") == 0 and store.kind_full("imagine")
+    studio["now"] = datetime.fromisoformat("2026-12-12T23:59:00-05:00")
+    assert store.paused("imagine") == "2026-12-13"
+    studio["now"] = datetime.fromisoformat("2026-12-13T00:01:00-05:00")
+    assert not store.refusal("imagine") and store.cap("imagine") == 1
+    assert store.claim("imagine", "", "POV: Elon and Optimus just logged in", "prompt")
+    studio["now"] += timedelta(hours=2)
+    assert store.refusal("imagine") == "daily imagine ceiling reached (1)"            # once a day
+    settings_override(CREATIVE_IMAGINE_PAUSED_UNTIL="Sunday")
+    assert store.refusal("imagine") == "Grok Imagine paused until Sunday"            # unreadable: paused, never posted

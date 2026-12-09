@@ -11,7 +11,7 @@ A claim is written before the browser can send anything and is never released on
 click may have happened: an uncertain send keeps its source, its daily count and its spacing,
 and is never retried. Slots record which scheduled opportunity a post took.
 """
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 import uuid
 
 from ..core import settings
@@ -70,10 +70,29 @@ def last_at(now=None):
     return max((datetime.fromisoformat(row["at"]) for row in rows), default=None)
 
 
+def paused(kind: str, now=None) -> str:
+    """The date Grok Imagine resumes, while `kind` is a Grok Imagine kind paused before it; "" otherwise.
+    Benoit in the lab group, 2026-12-09, 01:23: "pause grok imagine until Sunday then do things to the level of
+    [our October 6 WoW Forever post] once a day"."""
+    until = settings.get("CREATIVE_IMAGINE_PAUSED_UNTIL").strip()
+    if kind not in ("imagine", "watch") or not until:
+        return ""
+    now = now or active_hours.now_local()
+    try:
+        return until if now.date() < date.fromisoformat(until) else ""
+    except ValueError:
+        return until                        # a date that cannot be read pauses rather than posts
+
+
+def cap(kind: str, now=None) -> int:
+    """The day's ceiling of `kind`: its setting, 0 while Grok Imagine is paused."""
+    return 0 if paused(kind, now) else settings.get(_CAPS[kind])
+
+
 def kind_full(kind: str, now=None) -> bool:
     """This kind's daily ceiling is reached (a ceiling of 0 turns the kind off)."""
     now = now or active_hours.now_local()
-    return sum(1 for row in _today(posts(), now) if row["kind"] == kind) >= settings.get(_CAPS[kind])
+    return sum(1 for row in _today(posts(), now) if row["kind"] == kind) >= cap(kind, now)
 
 
 def refusal(kind: str, source: str = "", now=None) -> str:
@@ -87,9 +106,11 @@ def refusal(kind: str, source: str = "", now=None) -> str:
     today = _today(rows, now)
     if len(today) >= settings.get("CREATIVE_MAX_POSTS_PER_DAY"):
         return f"daily studio ceiling reached ({len(today)})"
-    cap = settings.get(_CAPS[kind])
-    if sum(1 for row in today if row["kind"] == kind) >= cap:
-        return f"daily {kind} ceiling reached ({cap})"
+    if until := paused(kind, now):
+        return f"Grok Imagine paused until {until}"
+    ceiling = cap(kind, now)
+    if sum(1 for row in today if row["kind"] == kind) >= ceiling:
+        return f"daily {kind} ceiling reached ({ceiling})"
     if source and used(source):
         return "source already used by a studio post"
     live = _live(rows)

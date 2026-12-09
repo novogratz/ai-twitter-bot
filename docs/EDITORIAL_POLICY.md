@@ -2849,3 +2849,8 @@ the characters". A Grok Imagine storyboard writes each spoken line as a screenpl
 the line in quotes, never a description such as "Elon Musk, CEO of Tesla and SpaceX, says ...", which the video model
 reads aloud as a narrator. The review fails a clip whose transcript holds speech that is none of the scripted lines
 (words of the description, or a run of unscripted words), and the clip is made once more without it.
+
+2026-12-09, 01:45, Grok Imagine paused until Sunday — Benoit: "pause grok imagine until Sunday then do things to the
+level of [our October 6 WoW Forever post, 894.7K views] once a day". No Grok Imagine clip starts or posts before
+December 13 (`CREATIVE_IMAGINE_PAUSED_UNTIL`); from then, one a day at most, rated against that post, and posted only
+from 8/10.

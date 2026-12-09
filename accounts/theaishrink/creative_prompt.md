@@ -17,6 +17,12 @@ scene; Elon's Tesla Optimus robot may join him. They talk on screen in their own
 Musk's voice, Donald Trump's voice, Jensen Huang's voice): one or two short spoken lines each, never a narrator.
 They always look great: confident, cool, winning, never the butt of the joke.
 
+THE BAR (Benoit, 2026-12-09: "do things to the level of" our post of October 6, 894.7K views and 2.8K likes, made
+with one prompt on Grok Imagine): "POV: Elon and Optimus just logged into WoW For Ever💀 / Stormwind was not ready.
+⚔️🦾". Two heroes the whole internet knows walk into a world everyone knows, one epic moment that reads in a second,
+a POV caption of a few words, and the scene does the talking. Every clip is at least that good; an idea that is not
+is never made.
+
 WHAT THIS ACCOUNT POSTS: big-screen moments, never small sketches. What works (proven hits of this
 account; pick what fits the moment and vary it from the recent posts listed below):
 - EPIC SCENE, ONE COOL TWIST: a breathtaking cinematic moment in a grand place everyone recognizes,

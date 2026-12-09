@@ -95,7 +95,7 @@ def _extra_room(now, cfg) -> bool:
     """A gag clip, a start-up clip or a coach extra may start without taking a dance's or an episode's place."""
     rows = [row for row in render_store.open_renders() if row.get("kind") != "watch"]
     used = store.count_today("imagine", now) + len(rows)
-    return used + _held_for_slots(now, cfg) < settings.get("CREATIVE_IMAGINE_PER_DAY")
+    return used + _held_for_slots(now, cfg) < store.cap("imagine", now)
 
 
 _events = deque(maxlen=12)
@@ -564,7 +564,7 @@ def _room(kind: str) -> bool:
     rows = render_store.open_renders()
     if len(rows) >= settings.get("CREATIVE_RENDERS_IN_FLIGHT"):
         return False
-    cap = settings.get("CREATIVE_WATCH_PER_DAY" if kind == "watch" else "CREATIVE_IMAGINE_PER_DAY")
+    cap = store.cap("watch" if kind == "watch" else "imagine")
     return store.count_today(kind) + sum(1 for row in rows if row.get("kind") == kind) < cap
 
 
@@ -888,7 +888,10 @@ def review_clip(row: dict) -> dict:
             f"sheets are ten timestamped frames ({info['duration']:.1f} s, {info['width']}x{info['height']}) across "
             f"the video. {sound} The storyboard it was made from (our own text) and its caption are below. Judge what "
             "the frames show; never identify anyone from their face: the cast is named in the storyboard.\n"
-            "rating (0-10): how good the post is for someone scrolling X. 9-10: a cinematic banger, clean and gripping, "
+            "The bar is our best Grok Imagine post (894.7K views): \"POV: Elon and Optimus just logged into WoW For "
+            "Ever / Stormwind was not ready\", two famous heroes in a world everyone knows, one epic moment read in a "
+            "second.\n"
+            "rating (0-10): how good the post is for someone scrolling X, against that bar. 9-10: a cinematic banger, clean and gripping, "
             "the idea reads at once. 7-8: good, small flaws. 4-6: weak: AI glitches a viewer notices, a confusing or "
             "dull scene, stiff or slow motion where the storyboard asks for energy, low quality. 0-3: broken.\n"
             "glitches: a viewer would notice AI glitches: faces melting, morphing or changing between frames, extra or "
