@@ -1,3 +1,15 @@
+2026-12-09, 18:40, one hidden reader tab moved inside X's app — X answers this account 100 app loads a quarter of an
+hour (14:15), and every hidden read of a post or a profile opened a tab of its own: one load each, so each ordinary
+Reply cost two (its source read, then its own page), and from 17:58 to 18:25 the Reply lanes waited 14 times on the
+budget while candidates were dropped as "full source unavailable". Read live in a hidden tab: X's app, once loaded,
+goes to another post or profile inside the same tab (history.pushState and a popstate event) in about 0.9 s, asking
+only that page's data (TweetDetail), never the app load (account/settings.json); the full text and counts read as
+before. With `X_READER_TAB` (on locally) `safari.background_tab` keeps one hidden tab, the reader, and moves it from
+post to post that way (the previous page's articles are marked and must be gone before the read); a new reader is
+opened after 150 moves or 30 minutes, or when the old one no longer answers. Searches still open a tab of their own
+(their results must be fresh: the watched author's every 90 seconds). Live: three posts and a profile read for one
+app load.
+
 2026-12-09, 17:50, only the bot's own pages are closed — From 17:16 to 17:36 three remakes got no answer from
 redothat's tab ("face count did not appear", "Step 3 never finished its check ({}); the page shows: None", read
 with the redothat session), and Safari was down to one tab. Since the X page budget (14:13) a refused page opens
