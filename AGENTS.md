@@ -1,3 +1,11 @@
+2026-12-09, 15:00, a clip redothat fetched without sound is declined at Fetch — The Viggle remakes of Instagram music
+reels came back silent (13:25): redothat keeps what Instagram gives its server, for those reels the video stream alone,
+and a Viggle remake of a source without sound is silent by design (read in redothat's code by the redothat session).
+After Fetch, `redothat._silent_source` reads redothat's own measures of the fetched source
+(`/api/videos-sources/mesures?id=<source>`, `video.source.son`, the one source the form links to above "Previously sent
+videos") and `son` false declines the clip "redothat got no sound for this clip", before a 20 to 60 minute render that
+would never post. A source it cannot read is not declined.
+
 2026-12-09, 14:50, the coach's Replies read no page first — The first report of X page loads by job (14:31): in ten
 minutes the coach used 31, the Elon watch 14, the feed sweep 13 and direct Replies 9 (77 of X's 100 app loads a
 quarter of an hour). Before each coach Reply the post was read in a hidden tab to find a Reply sent from the phone:

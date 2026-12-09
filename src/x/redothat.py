@@ -279,6 +279,48 @@ def _pick_profile(profile: str) -> bool:
     return value == "ok"
 
 
+# 2026-12-09: redothat keeps what the source site gives its server; for music reels Instagram gave the video stream
+# alone, and a Viggle remake of a source without sound is silent by design (read in redothat's code by the redothat
+# session). The fetched source's measures say it: /api/videos-sources/mesures?id=<source> -> video.source.son. The
+# source is the one id the form links to above "Previously sent videos"; none or several, nothing is decided.
+_SOUND_START = r"""(() => { window.__rdtSon = null;
+  const heading = [...document.querySelectorAll('h1,h2,h3,h4,p,div,span')].find(e => e.childElementCount === 0
+    && e.textContent.trim() === 'Previously sent videos');
+  const ids = new Set();
+  for (const el of document.querySelectorAll('[src*="videos-sources/"],[href*="videos-sources/"],[poster*="videos-sources/"]')) {
+    if (heading && !(heading.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING)) continue;
+    const m = (el.getAttribute('src') || el.getAttribute('href') || el.getAttribute('poster') || '')
+      .match(/videos-sources\/[a-z-]+\?id=([0-9a-f-]{36})/);
+    if (m) ids.add(m[1]);
+  }
+  if (ids.size !== 1) return JSON.stringify('sources ' + ids.size);
+  const id = [...ids][0];
+  fetch('/api/videos-sources/mesures?id=' + id, {cache: 'no-store', credentials: 'same-origin'})
+    .then(r => r.ok ? r.json() : {error: 'status ' + r.status})
+    .then(j => { window.__rdtSon = (j && j.error) ? j : {source: id, son: (((j || {}).video || {}).source || {}).son}; },
+          e => { window.__rdtSon = {error: String(e).slice(0, 80)}; });
+  return JSON.stringify('started'); })()"""
+
+
+def _silent_source() -> bool:
+    """True only when redothat's own measures of the fetched source say it has no sound; anything unread is False."""
+    started = _js(_SOUND_START)
+    if started != "started":
+        if started not in (None, "ok"):
+            log.info("[FACESWAP] Source sound not checked (%s).", started)
+        return False
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        time.sleep(1)
+        got = _js("JSON.stringify(window.__rdtSon)")
+        if isinstance(got, dict):
+            if got.get("error"):
+                log.info("[FACESWAP] Source sound not read (%s).", got["error"])
+                return False
+            return got.get("son") is False
+    return False
+
+
 def submit(link: str, profile: str, max_seconds: float = 0) -> dict:
     """Start one remake of `link` with `profile`; returns {"id", "faces", "far", "seconds"}.
 
@@ -333,6 +375,9 @@ def submit(link: str, profile: str, max_seconds: float = 0) -> dict:
         # small faces, with lots of characters" (until then one close face only, 2026-12-07): any clip with a person.
         if not faces:
             raise RedothatError("no face found")
+        # 2026-12-09: a source without sound renders a silent remake 20 to 60 minutes later, which is never posted.
+        if _silent_source():
+            raise RedothatError("redothat got no sound for this clip")
         if not _click("Continue"):
             raise RedothatError("step 1 Continue missing")
         _wait(lambda: _step().get("step") == "2", 15, "profile step")
