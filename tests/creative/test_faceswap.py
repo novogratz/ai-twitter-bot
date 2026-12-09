@@ -1125,7 +1125,9 @@ def test_a_start_redothat_refuses_carries_redothat_s_own_reason(monkeypatch):
 
 @pytest.mark.parametrize("refusal", ["No Auto version is compatible with this video and these settings.",
                                      "All shots will stay unchanged. There is nothing to render.",
-                                     "This shot will stay unchanged: this recipe cannot replace a face in isolation here."])
+                                     "This shot will stay unchanged: this recipe cannot replace a face in isolation here.",
+                                     "Auto cannot confirm a single target in the video.",
+                                     "Auto ne peut pas confirmer une cible unique dans la vidéo."])
 def test_a_clip_auto_refuses_starts_on_the_default_viggle_version(monkeypatch, refusal):
     """2026-12-09, 12:28: redothat's Auto recipe refuses, by design, any clip whose start needs "Start anyway" ("No
     Auto version is compatible with this video and these settings"); the default Viggle version takes it."""
@@ -1315,3 +1317,22 @@ def test_a_clip_starts_at_its_best_face_when_redothat_s_floor_holds_later(monkey
     assert faceswap._best_start(CLIP + "#t=2") is None             # a link that already names its start
     settings_override(FACESWAP_BEST_START=False)
     assert faceswap._best_start(CLIP) is None
+
+
+def test_a_link_to_our_own_post_is_feedback_in_the_lab_answer(monkeypatch):
+    """2026-12-09, 16:19: Benoit sent two of our posts with "This is good"; the lab bot answered "Got that X link. It
+    is the next face swap" (nothing was queued: our own posts are never sources). The answer is told it is feedback."""
+    from src.creative import faceswap, lab_chat, studio
+    asked = []
+    monkeypatch.setattr(studio, "_ask", lambda prompt, label: asked.append(prompt) or {"reply": "Thanks!", "action": "none"})
+    monkeypatch.setattr(faceswap, "_live_status", lambda now=None: "facts")
+    monkeypatch.setattr(lab_chat.STATE, "read", lambda: {"inbox": []})
+    monkeypatch.setattr(lab_chat, "is_operator", lambda message: True)
+    own = "https://x.com/thesimaximalist/status/2130752089135755639?a=roPrtNegWmprfpa5-WQ&s=46"
+    faceswap._lab_answer({"from": "Benoit F.", "text": own})
+    assert "links our own post(s), so it is feedback" in asked[0]
+    assert "https://x.com/thesimaximalist/status/2130752089135755639" in asked[0]
+    assert "never say it is next in line" in asked[0]
+    asked.clear()
+    faceswap._lab_answer({"from": "Benoit F.", "text": "https://www.tiktok.com/@nba/video/7600000000000000000"})
+    assert "links our own post" not in asked[0]

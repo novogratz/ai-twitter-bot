@@ -158,7 +158,10 @@ _MANUAL_VIGGLE = r"""(() => {
   r.dispatchEvent(new Event('change', {bubbles: true}));
   const name = r.closest('label') && r.closest('label').querySelector('.ligne-version-nom');
   return JSON.stringify({value: r.value, name: name ? name.innerText.trim() : ''}); })()"""
-_VIGGLE_TAKES = ("no auto version", "nothing to render", "cannot replace a face in isolation")
+# 2026-12-09, 16:26: "Auto cannot confirm a single target in the video." (`auto_cible` in redothat's recette-auto.mjs:
+# a frame without the face, a second face anywhere, or a cut it cannot follow) belongs to the same family.
+_VIGGLE_TAKES = ("no auto version", "nothing to render", "cannot replace a face in isolation",
+                 "cannot confirm a single target", "ne peut pas confirmer une cible unique")
 _RECIPE_SHOWN = "JSON.stringify(((document.querySelector('#recette-choisie') || {}).innerText || '').trim())"
 
 

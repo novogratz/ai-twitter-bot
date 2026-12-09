@@ -1,3 +1,11 @@
+2026-12-09, 16:35, our own posts are feedback in the lab answers; Auto's "single target" refusal goes to Viggle —
+At 16:19 Benoit sent two of our posts to the lab group with "This is good" and the lab bot answered "Got that X link.
+It is the next face swap" (nothing was queued: `lab_chat.own_posts` keeps our posts out of the queue, but the answer's
+prompt said any X link becomes the next face swap). The prompt now says a link to one of our own posts is feedback,
+never a face swap, and names the posts a message links. At 16:26 a BBC Sport clip was declined on Auto's "Auto cannot
+confirm a single target in the video." (`auto_cible`, the same family as "nothing to render", read in redothat's code
+by the redothat session): it now switches to the default Viggle version too (`redothat._VIGGLE_TAKES`, French too).
+
 2026-12-09, 16:15, edited posts are posts — The coach's picks of @cb_doge and @danielmiessler came back "Picked post
 unreadable" (two X page loads each, then tried again): read live, the post was edited, and X's time link of an
 edited post is /<author>/status/<id>/history. Every page script took only /status/<id> as a post's permalink, so an
