@@ -147,3 +147,89 @@ def test_a_hidden_read_s_tab_made_current_is_still_closed(monkeypatch):
     assert "if true then" in sent[-1] and "close c" in sent[-1]
     assert safari.close_background_tab("https://redothat.ai/generation?id=x")
     assert "if false then" in sent[-1]
+
+
+OTHER = "https://x.com/maker/status/2130000000000000002"
+
+
+@pytest.fixture
+def reader(tabs, monkeypatch, settings_override):
+    """2026-12-09, 18:30: one kept hidden tab moves from post to post inside X's app, taking none of X's app loads."""
+    settings_override(X_READER_TAB=True)
+    monkeypatch.setattr(safari, "_READER", {"url": "", "uses": 0, "born": 0.0})
+    monkeypatch.setattr(safari.time, "sleep", lambda s: None)
+    page = {"href": ""}
+    moves = []
+
+    def js(script, prefix, timeout_s, skip_current=True):
+        assert skip_current
+        if not page["href"] or not page["href"].startswith(prefix):
+            return "__no_tab__"
+        if "pushState" in script:
+            path = json.loads(script.split("history.pushState({}, '', ")[1].split(");")[0])
+            moves.append(path)
+            page["href"] = "https://x.com" + path
+            return '"moved"'
+        return json.dumps([page["href"], 0])
+    monkeypatch.setattr(safari, "_js_in_first_tab", js)
+
+    def opened(url):
+        tabs.append(("open", url))
+        page["href"] = url
+        return True
+    monkeypatch.setattr(safari, "open_background_tab", opened)
+    return moves
+
+
+def test_the_reader_opens_once_then_moves_inside_x_s_app(reader, tabs):
+    with safari.background_tab(STATUS) as first:
+        assert first
+    with safari.background_tab(OTHER) as second:
+        assert second
+    with safari.background_tab("https://x.com/emollick") as profile:
+        assert profile
+    assert tabs == [("open", STATUS)]                     # one X app load for three reads, nothing closed
+    assert reader == ["/maker/status/2130000000000000002", "/emollick"]
+    assert safari._READER["url"] == "https://x.com/emollick" and safari._READER["uses"] == 2
+
+
+def test_a_search_never_uses_the_reader(reader, tabs):
+    search = "https://x.com/search?q=from%3Aelonmusk&f=live"
+    with safari.background_tab(STATUS):
+        pass
+    with safari.background_tab(search) as opened:
+        assert opened
+    assert tabs == [("open", STATUS), ("open", search), ("close", search)] and reader == []
+
+
+def test_a_reader_that_is_gone_is_replaced(reader, tabs, monkeypatch):
+    with safari.background_tab(STATUS):
+        pass
+    monkeypatch.setitem(safari._READER, "url", "https://x.com/gone/status/1")   # Safari restarted meanwhile
+    with safari.background_tab(OTHER) as opened:
+        assert opened
+    assert tabs == [("open", STATUS), ("close", "https://x.com/gone/status/1"), ("open", OTHER)]
+
+
+def test_an_old_reader_is_replaced(reader, tabs, monkeypatch):
+    with safari.background_tab(STATUS):
+        pass
+    monkeypatch.setitem(safari._READER, "uses", safari.READER_USES)
+    with safari.background_tab(OTHER):
+        pass
+    assert tabs == [("open", STATUS), ("close", STATUS), ("open", OTHER)]
+
+
+def test_the_reader_switch_off_opens_a_tab_per_read(tabs, settings_override, monkeypatch):
+    settings_override(X_READER_TAB=False)
+    with safari.background_tab(STATUS):
+        pass
+    with safari.background_tab(OTHER):
+        pass
+    assert tabs == [("open", STATUS), ("close", STATUS), ("open", OTHER), ("close", OTHER)]
+
+
+def test_reserved_x_pages_never_use_the_reader():
+    for url in ("https://x.com/home", "https://x.com/search", "https://x.com/i", "https://x.com/settings"):
+        assert not safari._for_reader(url)
+    assert safari._for_reader(STATUS) and safari._for_reader("https://x.com/emollick")

@@ -6,6 +6,7 @@ Other modules call the walled primitives (`_run_applescript`, `_run_js`,
 `_paste_text`, `open_url`) through the module (`safari.open_url(...)`),
 never through a `from` import, so the test walls patched here reach them."""
 import contextlib
+import json
 import os
 import re
 import subprocess
@@ -204,12 +205,86 @@ _BACKGROUND = threading.BoundedSemaphore(2)   # hidden X pages open at once; eac
 _in_flight: set = set()
 _in_flight_lock = threading.Lock()
 
+# 2026-12-09, 18:30: X answers this account 100 app loads a quarter of an hour (`page_loads`), and every hidden read
+# opened a tab of its own, one load each. Read live in a hidden tab: X's app, once loaded, goes to another post or
+# profile inside the same tab (history.pushState and a popstate event) in about 0.9 s, asking only that page's own
+# data (TweetDetail) and never the app load (account/settings.json); the full text read as before. One hidden tab, the
+# reader, is kept and moved that way from post to post; a search still opens a tab of its own (its results must be
+# fresh, the watched author's every 90 seconds).
+_READER = {"url": "", "uses": 0, "born": 0.0}
+_reader_lock = threading.Lock()
+READER_USES = 150             # moves before the reader is closed and a new one opened (memory)
+READER_SECONDS = 1800
+_RESERVED = {"home", "search", "explore", "notifications", "messages", "i", "settings", "compose", "intent", "login",
+             "logout", "signup", "tos", "privacy", "hashtag", "share", "account"}
+_READER_PAGE = re.compile(r"https://x\.com/([A-Za-z0-9_]{1,15})(?:/status/\d+)?")
+_READER_GO = r"""(() => { document.querySelectorAll('article, [data-testid="UserName"]').forEach(e => e.setAttribute('data-bot-old', '1'));
+  history.pushState({}, '', __PATH__); window.dispatchEvent(new PopStateEvent('popstate', {state: {}}));
+  return JSON.stringify('moved'); })()"""
+_READER_STATE = r"""(() => JSON.stringify([location.href, document.querySelectorAll('[data-bot-old]').length]))()"""
+
+
+def _for_reader(url: str) -> bool:
+    match = _READER_PAGE.fullmatch(url or "")
+    return bool(match) and match.group(1).lower() not in _RESERVED
+
+
+def _reader_go(url: str) -> bool:
+    """Move the reader to `url` inside X's app; True once it shows `url` and nothing of the page before."""
+    here = _READER["url"]
+    if not here or _READER["uses"] >= READER_USES or time.time() - _READER["born"] > READER_SECONDS:
+        return False
+    go = _READER_GO.replace("__PATH__", json.dumps(url[len("https://x.com"):]))
+    if _js_in_first_tab(go, here, 10, skip_current=True) != '"moved"':
+        return False
+    _READER["url"] = url
+    for _ in range(16):
+        time.sleep(0.5)
+        try:
+            href, old = json.loads(_js_in_first_tab(_READER_STATE, url, 8, skip_current=True))
+        except (TypeError, ValueError):
+            continue
+        if href == url and not old:
+            _READER["uses"] += 1
+            return True
+    return False
+
+
+def _reader_open(url: str) -> bool:
+    """Open a new reader at `url` (one X app load)."""
+    if not open_background_tab(url):
+        return False
+    _READER.update(url=url, uses=0, born=time.time())
+    return True
+
+
+def _drop_reader() -> None:
+    if _READER["url"]:
+        close_background_tab(_READER["url"])
+    _READER.update(url="", uses=0, born=0.0)
+
 
 @contextlib.contextmanager
 def background_tab(url: str):
     """Open the x.com page `url` in a tab of its own at the end of the front window, never the current tab, and
     close it after; yields False when it could not be opened (two at once at most, one per address)."""
-    if not _X_PAGE.fullmatch(url or "") or not _BACKGROUND.acquire(timeout=20):
+    if not _X_PAGE.fullmatch(url or ""):
+        yield False
+        return
+    from ..core import settings
+    if _for_reader(url) and settings.get("X_READER_TAB") and _reader_lock.acquire(blocking=False):
+        try:
+            require_active()
+            ready = _reader_go(url)
+            if not ready:
+                _drop_reader()
+                ready = _reader_open(url)
+            if ready:
+                yield True
+                return
+        finally:
+            _reader_lock.release()
+    if not _BACKGROUND.acquire(timeout=20):
         yield False
         return
     with _in_flight_lock:
@@ -411,7 +486,7 @@ def close_front_tab(only=X_TABS):
     "x background refresh" bug). When the tab Safari selects is a hidden read still in flight, the bot's own X tab
     nearest the start of the window becomes the current one instead."""
     with _in_flight_lock:
-        hidden = sorted(_in_flight)
+        hidden = sorted(_in_flight | ({_READER["url"]} - {""}))
     keep = "{" + ", ".join(f'"{_escape_for_applescript(url)}"' for url in hidden) + "}"
     prefixes = tuple(p for p in ((only,) if isinstance(only, str) else tuple(only or ())) if p)
     if not prefixes:
