@@ -986,3 +986,38 @@ def test_a_series_table_is_checked_at_load(tmp_path):
                 {**base, "slots": [{"clock": "08:15", "kind": "couple"}]}):            # a slot of no series
         with pytest.raises(config.CreativeConfigError):
             config.parse(tmp_path, bad)
+
+
+SPOKEN = ('SOUND: pounding synthwave, engine roar, crowd roar. DIALOGUE: Elon Musk (on screen, lips synced, his own '
+          'voice): "Last lap. I am taking it." Jensen Huang (on screen, lips synced, his own voice): "Stay with me."')
+
+
+def test_a_voice_reading_the_description_is_a_narrator():
+    """2026-12-08, the Operator: "we hear both the real elon musk voice and a narrator voice. make sure we only hear the
+    real voices of the characters". The clip's storyboard said 'Elon Musk, CEO of Tesla and SpaceX, says "..."'."""
+    narrated = [[0.4, 2.9, "Elon Musk, CEO of Tesla and SpaceX, says"], [3.0, 4.6, "Last lap, I'm taking it."]]
+    assert "ceo" in studio._narration(narrated, SPOKEN) and "musk" in studio._narration(narrated, SPOKEN)
+    clean = [[1.0, 2.5, "Last lap. I'm taking it!"], [6.1, 7.0, "Stay with me."], [14.2, 14.6, "Thank you."]]
+    assert studio._narration(clean, SPOKEN) == ""
+    assert studio._narration([[2.0, 3.0, "Elon! Elon! Elon!"]], SPOKEN) == ""           # a crowd cheering his name
+    story = [[0.0, 6.0, "In a world where machines race for glory, two legends meet tonight on the final lap."]]
+    assert studio._narration(story, SPOKEN).startswith("speech that is none of the storyboard's lines")
+    assert studio._narration([], SPOKEN) == ""
+
+
+def test_a_narrated_clip_fails_its_review_and_is_made_again_without_it():
+    good = {"rating": 8, "safe": True, "repeat": False, "narrator": False, "notes": "", "suggestion": ""}
+    told = studio._judged(good, {"prompt": SPOKEN}, narrated="the voice reads the storyboard's description (ceo)")
+    assert not told["post"] and told["why"].startswith("a narrator voice-over: the voice reads")
+    assert studio._judged(good, {"prompt": SPOKEN, "track": "SI Tektonik"}, narrated="x")["post"]    # a dance's song
+
+
+def test_spoken_lines_are_screenplay_lines_never_a_description():
+    cfg = config.load()
+    prompt = " ".join(cfg.prompt.split())
+    assert 'Never write a spoken line as a description ("Elon Musk, CEO of Tesla and SpaceX, says ...")' in prompt
+    assert "a spoken line's tag is the name alone" in prompt
+    assert ('Always end with: "Audio: only the quoted dialogue lines, spoken on screen by the people saying them, lips '
+            "synced, in their own real voices") in prompt
+    ask = studio._agent_prompt({"seconds": 10, "aspect": "16:9", "prompt": SPOKEN}, None)
+    assert "The only voices are the storyboard's quoted dialogue lines" in ask and "no text-to-speech" in ask

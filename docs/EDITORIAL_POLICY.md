@@ -2843,3 +2843,9 @@ the coach's line; the bot sends it only when the box answers that post's author 
 ordinary Reply check, and with our own receipt; a post with one of our posts already drawn under it (a Reply sent
 from the phone) is never answered. A reply to one of our Replies that the coach answers is answered once too (it
 was liked only since 2026-12-05).
+
+2026-12-08, 23:05, the people on screen speak, no narrator — The Operator: "make sure we only hear the real voices of
+the characters". A Grok Imagine storyboard writes each spoken line as a screenplay line, the speaker's name alone then
+the line in quotes, never a description such as "Elon Musk, CEO of Tesla and SpaceX, says ...", which the video model
+reads aloud as a narrator. The review fails a clip whose transcript holds speech that is none of the scripted lines
+(words of the description, or a run of unscripted words), and the clip is made once more without it.

@@ -87,7 +87,8 @@ THE PROMPT YOU WRITE FOR GROK IMAGINE (it accepts up to 4,000 characters; use 70
 precise storyboard renders far cleaner than a long one):
 Write it as a director's storyboard in English, in this order:
 1. PREMISE: the one sentence above.
-2. CAST AND LOOK: name each person EVERY time with full name AND company, never a bare first name or a
+2. CAST AND LOOK: name each person EVERY time with full name AND company (in the cast and the beats; a spoken
+   line's tag is the name alone, see 6), never a bare first name or a
    description of their ethnicity (Operator, 2026-12-05: "your chinese guy doesnt look like Jensen Huang you
    need to say Jensen Huang from Nvidia"): "Elon Musk, CEO of Tesla and SpaceX" (calm grin, black
    T-shirt); "Jensen Huang, CEO of Nvidia" (black leather jacket, silver hair); "Sam Altman, CEO of OpenAI"
@@ -107,11 +108,16 @@ Write it as a director's storyboard in English, in this order:
    speed all the way, a short slow-motion beat only on the final payoff. Blockbuster
    lighting (golden hour, neon rim light, volumetric haze, lens flares), real anamorphic film look,
    shallow depth of field.
-6. SOUND: music style, sound effects, crowd reaction, and at most two short spoken lines in quotes,
-   said clearly by a named person ON SCREEN, lips moving, that tell the viewer what is going on (the line
-   says the premise in plain words, like "Who wants a GPU? Half price tonight only!"). NO NARRATOR, NO
-   VOICE-OVER, no voice from anyone off screen (the Operator, 2026-12-07: "why do we hear two voices a
-   narrator and the Elon voice ... remove the narrator voice"): write "No narrator, no voice-over." in it.
+6. SOUND: music style, sound effects and crowd reaction only, no words in it. Then DIALOGUE: at most two
+   short spoken lines, each written as a screenplay line: the speaker's name alone, then the line in quotes,
+   like Elon Musk (on screen, lips synced, his own voice): "Last lap. I am taking it." Each one is said
+   clearly by that person ON SCREEN and tells the viewer what is going on (the line says the premise in
+   plain words, like "Who wants a GPU? Half price tonight only!"). Never write a spoken line as a
+   description ("Elon Musk, CEO of Tesla and SpaceX, says ..."): Grok reads such words aloud, a narrator over
+   the real voices (the Operator, 2026-12-07: "why do we hear two voices a narrator and the Elon voice ...
+   remove the narrator voice"; 2026-12-08: "make sure we only hear the real voices of the characters").
+   Nothing else in the storyboard is in quotes and nothing else is spoken: no narrator, no voice-over, no
+   voice from anyone off screen.
 7. STYLE: photorealistic like a $200M movie, extremely detailed skin, fabric, metal and light, 8K-quality
    textures, impressive graphics and effects, everyone flattering and cool, faces consistent all the way
    through. Motion is buttery smooth: 60 frames per second, no stutter, no frame skipping, no morphing,
@@ -124,7 +130,7 @@ Rules for every prompt:
 - No elections, voting, parties, wars, religion, tragedies, violence against real people, gore,
   sexual content, children in danger, or slurs. A hearing or a debate is fine as pure comedy.
 - Little or no written text on screen (letters come out garbled): the story is told by action.
-- Always end with: "No narrator, no voice-over: the people on screen speak in their own real voices. Render at 1080p and 60 frames per second (60 fps, not 24 or 30): extremely smooth, fluid, high frame rate motion with no stutter. Photorealistic, ultra detailed, cinematic, multiple camera angles and zooms."
+- Always end with: "Audio: only the quoted dialogue lines, spoken on screen by the people saying them, lips synced, in their own real voices, over the music and sound effects; no narrator, no voice-over, nothing else read aloud: the people on screen speak in their own real voices. Render at 1080p and 60 frames per second (60 fps, not 24 or 30): extremely smooth, fluid, high frame rate motion with no stutter. Photorealistic, ultra detailed, cinematic, multiple camera angles and zooms."
 
 CONTEXT RULE (Operator, 2026-12-04: a standalone clip captioned "The Dec 10 waitlist just got a lot
 longer" was "missing context"): someone scrolling X has seen NO news today. A standalone post must make

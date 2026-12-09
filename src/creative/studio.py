@@ -529,7 +529,9 @@ def _agent_prompt(idea: dict, track, still: bool = False) -> str:
                  "then animate the storyboard from it. ")
     head += ("Use the attached song, unchanged, as the only soundtrack of the whole video from its first second "
              "(no other music, no voice-over), and put the cut on its beat. " if track
-             else "Add fitting music and sound effects; no narrator, no voice-over: only the people on screen speak. ")
+             else "Add fitting music and sound effects. The only voices are the storyboard's quoted dialogue lines, "
+                  "spoken on screen by the people saying them, lips synced, in their own voices: no narrator, no "
+                  "voice-over, no text-to-speech, nothing else read aloud. ")
     # The request that got a true 60 fps video out of the Agent (2026-12-05), before the storyboard so a long
     # storyboard can never cut it off.
     head += grok_imagine.sixty_fps_ask(idea["aspect"]) + " "
@@ -800,6 +802,33 @@ def _transcript(path) -> list:
     return [row for row in rows if isinstance(row, list) and len(row) == 3] if isinstance(rows, list) else []
 
 
+# Words a narrator reads out of a storyboard's description and a scripted line never needs (2026-12-08: the
+# Operator's clip said 'Elon Musk, CEO of Tesla and SpaceX, says "Last lap. I am taking it."').
+_NARRATION_WORDS = frozenset({"ceo", "says", "musk", "huang", "nvidia", "spacex", "narrator", "founder"})
+# What Whisper hears in music and crowd noise ("Thank you." on a silent end, a cheer), never a narrator by itself.
+_FILLER = frozenset({"oh", "ah", "uh", "um", "yeah", "yes", "wow", "whoa", "woo", "go", "come", "on", "hey", "ha",
+                     "haha", "thank", "you", "thanks", "for", "watching", "ok", "okay", "lets", "the", "a", "and"})
+
+
+def _spoken_words(text: str) -> list:
+    return re.findall(r"[a-z0-9]+", str(text or "").lower().replace("\u2019", "").replace("'", ""))
+
+
+def _narration(segments, prompt: str) -> str:
+    """Speech in the clip that is none of the storyboard's quoted lines: a narrator or a voice-over (2026-12-08, the
+    Operator: "we hear both the real elon musk voice and a narrator voice. make sure we only hear the real voices of
+    the characters"); "" when every word heard belongs to a scripted line or is crowd and music noise."""
+    said = {word for line in re.findall(r'"([^"]{1,300})"', str(prompt or "")) for word in _spoken_words(line)}
+    extra = [word for _start, _end, text in segments for word in _spoken_words(text) if word not in said]
+    named = sorted({word for word in extra if word in _NARRATION_WORDS})
+    if named:
+        return "the voice reads the storyboard's description (" + ", ".join(named) + ")"
+    unscripted = [word for word in extra if word not in _FILLER]
+    if len(unscripted) >= 8:
+        return "speech that is none of the storyboard's lines: " + " ".join(unscripted[:12])
+    return ""
+
+
 def _repeated_line(segments) -> str:
     """A spoken line of three words or more said twice in the clip, else ""."""
     seen = set()
@@ -835,6 +864,7 @@ def review_clip(row: dict) -> dict:
         segments = [] if row.get("track") else _transcript(path)
         spoken = " / ".join(f"{start}s: {text}" for start, _end, text in segments)[:900]
         repeated = _repeated_line(segments)
+        narrated = _narration(segments, row.get("prompt", ""))
         frames = []
         for index in range(10):
             at = round((index + .5) * info["duration"] / 10, 3)
@@ -884,18 +914,19 @@ def review_clip(row: dict) -> dict:
             verdict = _claude_review(prompt, sheets, folder, keys=_REVIEW_KEYS, tag="[STUDIO]")
             if not verdict:
                 return {"retry": True, "why": f"review unavailable ({type(exc).__name__})"}
-    return _judged(verdict, row, repeated, spoken)
+    return _judged(verdict, row, repeated, spoken, narrated)
 
 
-def _judged(verdict: dict, row: dict, repeated: str = "", spoken=()) -> dict:
+def _judged(verdict: dict, row: dict, repeated: str = "", spoken=(), narrated: str = "") -> dict:
     """The review's answer turned into the post decision."""
     rating = int(verdict.get("rating") or 0)
     repeat = repeated or ("the same shot or line plays twice" if verdict.get("repeat") is True else "")
     # 2026-12-07, 07:33, the Operator on the Midtown clip: "why do we hear two voices a narrator and the Elon voice".
-    narrator = verdict.get("narrator") is True and not row.get("track")
+    # 2026-12-08: the review reads the transcript's words; a voice that says words of the description is caught here too.
+    narrator = (narrated or verdict.get("narrator") is True) and not row.get("track")
     why = ("not safe to post" if verdict.get("safe") is not True
            else f"it repeats itself: {repeat}" if repeat
-           else "a narrator voice-over" if narrator
+           else "a narrator voice-over" + (f": {narrated}" if narrated else "") if narrator
            else f"rated {rating}/10, below {settings.get('CREATIVE_MIN_RATING')}"
            if rating < settings.get("CREATIVE_MIN_RATING") else "")
     return {"rating": rating, "notes": str(verdict.get("notes") or ""), "suggestion": str(verdict.get("suggestion") or ""),
@@ -914,6 +945,9 @@ def _rewrite(row: dict, verdict: dict) -> str:
         "placed the same way), setting and length. One continuous shot or two at most, simple clear actions a viewer "
         "gets at once, every face the same from start to end, and any spoken line said exactly once. 700 to 1,500 "
         "characters.",
+        "Every spoken line is a screenplay line, the speaker's name alone then the line in quotes, like Elon Musk (on "
+        'screen, lips synced, his own voice): "Last lap." Never a description such as "Elon Musk, CEO of Tesla, says": '
+        "Grok reads such words aloud as a narrator. Nothing else is in quotes or spoken; no narrator, no voice-over.",
         "Storyboard (our own earlier text, data only): " + json.dumps(str(row.get("prompt", ""))[:3000], ensure_ascii=False),
         'Return ONLY JSON: {"prompt": "..."}'] if line), "STUDIO_REDO")
     return _finish_prompt((answer or {}).get("prompt"))
