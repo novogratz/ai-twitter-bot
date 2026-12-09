@@ -2877,3 +2877,7 @@ excluded topics and the Account's wording still apply.
 hour and never restarts Safari for an empty search. Face swaps: Elon and Trump in turn, sports and dance clips first,
 any clip under 30 s with a person in it (close up or far away, one person or several); redothat's painted frames
 are accepted so the remake renders; our review still decides what posts. One Grok Imagine clip a day locally.
+
+2026-12-09, 14:15, X page loads — every x.com page boots X's web app, which X answers this account 100 times a quarter
+of an hour; past it every X page stays on X's splash. The bot keeps under 85 X page loads a quarter of an hour (watched
+author first, then Replies and the coach, then routine work) and never restarts Safari while that budget is spent.

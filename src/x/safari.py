@@ -169,7 +169,11 @@ def open_url(url: str) -> bool:
     Every page the bot reads or writes opens here, never through
     `webbrowser.open`: that one follows the default browser, so on a Mac
     where Firefox is the default the page opened in Firefox while `_run_js`
-    and the keystrokes went to Safari's front tab."""
+    and the keystrokes went to Safari's front tab.
+    An x.com page waits when X's app-load budget is spent (2026-12-09, `page_loads`)."""
+    from . import page_loads
+    if not page_loads.take(url, "front tab"):
+        return False
     return _run_applescript(f'''
     tell application "Safari"
         activate
@@ -180,7 +184,10 @@ def open_url(url: str) -> bool:
 
 def open_background_tab(url: str) -> bool:
     """Add a tab at the end of the front window without making it the current one: the bot's front tab
-    stays where it is (verified live, 2026-12-06)."""
+    stays where it is (verified live, 2026-12-06). An x.com page waits when X's app-load budget is spent."""
+    from . import page_loads
+    if not page_loads.take(url, "hidden tab"):
+        return False
     return _run_applescript(f'''
     tell application "Safari"
         if (count of windows) > 0 then

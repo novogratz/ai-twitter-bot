@@ -892,3 +892,5 @@ command tests attachment and discards its draft without publishing.
 
 **2026-12-09:** X answers this account 50 searches a quarter of an hour: the bot counts its searches and keeps under
 `X_SEARCHES_PER_15_MIN`, and an empty search pauses the searches instead of restarting Safari.
+X also answers this account 100 app loads (every x.com page boots X's web app) a quarter of an hour: the bot counts
+its X page loads and keeps under `X_PAGE_LOADS_PER_15_MIN` (85), and never restarts Safari while that budget is spent.

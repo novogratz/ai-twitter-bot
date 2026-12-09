@@ -1,3 +1,15 @@
+2026-12-09, 14:15, X's app-load limit, the "X background bug" — Benoit at 14:01: "why yo8 still jave the X
+background bug", "fix it bro you know how to do this": every X page stayed on X's black splash with its logo (feeds,
+searches, posts, coach pages). Read live at 14:01 in a hidden tab: every x.com page boots X's web app, which asks
+/i/api/1.1/account/settings.json, and X answers this account 100 of those a quarter of an hour (429 "Rate limit
+exceeded", x-rate-limit-limit 100, remaining 0). Front-tab pages, hidden-tab reads and the coach's buttons each boot
+the app; each Safari restart's warm-up boots it three more times. `x/page_loads.py` counts every X page load
+(`safari.open_url`, `safari.open_background_tab`, the coach's buttons) and keeps under `X_PAGE_LOADS_PER_15_MIN`
+(85; anyone using the account's X session in Safari shares X's 100): the watched author's work may use all of it,
+Reply work all but ten (a search through the Reply pipeline counts as Reply work), routine work all but thirty;
+past it a page waits. The count survives a restart (`x_page_loads.json`), and Safari is never restarted for blank
+pages while the budget is spent.
+
 2026-12-09, 14:05, hidden X tabs no longer left refreshing — Benoit: "fix the bug on x background refresh". Safari
 held X pages the bot had read in hidden tabs (a status page, a profile, a post the coach answered), each one still
 refreshing X in the background: 51 hidden tabs "could not be closed" on December 8 and 9. A hidden read opens its

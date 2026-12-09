@@ -37,6 +37,11 @@ ROUTINE_RESERVE = 20      # what routine searches leave for the Reply searches a
 _purpose: ContextVar = ContextVar("search_purpose", default="")
 
 
+def replying() -> bool:
+    """This work looks for Reply candidates (counted as Reply work by the X budgets)."""
+    return _purpose.get() == "reply"
+
+
 @contextmanager
 def for_replies():
     token = _purpose.set("reply")

@@ -606,6 +606,7 @@ Safari restart, and nothing writes over the file:
 | `faceswap_clips/` | Downloaded face-swap remakes awaiting review or post |
 | `stills/` | Opening stills ChatGPT drew for Grok Imagine clips (the latest forty; disposable) |
 | `faceswap_hold.json` | A hold on redothat (`until`, `by`): the face-swap job starts, checks and posts nothing until then (30 minutes at most), so another session can work in redothat's tabs; disposable |
+| `x_page_loads.json` | X's 100 app loads a quarter of an hour: the times of the X pages opened in the last 15 minutes, kept across a restart; disposable |
 | `x_search_budget.json` | X's 50 searches a quarter of an hour: the times of the searches sent in the last 15 minutes and any pause, kept across a restart; disposable |
 | `faceswap_lab_chat.json` | The Telegram lab group: its chat id, update offset, the group's messages and the links it sent |
 | `post_cleanup.json` | The 16-hour view rule: when it started and, per new post, its views and whether it was kept or deleted |
@@ -792,6 +793,7 @@ root:
 | `video_shares.json` | `video_share_store` | Other accounts' videos posted with our take: one permanent claim per status and per media; pending when a submit was uncertain | guarded |
 | `creative_posts.json` | `creative_store` | Studio posts: one claim per quoted source for ever, slot taken, Grok post URL, own receipt; pending when a submit was uncertain, released when nothing reached X | guarded; never clear a pending row without checking the profile |
 | `faceswap_hold.json` | `creative.faceswap` | Until when another session holds redothat, and who | disposable; a lost file ends the hold |
+| `x_page_loads.json` | `x.page_loads` | Times of the X pages opened in the last 15 minutes | disposable; a lost file forgets the count until X's window ends |
 | `x_search_budget.json` | `x.search_budget` | Times of the X searches sent in the last 15 minutes and the pause after X stopped answering | disposable; a lost file forgets the count until X's window ends |
 | `creative_renders.json` | `render_store` | Agent clips on Grok's side: post, the latest generations listed at its start, videos measured and their frame rate, state (rendering, ready, posted, failed) | disposable; a lost row is a lost render, never a post |
 | `faceswap_jobs.json` | `faceswap_store` | Every face-swap remake (rendering, ready, rejected, failed, posted) and every declined source: a source is tried once for ever | guarded |
