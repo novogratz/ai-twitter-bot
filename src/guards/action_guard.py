@@ -204,7 +204,8 @@ def can_post(action: str, *, target: str = "", reply_parent: bool = False, news:
     if settings.get("REPLY_INVITED_ONLY") and action != REPLY:
         from . import reply_selection, reply_parent_like
         from ..core import courtesy
-        required = action == LIKE and (reply_parent_like.allowed(target) or courtesy.allowed(target, "like"))
+        required = ((action == LIKE and (reply_parent_like.allowed(target) or courtesy.allowed(target, "like")))
+                    or (action == WATCH_REPOST and courtesy.allowed(target, "repost")))   # the coach's, 2026-12-09
         if not required and (not reply_selection.enabled() or not reply_selection.write_allowed(action, target)):
             return False, "restricted Replies and scoped Elon actions only"
         if action == LIKE:

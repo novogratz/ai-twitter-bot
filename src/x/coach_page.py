@@ -213,6 +213,19 @@ _READ_GROK = r"""(() => {
   return JSON.stringify({url: location.href, text: out.join('').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n')});
 })()"""
 _page = {"head": "", "since": 0.0}
+# The page draws a window of the conversation: scrolled up, the newest reports leave it (2026-12-09, 10:54: a read
+# found the 9:22 AM report last). Every read first scrolls the conversation to its end.
+_GROK_BOTTOM = r"""(() => {
+  let moved = 0;
+  for (const e of document.querySelectorAll('*')) {
+    if (e.scrollHeight > e.clientHeight + 40 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)) {
+      e.scrollTop = e.scrollHeight; moved += 1;
+    }
+  }
+  const down = [...document.querySelectorAll('button')].find(b => /scroll to bottom/i.test(b.getAttribute('aria-label') || b.innerText || ''));
+  if (down) { down.click(); moved += 1; }
+  return String(moved);
+})()"""
 
 
 def is_grok(url: str) -> bool:
@@ -220,6 +233,9 @@ def is_grok(url: str) -> bool:
 
 
 def _grok_text(page: str) -> str:
+    for _ in range(2):
+        safari.run_js_in_coach_page(_GROK_BOTTOM, page, 10)
+        time.sleep(2)
     try:
         data = json.loads(safari.run_js_in_coach_page(_READ_GROK, page, 40) or "{}")
     except (TypeError, ValueError):

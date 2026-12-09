@@ -2863,3 +2863,7 @@ and face swap until its time; comment answers are one short real sentence, never
 2026-12-09, 11:05, nothing paused — Benoit: "i dont want to pause anything follow everything the coach says we
 should do". The Grok Imagine pause until December 13 is lifted (ten a day, the coach's ideas among them, still posted
 from 8/10), and the coach's listed comments are answered past four a person a day.
+
+2026-12-09, 11:25, the coach's reposts — the coach's focused report asks for reposts; each is made by pressing its
+Repost button and X's "Repost" sheet, for that one post, never twice; an item the coach marks political or a post
+with an excluded word is not reposted.

@@ -567,3 +567,46 @@ def test_a_pressed_button_that_opens_no_x_page_fails_without_opening_it_twice(mo
     monkeypatch.setattr(twitter_client.time, "sleep", lambda s: clock.__setitem__("t", clock["t"] + s))
     monkeypatch.setattr(twitter_client, "_open_or_abort", lambda url, tag: pytest.fail("opened a second time"))
     assert twitter_client._open_coach(href, href, COACH_PAGE) is False
+
+
+POST = "https://x.com/cb_doge/status/2130679268384588185"
+REPOST_LINK = "https://x.com/intent/retweet?tweet_id=2130679268384588185"
+
+
+def _repost_harness(monkeypatch, states, text="A mom's trust is a pretty good benchmark for Grok."):
+    from src.core import courtesy
+    from src.guards import active_hours
+    courtesy.clear()
+    clicks = []
+    monkeypatch.setattr(active_hours, "may_reply", lambda: True)
+    monkeypatch.setattr(twitter_client, "_open_or_abort", lambda url, tag: True)
+    script = iter(states)
+
+    def run_js(js, *a, **k):
+        if "tweetText" in js:
+            return text
+        if "click = true" in js:
+            clicks.append(True)
+        return next(script)
+
+    monkeypatch.setattr(safari, "_run_js", run_js)
+    monkeypatch.setattr(twitter_client.time, "sleep", lambda s: None)
+    return clicks
+
+
+def test_a_coach_repost_confirms_x_s_repost_sheet_and_needs_the_post_to_show_it(live, monkeypatch, settings_override):
+    """2026-12-09, the coach's focused report: "REPOST [[x.com/intent/retweet|...]]"; the Operator: "follow everything
+    the coach says we should do". Read live: X's repost link shows a "Repost" confirmation sheet."""
+    from src.guards import action_guard
+    settings_override(REPLY_INVITED_ONLY=True)
+    clicks = _repost_harness(monkeypatch, ["loading", "ready", "clicked", "reposted"])
+    assert twitter_client.coach_link(REPOST_LINK, "repost", POST) == REPOST_LINK
+    assert twitter_client.coach_repost(POST, REPOST_LINK) is WriteOutcome.SHIPPED and clicks == [True]
+    assert action_guard.count_today(action_guard.WATCH_REPOST) == 1
+
+
+def test_a_coach_repost_never_presses_a_post_already_reposted_nor_an_excluded_topic(live, monkeypatch):
+    clicks = _repost_harness(monkeypatch, ["reposted"])
+    assert twitter_client.coach_repost(POST, REPOST_LINK) is WriteOutcome.REFUSED and not clicks   # a press would undo it
+    clicks = _repost_harness(monkeypatch, ["ready"], text="Tax the rich rally: vote in the elections")
+    assert twitter_client.coach_repost(POST, REPOST_LINK) is WriteOutcome.REFUSED and not clicks
