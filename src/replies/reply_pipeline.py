@@ -335,7 +335,7 @@ def _prepare_source(job, candidate, cycle):
     # routine priority each read waited one to three minutes behind face-swap searches, quote lists and reports,
     # and each Reply lane reads one candidate at a time (five Replies from 12:00 to 13:20). A routine waiter still
     # gets its turn after `work_priority.AGE_SECONDS`.
-    with work_priority.scope(work_priority.REPLY):
+    with work_priority.scope(work_priority.WATCH if candidate.coach else work_priority.REPLY):
         page = twitter_client.read_reply_source(candidate.url)
     if not page or not page.get("text"):
         log.info("[%s] Exact full source unavailable: %s", job.label, candidate.url)
@@ -486,7 +486,8 @@ def _send(job: Job, candidate: Candidate, author: str, generation: Generation) -
         return 0
     refusals = []
     try:
-        priority = (work_priority.WATCH if x_urls.author(url) in account.current().auto_engage_handles
+        # 2026-12-08, the Operator: "can you prioritize the grok bot coach": a coach pick sends as the watched author's.
+        priority = (work_priority.WATCH if x_urls.author(url) in account.current().auto_engage_handles or candidate.coach
                     else work_priority.REPLY)
         with video_pressure.measure("send"), work_priority.scope(priority), _send_turn():
             # Another worker may have shipped while this draft generated or

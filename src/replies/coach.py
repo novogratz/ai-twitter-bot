@@ -42,6 +42,9 @@ MAX_PICK_AGE_HOURS = 6      # a big post the coach picked: answered while it is 
 RECENT_COMMENT_HOURS = 2    # comments this young come before the starred posts
 MAX_TRIES = 2               # a step that failed is tried once more, then left to the next report
 RUN_SECONDS = 12 * 60       # one turn's longest stretch, so a new report is read in time
+# The Operator, 2026-12-08, 22:30: "can you prioritize the grok bot coach": its reads, likes and Replies take Safari
+# and the Reply send turn at the watched author's priority, ahead of the ordinary Reply lanes.
+PRIORITY = work_priority.WATCH
 _state = {"report": "", "read_at": -1e9, "actions": []}
 _tries: dict = {}           # "kind:status id" -> failed attempts, in memory
 _finished: set = set()      # "kind:status id" done or refused for good, in memory
@@ -186,7 +189,7 @@ def warnings(report: str) -> list:
 
 def _read(url: str) -> None:
     _state["read_at"] = time.monotonic()
-    with work_priority.scope(work_priority.REPLY):
+    with work_priority.scope(PRIORITY):
         text = coach_page.read(url)
     clock, report = latest_report(text)
     if not report:
@@ -230,7 +233,7 @@ def _heart(action, budget) -> str:
     if budget["likes"] <= 0:
         return "budget"
     budget["likes"] -= 1
-    with work_priority.scope(work_priority.REPLY):
+    with work_priority.scope(PRIORITY):
         outcome = twitter_client.heart_follow_up(action["url"])
     budget["liked"] += bool(outcome)
     return "done" if outcome or outcome.value in ("already_liked", "refused", "blocked", "dry_run") else _failed(action)
@@ -253,7 +256,7 @@ def _comment(action, budget) -> str:
     if not verdict and not capped:
         log.info("[COACH] Comment not answered (%s): %s", verdict.reason, url)
         return "done" if verdict.refusal.definitive else _failed(action)
-    with work_priority.scope(work_priority.REPLY):
+    with work_priority.scope(PRIORITY):
         page = twitter_client.read_comment(url)
     if page.get("follow_up"):
         # Operator, 2026-12-05: "if the guy decide to reply on our reply we just like it and we dont re reply".
@@ -265,7 +268,7 @@ def _comment(action, budget) -> str:
     if capped:
         return _heart(action, budget) if want_like else "done"
     budget["replies"] -= 1
-    with work_priority.scope(work_priority.REPLY), reply_pipeline.reply_slot("COACH", url):
+    with work_priority.scope(PRIORITY), reply_pipeline.reply_slot("COACH", url):
         outcome = twitter_client.thank_commenter(url, action["reply"], expected_text=page["text"],
                                                  recent=tuple(commenter_thanks.recent()), coach=True)
     if outcome:
@@ -284,7 +287,7 @@ def _post(action, budget) -> str:
         if budget["replies"] <= 0:
             return "budget"
         coach_picks.pick(url)
-        with work_priority.scope(work_priority.REPLY):
+        with work_priority.scope(PRIORITY):
             page = twitter_client.read_reply_source(url)
         if not page or not page.get("text"):
             log.info("[COACH] Picked post unreadable: %s", url)
@@ -304,7 +307,7 @@ def _post(action, budget) -> str:
         return "budget"
     budget["likes"] -= 1
     courtesy.allow(url, ("like",))
-    with work_priority.scope(work_priority.REPLY):
+    with work_priority.scope(PRIORITY):
         outcome = twitter_client.like_courtesy_post(url)
     budget["liked"] += bool(outcome)
     return "done" if outcome or outcome.value in ("already_liked", "refused", "blocked", "dry_run") else _failed(action)

@@ -153,11 +153,12 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
                                   trigger=IntervalTrigger(minutes=3), id="curated_reply_job" if settings.get("REPLY_CURATED_MODE") else "invited_help_job",
                                   next_run_time=datetime.now(timezone.utc) + timedelta(seconds=2))
             if settings.get("COACH_CHAT_URL").strip() and not settings.get("REPLY_MANUAL_ORDINARY"):
-                # Operator, 2026-12-04: follow the coach's half-hourly reports on top of our own flow.
+                # Operator, 2026-12-04: follow the coach's half-hourly reports on top of our own flow; 2026-12-08:
+                # "can you prioritize the grok bot coach", "when bot start": its first turn comes first after a start.
                 from src.replies.coach import run_coach_cycle
                 scheduler.add_job(awake_job(health.wrap_job(run_coach_cycle, "coach"), reply=True),
                                   trigger=IntervalTrigger(minutes=1), id="coach_job",
-                                  next_run_time=datetime.now(timezone.utc) + timedelta(seconds=150))
+                                  next_run_time=datetime.now(timezone.utc) + timedelta(seconds=1))
             if account.current().thank_commenters and not settings.get("REPLY_MANUAL_ORDINARY"):
                 # Operator, 2026-11-25: one short Reply to each person who comments on our posts.
                 from src.replies.commenter_thanks import run_thanks_cycle
