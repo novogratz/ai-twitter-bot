@@ -202,6 +202,8 @@ faceswap_min_likes = 5000
 # 09:34: "Please do more with close face and put Elon on it": Elon twice in three, Trump once.
 # 2026-12-09: "only do redothat with elon and trump", "with Elon and Trump or with elon or with trump": in turn.
 faceswap_rotation = ["Elon Musk", "Donald Trump"]
+# 2026-12-09: the lab group's answers know the PRs merged today in these repos (this bot and redothat.ai).
+lab_repos = ["novogratz/ai-twitter-bot", "iLc0/redothat"]
 # The person named in the caption, and the profile label on redothat.ai.
 faceswap_profiles = { "Elon Musk" = "Elon true", "Donald Trump" = "Trump", "Jensen Huang" = "Jensen Huang", "Dario Amodei" = "Dario" }
 

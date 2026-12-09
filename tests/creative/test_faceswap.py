@@ -1267,3 +1267,25 @@ def test_a_clip_redothat_fetched_without_sound_is_declined_before_its_render(mon
     clicks.clear()
     son[0] = True                                     # a source with sound goes on to Start
     assert redothat.submit(CLIP, "Trump", max_seconds=30)["id"] == "af3a0c62-2ee6-888d-a1dd-8607945d9f38"
+
+
+def test_the_lab_answers_know_the_prs_merged_today(monkeypatch):
+    """2026-12-09, 14:52: Benoit asked "Did you create the PR and did you merge it?" and the lab bot answered "No":
+    three redothat PRs had been merged that afternoon. Its live facts now list today's merged PRs."""
+    import subprocess
+    from datetime import datetime
+    from src.creative import config, faceswap
+    import types
+    monkeypatch.setattr(config, "load", lambda: types.SimpleNamespace(lab_repos=("owner/tool",)))
+    calls = []
+    def run(args, **kw):
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 0, stdout='[{"number": 2, "title": "Repaint a refused key", '
+                                                         '"mergedAt": "2026-12-09T19:25:11Z"}]', stderr="")
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr("src.core.llm_client._cli_path", lambda name: "/usr/bin/" + name)
+    faceswap._MERGED.update(at=0.0, text="")
+    text = faceswap._merged_today(datetime(2026, 12, 9, 15, 0))
+    assert text == "owner/tool: 1 merged today: #2 Repaint a refused key"
+    assert "merged:>=2026-12-09" in calls[0] and "owner/tool" in calls[0]
+    assert faceswap._merged_today(datetime(2026, 12, 9, 15, 1)) == text and len(calls) == 1     # read once in ten minutes
