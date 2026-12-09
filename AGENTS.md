@@ -3,7 +3,12 @@ its not the same i want to use the coach links", then "please do it". Read live 
 Like link (x.com/intent/like?tweet_id=ID) shows the post under X's "Like / Cancel" sheet (`confirmationSheetConfirm`);
 its Reply link (x.com/intent/post?text=...&in_reply_to=ID) opens X's reply box already holding the coach's line,
 "Replying to @author", with a "Reply" button (`tweetButton`). `twitter_client.coach_like` opens the coach's Like link
-and presses that Like once the post itself is on the page (LIKED needs the post to show `unlike`);
+and presses that Like once the post itself is on the page (LIKED needs the post to show `unlike`; its one-status
+allowance, `courtesy.allow`, is granted before `confirmed_write.run`: granted inside a guard, the restricted-Replies
+gate refused every coach Like from 22:50 to 22:55 and those posts were set aside unliked and unanswered);
+the report is read from the document viewer alone (`coach_page._READ_DOCUMENT`): the whole page's text held the chat's
+history before the document and came back cut after 42 of the 10:51 PM report's 253 comments, without its big friends
+and posts;
 `twitter_client.coach_reply` opens the coach's Reply link, checks one reply box to that author holding exactly the
 line, sends it and needs our own-status receipt (`judge_thanks(coach=True)` for a comment, `judge_reply` for a post,
 the Replied store, the Reply spacing and daily ceiling; a line the Account rewords, SI for AI, opens the same link

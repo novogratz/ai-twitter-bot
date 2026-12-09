@@ -500,3 +500,18 @@ def test_answered_below_reads_the_status_in_a_hidden_tab(monkeypatch, settings_o
     assert len(opened) == 1 and opened[0].endswith("/status/2130496588015640961")
     settings_override(X_BACKGROUND_READS=False)
     assert twitter_client.answered_below(COMMENT) is None
+
+
+def test_a_coach_like_passes_the_restricted_replies_gate(live, monkeypatch, settings_override):
+    """2026-12-08, 22:50: every coach Like was refused "Restricted Replies: this X action is disabled": the like's
+    allowance was granted inside a guard, after the gate had read it."""
+    from src.core import courtesy
+    settings_override(REPLY_INVITED_ONLY=True)
+    courtesy.clear()
+    states = iter(["ready", "clicked", "liked"])
+    monkeypatch.setattr(twitter_client, "_open_or_abort", lambda url, tag: True)
+    monkeypatch.setattr(twitter_client, "_already_liked", lambda url: False)
+    monkeypatch.setattr(twitter_client, "_mark_liked", lambda url: None)
+    monkeypatch.setattr(safari, "_run_js", lambda js, *a, **k: next(states))
+    monkeypatch.setattr(twitter_client.time, "sleep", lambda s: None)
+    assert twitter_client.coach_like(COMMENT, LIKE_LINK) is twitter_client.LikeOutcome.LIKED
