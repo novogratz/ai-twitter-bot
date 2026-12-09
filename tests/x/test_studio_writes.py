@@ -475,31 +475,16 @@ def test_a_coach_line_the_account_rewords_opens_the_same_link_with_the_admitted_
     assert steps[1] == "https://x.com/intent/post?text=SI+video+is+moving+fast&in_reply_to=2130496588015640961"
 
 
-def test_a_coach_reply_is_not_sent_under_a_post_already_answered_by_hand(live, monkeypatch, settings_override):
-    """The Operator, 2026-11-29: "dont reply to posts already replied or if i replied manually with my phone"."""
+def test_a_coach_reply_reads_no_page_before_its_link(live, monkeypatch, settings_override):
+    """2026-12-09: a hidden read of each post before the coach's Reply cost one of X's 100 app loads a quarter of an
+    hour per Reply; Replies sent from the phone come from our Replies tab, read every ten minutes."""
     settings_override(X_BACKGROUND_READS=True)
     view = {"dialogs": 1, "editor": True, "post_enabled": True, "replying": ["suddenlyjon"], "account": "",
             "words": grok_imagine.words("Good dance moves really do unite everyone.")}
     steps = _reply_harness(monkeypatch, view)
-    monkeypatch.setattr(twitter_client, "answered_below", lambda url: True)
-    assert twitter_client.coach_reply(COMMENT, REPLY_LINK, comment=True) is WriteOutcome.REFUSED
-    assert steps == []                                   # nothing claimed, nothing opened
-    monkeypatch.setattr(twitter_client, "answered_below", lambda url: None)    # unreadable: the coach's list decides
+    monkeypatch.setattr(safari, "background_tab", lambda url: pytest.fail("no hidden read before a coach Reply"))
     assert twitter_client.coach_reply(COMMENT, REPLY_LINK, comment=True) is WriteOutcome.SHIPPED
-
-
-def test_answered_below_reads_the_status_in_a_hidden_tab(monkeypatch, settings_override):
-    import contextlib
-    settings_override(X_BACKGROUND_READS=True)
-    opened = []
-    monkeypatch.setattr(safari, "background_tab", lambda url: opened.append(url) or contextlib.nullcontext(True))
-    states = iter(["loading", "answered"])
-    monkeypatch.setattr(safari, "run_js_in_tab", lambda js, url, timeout: next(states))
-    monkeypatch.setattr(twitter_client.time, "sleep", lambda s: None)
-    assert twitter_client.answered_below(COMMENT) is True
-    assert len(opened) == 1 and opened[0].endswith("/status/2130496588015640961")
-    settings_override(X_BACKGROUND_READS=False)
-    assert twitter_client.answered_below(COMMENT) is None
+    assert REPLY_LINK in steps and "submit" in steps
 
 
 def test_a_coach_like_passes_the_restricted_replies_gate(live, monkeypatch, settings_override):
