@@ -2854,3 +2854,8 @@ reads aloud as a narrator. The review fails a clip whose transcript holds speech
 level of [our October 6 WoW Forever post, 894.7K views] once a day". No Grok Imagine clip starts or posts before
 December 13 (`CREATIVE_IMAGINE_PAUSED_UNTIL`); from then, one a day at most, rated against that post, and posted only
 from 8/10.
+
+2026-12-09, 10:45, the coach's own buttons — Benoit: "make sure you do follow everything", "do not do it yourself
+just click on like click on reply etc". The coach is read on its grok.com page; each Like and Reply presses that
+page's own button, then X's Like or Reply on the page it opens. The coach's hold on originals stops every studio post
+and face swap until its time; comment answers are one short real sentence, never an emoji alone.

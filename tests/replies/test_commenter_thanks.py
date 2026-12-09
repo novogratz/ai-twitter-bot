@@ -364,12 +364,12 @@ def test_a_comment_answer_follows_its_own_rules_not_the_shared_reply_delivery(se
     assert "DELIVERY" in reply_generator._prompt(ordinary, "someone", "A post", "", "en", {})
 
 
-def test_a_lone_emoji_answers_a_comment_and_may_come_back(thanking):
-    """Operator, 2026-12-07: "just an emoticon ❤️ is always better than a weirdly AI long response"."""
-    assert reply_admission.judge_thanks(COMMENT, "❤️")
-    assert reply_admission.judge_thanks(COMMENT, "❤️", recent=("❤️", "😂"))
-    assert reply_admission.judge_thanks(COMMENT, "😂🔥")
-    assert "ONLY one or two emoji" in commenter_thanks.PROMPT and "{recent}" in commenter_thanks.PROMPT
+def test_a_comment_is_answered_with_a_short_real_sentence_never_an_emoji_alone(thanking):
+    """2026-12-09, the coach in every report: "Self-reposts and emoji-only replies drag down reach", "Real sentences
+    are what travel"; the Operator: "doing everything it asks" (it replaces the lone emoji of 2026-12-07)."""
+    assert reply_admission.judge_thanks(COMMENT, "❤️")                  # the text rules still allow one
+    assert "Never an emoji alone" in commenter_thanks.PROMPT and "ONLY one or two emoji" not in commenter_thanks.PROMPT
+    assert "{recent}" in commenter_thanks.PROMPT
 
 
 def test_a_post_whose_replies_are_all_too_old_rests_half_an_hour(thanking, monkeypatch, settings_override, caplog):

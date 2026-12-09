@@ -62,7 +62,7 @@ def following(settings_override, monkeypatch):
     monkeypatch.setattr(coach.reply_pipeline, "reply_slot", lambda label, url: __import__("contextlib").nullcontext())
     monkeypatch.setattr(coach.twitter_client, "already_liked", lambda url: False)
     runs = []
-    monkeypatch.setattr(coach.twitter_client, "coach_like", lambda url, href: runs.append(("like", url)) or _Done("liked"))
+    monkeypatch.setattr(coach.twitter_client, "coach_like", lambda url, href, **kw: runs.append(("like", url)) or _Done("liked"))
     monkeypatch.setattr(coach.twitter_client, "coach_reply", lambda url, href, **kw: runs.append(("reply", url, href)) or _Done("shipped"))
     return runs
 
@@ -264,7 +264,7 @@ def doing(settings_override, monkeypatch):
     monkeypatch.setattr(twitter_client, "already_liked", lambda url: False)
     monkeypatch.setattr(twitter_client, "read_reply_source", lambda url: {"text": "the full source of " + url, "likes": 40})
     monkeypatch.setattr(coach.reply_pipeline, "reply_slot", lambda label, url: __import__("contextlib").nullcontext())
-    monkeypatch.setattr(twitter_client, "coach_like", lambda url, href: done.append(("like", url, href)) or _Done("liked"))
+    monkeypatch.setattr(twitter_client, "coach_like", lambda url, href, **kw: done.append(("like", url, href)) or _Done("liked"))
     monkeypatch.setattr(twitter_client, "coach_reply", lambda url, href, **kw: done.append(
         ("reply", url, href, kw["comment"])) or _Done("shipped"))
     return done
@@ -464,3 +464,52 @@ def test_a_report_sent_as_one_long_message_is_read_from_its_header(monkeypatch):
     assert [a["url"].rsplit("/", 1)[1] for a in found] == [str(1000 + i) for i in range(40)]
     ups = view["ups"]
     assert coach_page.read("https://x.com/i/chat/bots/coach") == text and view["ups"] == ups   # unchanged: no scrolling
+
+
+def test_the_coach_is_read_on_its_grok_page_and_a_report_still_written_is_read_again_soon(monkeypatch, settings_override):
+    """2026-12-09: the Operator opened the coach on grok.com, which draws the whole conversation; the 8:56 AM, 9:22 AM
+    and 9:50 AM reports had been read while the coach still wrote them ("Working")."""
+    import json as _json
+    from src.x import coach_page
+    page = "https://grok.com/bot/d7ee6dcd-f772-4704-8d09-c21c3fde8ee5"
+    settings_override(COACH_CHAT_URL=page, COACH_READ_MINUTES=10)
+    body = {"text": "SI Maximalist Coach\n" + DOCUMENT + "\nWorking\n\nScroll to bottom\n"}
+
+    def coach_js(js, where, timeout_s=30):
+        assert where == page
+        return page if js == "location.href" else _json.dumps(body)
+
+    monkeypatch.setattr(coach_page.safari, "run_js_in_coach_page", coach_js)
+    monkeypatch.setattr(coach_page, "require_active", lambda: None)
+    monkeypatch.setattr(coach_page.time, "sleep", lambda s: None)
+    monkeypatch.setattr(coach.coach_page, "read", lambda url: pytest.fail("read in X chat"))
+    clock = {"t": 50_000.0}
+    monkeypatch.setattr(coach.time, "monotonic", lambda: clock["t"])
+    coach._state.update(report="", read_at=-1e9, actions=[], empty=0)
+    coach._read(page)
+    assert coach._state["actions"] and coach._page() == page
+    clock["t"] += 121
+    assert clock["t"] - coach._state["read_at"] >= 10 * 60           # still being written: read again in two minutes
+    assert coach_page.writing(body["text"]) and not coach_page.writing(DOCUMENT)
+
+
+def test_the_coach_holding_originals_holds_the_studio_until_that_time(monkeypatch, settings_override):
+    """A 10:12 AM report: "Hold originals until 11:30 AM: you posted 7 in the last 10 minutes" (Operator, 2026-12-09:
+    "doing everything it asks")."""
+    from datetime import datetime
+    from src.guards import creative_store
+    settings_override(CREATIVE_ENABLED=True)
+    now = {"t": datetime.fromisoformat("2026-12-09T10:20:00-05:00")}
+    monkeypatch.setattr(coach.active_hours, "now_local", lambda: now["t"])
+    monkeypatch.setattr(creative_store.active_hours, "now_local", lambda: now["t"])
+    report = DOCUMENT.replace("💬 UNANSWERED COMMENTS", "✅ DO THIS NOW\nHold originals until 11:30 AM: you posted 7 in the "
+                              "last 10 minutes.\n\n💬 UNANSWERED COMMENTS", 1)
+    monkeypatch.setattr(coach.coach_page, "read", lambda url: "chat\n" + report)
+    coach._state.update(report="", read_at=-1e9, actions=[], empty=0)
+    coach._read("https://x.com/i/chat/bots/coach")
+    assert creative_store.refusal("news") == "the coach holds originals until 11:30 AM"
+    assert creative_store.refusal("faceswap", now=now["t"]).startswith("the coach holds") or "face swaps disabled"
+    assert "holds" not in creative_store.refusal("watch")                       # a reply clip under Elon's post
+    now["t"] = datetime.fromisoformat("2026-12-09T11:31:00-05:00")
+    assert "holds" not in creative_store.refusal("news")
+    coach.coach_picks.hold_originals(None)

@@ -34,13 +34,11 @@ Your post: "{original_tweet}"
 Their comment (from @{author}): "{tweet_text}"
 
 {thanks_style}
-- Most of the time, about three answers in four, answer with ONLY one or two emoji that fit their mood, no words:
-  ❤️ for love, praise or a fan, 😂 or 🤣 for a joke or a "lol", 🔥 for hype, 🙏 for kind words, 🥹 for something
-  touching, 💯 for agreement, 🫡 for respect. A real creator hearts a comment; a long polished answer reads as a bot.
-- Use words only when they ask a simple question about the post or say something an emoji would not answer. Then
-  a quick casual answer of 2 to 8 words, the way a person types on a phone (lowercase is fine), with one emoji. At
-  most {max_words} words and {max_chars} characters. Never a thank-you speech, never "Thanks for ...".
-- Your last answers were: {recent}. Vary them the way a person does; a lone ❤️ may come back, but never three in a row.
+- Answer with one short real sentence about what they said (4 to 12 words), warm and specific, the way a creator
+  types on a phone, with at most one emoji at the end. Never an emoji alone: the coach found emoji-only answers drag
+  reach down, and real sentences travel (2026-12-09). At most {max_words} words and {max_chars} characters. Never a
+  thank-you speech, never "Thanks for ...".
+- Your last answers were: {recent}. Vary them the way a person does.
 - No link, no @mention, no hashtag, no question that asks for engagement, no invented personal detail
   (where you live, family, plans), no claim about anything you cannot see in the two texts above.
 - Answer every friendly or neutral comment, even "lol", one emoji or a fan wishing the clip were real. A comment

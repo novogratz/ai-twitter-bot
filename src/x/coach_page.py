@@ -192,6 +192,75 @@ def _whole_report(text: str) -> str:
     return acc
 
 
+# 2026-12-09: the Operator opened the coach on grok.com (grok.com/bot/<id>, the same bot as the X chat): that page
+# draws the whole conversation, every report with its Reply and Like buttons (links to X's intent pages), and shows
+# "Working" while the coach is still writing. The bot reads it there and presses those buttons.
+_READ_GROK = r"""(() => {
+  const out = [];
+  const block = new Set(['DIV', 'P', 'LI', 'BR', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'SECTION', 'ARTICLE', 'UL', 'OL',
+                         'TR', 'PRE', 'BLOCKQUOTE']);
+  const walk = node => {
+    for (const c of node.childNodes) {
+      if (c.nodeType === 3) { out.push(c.textContent); continue; }
+      if (c.nodeType !== 1 || ['STYLE', 'SCRIPT', 'NOSCRIPT', 'svg', 'SVG', 'BUTTON'].includes(c.tagName)) continue;
+      if (c.tagName === 'A') { out.push(' [[' + (c.innerText || '').trim() + '|' + (c.getAttribute('href') || '') + ']] '); continue; }
+      if (c.shadowRoot) walk(c.shadowRoot);
+      walk(c);
+      if (block.has(c.tagName)) out.push('\n');
+    }
+  };
+  walk(document.body);
+  return JSON.stringify({url: location.href, text: out.join('').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n')});
+})()"""
+_page = {"head": "", "since": 0.0}
+
+
+def is_grok(url: str) -> bool:
+    return (url or "").startswith("https://grok.com/bot/")
+
+
+def _grok_text(page: str) -> str:
+    try:
+        data = json.loads(safari.run_js_in_coach_page(_READ_GROK, page, 40) or "{}")
+    except (TypeError, ValueError):
+        return ""
+    return data.get("text", "") if isinstance(data, dict) else ""
+
+
+def read_grok(page: str, *, wait: int = 40) -> str:
+    """The coach's conversation on its grok.com page with inline [[label|href]] links; "" when it never showed.
+    A missing page is opened in a tab of its own at the end of the front window; a page that showed no new report for
+    40 minutes is reloaded (reports come every half hour)."""
+    require_active()
+    if safari.run_js_in_coach_page("location.href", page, 10) in ("", "__no_tab__"):
+        safari.open_background_tab(page)
+        time.sleep(8)
+    deadline = time.monotonic() + wait
+    text = ""
+    while True:
+        text = _grok_text(page)
+        if "(Toronto time)" in text or time.monotonic() >= deadline:
+            break
+        time.sleep(3)
+    heads = _HEADER.findall(text)
+    head = heads[-1] if heads else ""
+    if head != _page["head"]:
+        _page.update(head=head, since=time.monotonic())
+    elif head and time.monotonic() - _page["since"] > 40 * 60 and not writing(text):
+        log.info("[COACH] No new report on the coach page for 40 minutes; reloading it.")
+        safari.run_js_in_coach_page("location.reload(); 'ok'", page, 10)
+        time.sleep(10)
+        text = _grok_text(page) or text
+        _page["since"] = time.monotonic()
+    return text if "(Toronto time)" in text else ""
+
+
+def writing(text: str) -> bool:
+    """The coach is still writing: its grok.com page shows "Working" after the newest message."""
+    import re as _re
+    return bool(_re.search(r"\n\s*Working\s*\n", (text or "")[-6000:]))
+
+
 def document_only(text: str) -> bool:
     """The newest report in the chat is a document card, its text and links not in the chat itself."""
     rest = (text or "")[(text or "").rfind("(Toronto time)"):]
