@@ -2676,6 +2676,9 @@ def _open_coach(link: str, button: str, page: str) -> bool:
     Read live: a click opens X's page in a new tab, made the current one. A button the page does not show (its link
     rewritten for our wording, or the page moved on): the same link is opened instead."""
     if page and button:
+        from . import page_loads
+        if not page_loads.take(button, "coach button"):      # the button opens X's page in a new tab: an app load
+            return False
         before = safari._run_js("location.href", 5, log_prefix="[COACH]") or ""
         if safari.run_js_in_coach_page(_CLICK_COACH.replace("HREF", json.dumps(button)), page, 15) == "clicked":
             deadline = time.monotonic() + 12

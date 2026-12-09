@@ -200,6 +200,13 @@ def restart_safari(reason: str = "") -> bool:
     except OutsideActiveHours:
         log.info(f"[HYGIENE] Skipping restart outside waking hours. reason={reason}")
         return False
+    from . import page_loads
+    if reason != "preventive_schedule" and page_loads.spent():
+        # 2026-12-09, 14:01: X's 100 app loads a quarter of an hour were spent and every X page stayed on X's splash;
+        # a restart's warm-up only spends more. Pages wait for X's window instead.
+        log.warning("[HYGIENE] X's page-load budget is spent (%d used); Safari is not restarted, X answers again "
+                    "in %d s. reason=%s", page_loads.used(), page_loads.resumes_in(), reason)
+        return False
     last = _last_run_ts()
     gap = time.time() - last
     effective_gap = 5 * 60 if reason == "black_screen_recovery" else MIN_GAP_SECONDS
