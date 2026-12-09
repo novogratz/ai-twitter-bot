@@ -1,3 +1,10 @@
+2026-12-09, 13:10, clips with several people go to Viggle — Auto changes a shot only when a single face is in every
+frame of it (redothat's plans-auto.mjs, read by the redothat session), so the sports and dance clips "with lots of
+characters" Benoit asked for came back "All shots will stay unchanged. There is nothing to render." or "this recipe
+cannot replace a face in isolation here". Those refusals now switch to the default Viggle version too (as "No Auto
+version is compatible" does since 12:50): Viggle checks only the start and swaps the person it tracks from there.
+The remake review answers `one_person`: a second person who wears the new face keeps the remake off X.
+
 2026-12-09, 12:55, X's search count survives a restart — Five minutes after the 12:34 restart X stopped answering
 searches again ("15 sent in 15 minutes"): the count lived in memory, and a restart forgot the searches X still
 counted for its window. `search_budget` keeps it in `x_search_budget.json` (wall-clock times of the last 15
