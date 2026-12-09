@@ -48,11 +48,22 @@ def test_the_cast_takes_turns(clock):
     assert faceswap._next_person(cfg) == ("Donald Trump", "Trump")
 
 
-def test_the_live_account_shows_trump_three_times_in_six(clock):
+def test_the_live_account_shows_elon_twice_in_three_and_trump_once(clock):
+    """2026-12-07: "Please only do Trump or Elon", "Don't do Jensen stuff just Elon and Trump"; 2026-12-08: "Please do
+    more with close face and put Elon on it"."""
     cfg = config.load()
-    assert [faceswap._next_person(cfg)[0]] == ["Donald Trump"]
-    assert cfg.faceswap_rotation.count("Donald Trump") == 3
-    assert all(cfg.faceswap_rotation.count(name) == 1 for name in ("Elon Musk", "Jensen Huang", "Dario Amodei"))
+    assert [faceswap._next_person(cfg)[0]] == ["Elon Musk"]
+    assert list(cfg.faceswap_rotation) == ["Elon Musk", "Donald Trump", "Elon Musk"]
+
+
+def test_face_swap_searches_ask_for_english_clips_of_one_person():
+    """2026-12-07, 20:02: "only do basic video with 1 person either singing or giving a speech with close face";
+    2026-12-08: "focus on American meme not international we don't understand non English languages"."""
+    cfg = config.load()
+    assert cfg.faceswap_queries and all("lang:en" in query for query in cfg.faceswap_queries)
+    assert not any("lang:es" in query or "dance" in query for query in cfg.faceswap_queries)
+    assert any("singing" in query for query in cfg.faceswap_queries)
+    assert any("speech" in query for query in cfg.faceswap_queries)
 
 
 def test_face_swaps_share_the_studio_spacing_and_have_their_own_daily_ceiling(clock, settings_override):
@@ -223,8 +234,28 @@ def test_the_profile_is_picked_by_its_label_line_and_a_miss_is_logged(monkeypatc
     assert not redothat._pick_profile("Elon true")
 
 
-def test_two_faces_turn_off_face_finding_before_the_profile(monkeypatch):
-    """Live, 2026-12-05: with two people found, Continue stays disabled until face finding is off."""
+def test_two_faces_are_declined_before_any_click(monkeypatch):
+    """2026-12-07, 20:02, the Operator: "please only do basic video with 1 person ... for now"."""
+    from src.x import redothat
+    clicks = []
+    monkeypatch.setattr(redothat, "_open", lambda url: True)
+    monkeypatch.setattr(redothat, "_close_tab", lambda prefix: True)
+    monkeypatch.setattr(redothat, "require_active", lambda: None)
+    monkeypatch.setattr(redothat.time, "sleep", lambda s: None)
+    monkeypatch.setattr(redothat, "_click", lambda label, tags="button": clicks.append(label) or True)
+    monkeypatch.setattr(redothat, "_step", lambda: {"step": "1", "faces": 2 if "Fetch" in clicks else None,
+                                                    "start": False, "checking": False, "far": 0, "seconds": 28.3,
+                                                    "path": "/remake"})
+    monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: "ok")
+    monkeypatch.setattr(redothat, "_started", lambda seconds=12: True)
+    with pytest.raises(redothat.RedothatError, match="one clearly visible person needed"):
+        redothat.submit(CLIP, "Trump")
+    assert "Continue" not in clicks
+
+
+def _two_faces_turn_off_face_finding_before_the_profile(monkeypatch):
+    """Live, 2026-12-05: with two people found, Continue stays disabled until face finding is off (kept for when
+    the Operator asks for two-person clips again)."""
     from src.x import redothat
     clicks, steps = [], iter(["1", "1", "1", "2", "2", "3", "3", "3", "3"])
     monkeypatch.setattr(redothat, "_open", lambda url: True)

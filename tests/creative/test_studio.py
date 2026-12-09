@@ -34,13 +34,14 @@ def test_the_live_account_has_its_daily_series_dances_episodes_gags_and_news_tak
     clip, one dance at the SI White House etc + a cinematic one"."""
     cfg = config.load()
     kinds = [slot.kind for slot in cfg.slots]
-    assert (kinds.count("imagine"), kinds.count("dance"), kinds.count("saga"), kinds.count("news")) == (3, 5, 4, 8)
+    # 2026-12-08, 19:07: "i would like 2 grok imagine posts per day ... I let you decide": two news-driven clips a
+    # day, the dances, episodes and series off with their briefs kept.
+    assert (kinds.count("imagine"), kinds.count("dance"), kinds.count("saga"), kinds.count("news")) == (2, 0, 0, 8)
+    assert [slot.clock for slot in cfg.slots if slot.kind == "imagine"] == ["12:45", "20:15"]
     assert {name: kinds.count(name) for name in ("couple", "gta", "cinematic", "remake")} == {
-        "couple": 2, "gta": 2, "cinematic": 2, "remake": 2}
+        "couple": 0, "gta": 0, "cinematic": 0, "remake": 0}
     assert "Shivon Zilis" in cfg.series_of("couple").brief and "GTA 6" in cfg.series_of("gta").brief
     assert cfg.series_of("remake").quote and cfg.series_of("remake").queries
-    dances = [slot for slot in cfg.slots if slot.kind == "dance"]
-    assert [studio.breakdance_slot(slot, cfg) for slot in dances] == [True, False, True, False, True]
     assert "BREAKDANCE BATTLE" in cfg.dance_brief
     assert "White House" in cfg.dance_brief and cfg.credit == "Made with @grok @imagine"
     assert "60 frames per second (60 fps, not 24 or 30)" in cfg.prompt
@@ -48,13 +49,16 @@ def test_the_live_account_has_its_daily_series_dances_episodes_gags_and_news_tak
     assert {track[1] for track in cfg.dance_tracks} >= {"SI Tektonik", "Mayahi (Dragostea Din Tei)", "YMCA"}
 
 
-def test_elon_and_optimus_are_the_stars_in_the_middle_of_every_clip_without_trump_or_a_narrator():
-    """Operator, 2026-12-05: "always put donald trump and elon musk in middle of videos in future"; 2026-12-07: "for
-    the grok imagine ones please do Elon and Optimus don't bring Trump", "why do we hear two voices a narrator and
-    the Elon voice… come on remove the narrator voice in your prompt for grok imagine"."""
+def test_elon_trump_or_jensen_star_in_their_real_voices_without_a_narrator():
+    """Operator, 2026-12-05: "always put donald trump and elon musk in middle of videos in future"; 2026-12-07: "why
+    do we hear two voices a narrator and the Elon voice… come on remove the narrator voice"; 2026-12-08: "at least
+    Elon or Jensen or Trump in it", "make sure we have Elon Trump or Jensen with their real voices"."""
     cfg = config.load()
-    assert "THE STARS" in cfg.prompt and "Optimus robot are in every clip" in cfg.prompt and "middle" in cfg.prompt
-    assert "Donald Trump\nis NOT in our clips" in cfg.prompt or "Donald Trump is NOT in our clips" in " ".join(cfg.prompt.split())
+    prompt = " ".join(cfg.prompt.split())
+    assert "THE STARS" in prompt and "middle" in prompt
+    assert "Elon Musk, CEO of Tesla and SpaceX, Donald Trump and Jensen Huang, CEO of Nvidia, are the stars" in prompt
+    assert "own real, recognizable voices" in prompt and "speak in their own real voices" in prompt
+    assert "is NOT in our clips" not in prompt
     assert "ALWAYS in the middle" in cfg.dance_brief and "middle of the shot" in cfg.saga_brief
     assert "don't bring Trump" in cfg.dance_brief and "don't bring Trump" in cfg.saga_brief
     assert "Trump" in cfg.series_of("gta").brief                    # the one series he asked to bring him into
@@ -614,7 +618,12 @@ def test_the_dances_and_episodes_keep_their_place_under_the_daily_ceiling(clock,
     """2026-12-05: at 23:02 the day's ten Grok Imagine posts were used up by start-up clips of six restarts and the
     coach's extras, and the 21:45 dance never ran."""
     settings_override(CREATIVE_IMAGINE_PER_DAY=26)
-    cfg = config.load()
+    # The live account runs no dance or episode slot since 2026-12-08: the rule is pinned on the schedule it guards.
+    from dataclasses import replace
+    cfg = replace(config.load(), slots=tuple(
+        config.Slot(clock=c, kind=k) for c, k in (
+            ("05:50", "saga"), ("07:15", "dance"), ("08:15", "couple"), ("08:45", "imagine"), ("11:45", "dance"),
+            ("16:45", "saga"), ("18:45", "dance"), ("20:15", "imagine"), ("21:45", "dance"))))
     monkeypatch.setattr(studio.render_store, "open_renders", lambda: [])
     monkeypatch.setattr(studio.render_store, "slots_taken", lambda now=None: set())
     monkeypatch.setattr(studio.store, "slots_done", lambda now=None: set())

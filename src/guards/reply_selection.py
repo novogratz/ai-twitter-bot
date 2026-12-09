@@ -114,22 +114,28 @@ def basic_refusal(url, text, *, source_language=""):
     outer = reply_intent.outer_text(text).replace("’", "'")
     if reply_intent.NO_BOTS.search(outer) or review_store.opted_out(x_urls.author(url)):
         return "author requested no bots or no contact"
-    if reply_intent.BAIT.search(outer) or reply_intent._PROMOTION.search(outer):
+    from ..core import coach_picks
+    # 2026-12-08, the Operator: "do everything the bot is asking": the coach read the post and wrote the Reply, so its
+    # pick is no bait to avoid nor a question for someone else (19 picks refused on these on December 8); the no-bot
+    # requests above, the excluded topics, French and the source content rules below still refuse.
+    picked = coach_picks.picked(url)
+    if not picked and (reply_intent.BAIT.search(outer) or reply_intent._PROMOTION.search(outer)):
         return "promotion or engagement bait"
     if account.current().engagement_niche_only and account.current().relevance.off_topic.search(outer):
         return "source matches the Account's excluded topics"
     # A trailing artist/tool credit is not a request directed at that account.
     direct = re.match(r"^(?:(?:hey|hi|hello|please)[,! ]+)?@", outer, re.I)
-    if (direct or "?" in outer) and reply_intent._addressed_elsewhere(outer):
+    if not picked and (direct or "?" in outer) and reply_intent._addressed_elsewhere(outer):
         return "addressed to another recipient"
     language = source_language or ((evidence(url, text).get("evidence") or {}).get("language", "") if broad() else "")
-    from ..core import coach_picks
-    if not language and coach_picks.picked(url):
+    if not language and picked:
         # 2026-12-07: 24 of the coach's picks since December 6 were refused "detected unknown @ 0%" (a line of emoji,
         # a name, a photo with three words). The coach read the post itself; its pick serves as X's English tag
         # does, for that exact status only: detected French and the French cues still refuse.
         language = "en"
     ok, reason = content_guard.validate(outer, kind="source", source_language=language)
+    if not ok and picked and reason.startswith("English-only account: detected unknown"):
+        return ""   # 2026-12-08: a coach pick of emoji, a name or a photo with three words; French still refuses
     return "" if ok else "source content refused: " + reason
 
 

@@ -286,8 +286,10 @@ def submit(link: str, profile: str, max_seconds: float = 0) -> dict:
                        " return JSON.stringify(text.slice(i).replace(/\\n+/g, ' | ').slice(0, 400)); })()")
             log.info("[FACESWAP] No face count after Fetch; the form shows: %s", str(form)[:400])
             raise RedothatError("face count did not appear" + (" (still fetching)" if "Fetching" in str(form) else "")) from None
-        if not 1 <= faces <= 2:
-            raise RedothatError(f"{faces} faces found; one or two clearly visible people needed")
+        # The Operator, 2026-12-07, 20:02: "please only do basic video with 1 person either singing or giving a speech
+        # with close face for now".
+        if faces != 1:
+            raise RedothatError(f"{faces} faces found; one clearly visible person needed")
         if not _click("Continue"):
             raise RedothatError("step 1 Continue missing")
         _wait(lambda: _step().get("step") == "2", 15, "profile step")

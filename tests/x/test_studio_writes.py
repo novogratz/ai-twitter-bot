@@ -324,7 +324,7 @@ def _answer_harness(monkeypatch, likes):
     steps = []
     monkeypatch.setattr(active_hours, "may_reply", lambda: True)
     monkeypatch.setattr(reply_admission, "judge_thanks",
-                        lambda url, text, recent=(): reply_admission.Verdict(None, author="fan", text=text))
+                        lambda url, text, recent=(), **kw: reply_admission.Verdict(None, author="fan", text=text))
     monkeypatch.setattr(replied_store, "claim", lambda url: True)
     monkeypatch.setattr(replied_store, "release", lambda url: steps.append("released"))
     monkeypatch.setattr(twitter_client, "_open_or_abort", lambda *a, **k: True)

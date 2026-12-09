@@ -2825,3 +2825,14 @@ from three to six slots a day (`CREATIVE_LIFE_PER_DAY=6` locally, the ceiling), 
 
 2026-12-07, 23:20, three everyday stories again — The six story slots of 19:35 are back to three: six of the seven
 stories judged by the view rules since December 5 were deleted. The Reply spacing of 19:35 stays.
+
+2026-12-08, 22:45, the coach's every Like and Reply — On the Operator's "please follow and act on each and every
+action of 'si maximalist coach' grok bot" and "like and reply to all the things asked in the grok bot", the bot
+does every Like and ready Reply of the coach's newest report, opened when it is a document: comments on our posts
+are liked, then answered once with the coach's line (up to 30 words and 160 characters); a reply to one of our
+Replies is liked, never answered; a big post is liked, then answered once with the coach's line through every
+ordinary Reply check. A coach pick is no longer refused for being addressed to someone else, for looking like bait
+or for an unknown language; no-bot requests, the excluded topics and French still refuse it. Reposts and the
+coach's ready posts stay off. Face swaps show Elon or Trump only, one person, English clips. A post is read once at
+five hours (`POST_CLEANUP_HOURS=5` locally) and deleted under 1,000 views. Two Grok Imagine posts a day on the
+day's AI news, the cast talking in their own voices; the dance, episode and series slots are off.
