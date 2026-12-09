@@ -89,6 +89,14 @@ class Cycle:
     rate_limited: bool = False
     refusals: Counter = field(default_factory=Counter)  # Reply admission refusals by value
     completed: set = field(default_factory=set)  # resolved source work for the disposable buffer
+    offered: int = 0  # candidates handed to admission
+
+
+def funnel(cycle: Cycle) -> str:
+    """Where a cycle's candidates went, for its closing log line (2026-12-09: the pipeline counted its refusals and
+    never said them, so a lane that read dozens of posts and sent nothing could not be diagnosed)."""
+    dropped = ", ".join(f"{why} {n}" for why, n in cycle.refusals.most_common())
+    return f"{cycle.offered} candidate(s)" + (f"; dropped: {dropped}" if dropped else "")
 
 
 # Posts each job is done with until restart, by job name: definitive Reply
@@ -268,10 +276,12 @@ def _admit(job: Job, candidate: Candidate, cycle: Cycle) -> str | None:
     not after a paid generation. Returns the author it read, or None."""
     require_active()
     url = candidate.url
+    cycle.offered += 1
     if url in cycle.tried or url in _set_aside(job):
         if url in _set_aside(job):
             cycle.completed.add(url)
         reply_diagnostics.record("admission", "already_seen")
+        cycle.refusals["set aside before"] += 1
         return None
     verdict = _parent_verdict(job, candidate)
     if not verdict:

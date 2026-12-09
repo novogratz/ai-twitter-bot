@@ -312,7 +312,7 @@ def run_direct_reply_cycle(max_replies=None):
     if remaining is not None:
         remaining -= total
     if cycle.rate_limited or (remaining is not None and remaining <= 0):
-        log.info(f"[DIRECT] Posted {total} replies this cycle.")
+        log.info(f"[DIRECT] Posted {total} replies this cycle ({reply_pipeline.funnel(cycle)}).")
         return
 
     # Read the configured priority groups before ordinary buffered drafting,
@@ -360,4 +360,4 @@ def run_direct_reply_cycle(max_replies=None):
         _discover_query(query, tab, authors)
         draft_buffer()
 
-    log.info(f"[DIRECT] Posted {total} replies this cycle.")
+    log.info(f"[DIRECT] Posted {total} replies this cycle ({reply_pipeline.funnel(cycle)}).")
