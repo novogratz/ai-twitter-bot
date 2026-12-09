@@ -190,7 +190,7 @@ def judge_thanks(url: str, draft: str, recent: tuple = (), *, coach: bool = Fals
     # "Dont spam": the same line never goes out twice in a row.
     if fold(text) and any(fold(text) == fold(previous) for previous in recent[:3]):
         return Verdict(Refusal.TEXT, "same wording as one of the last three thank-yous", author)
-    ok, why = content_guard.validate(text, kind="reply", short_reaction=True)
+    ok, why = content_guard.validate(text, kind="reply", short_reaction=True, coach=coach)
     if not ok:
         return Verdict(Refusal.TEXT, why, author)
     _, why = respect_list.scrub_text_or_skip(text, addressee=author)
@@ -199,7 +199,7 @@ def judge_thanks(url: str, draft: str, recent: tuple = (), *, coach: bool = Fals
     return Verdict(None, author=author, text=text)
 
 
-def judge_reply(url: str, draft: str, *, debate_turn: bool = False) -> Verdict:
+def judge_reply(url: str, draft: str, *, debate_turn: bool = False, coach: bool = False) -> Verdict:
     """Judge the post and the final text; an admitted Verdict carries the
     exact text to send. Casualize and the typo are random: call it once per
     send and ship `verdict.text`, never the draft."""
@@ -211,17 +211,19 @@ def judge_reply(url: str, draft: str, *, debate_turn: bool = False) -> Verdict:
     if not ok:
         return Verdict(Refusal.SPACING, why, author)
 
-    return judge_text(author, draft, manual_review=settings.get("REPLY_INVITED_ONLY"), source_url=url)
+    return judge_text(author, draft, manual_review=settings.get("REPLY_INVITED_ONLY"), source_url=url, coach=coach)
 
 
-def judge_text(author: str, draft: str, *, manual_review: bool = False, source_url: str = "") -> Verdict:
-    """Shared text gates for a live Reply and a local draft; never claim a parent."""
+def judge_text(author: str, draft: str, *, manual_review: bool = False, source_url: str = "",
+               coach: bool = False) -> Verdict:
+    """Shared text gates for a live Reply and a local draft; never claim a parent. `coach`: the coach's exact line,
+    sent as written (no casual rewrite or typo), outside the style rules written for our own drafts."""
 
     # Every Reply loses its dashes here, including paths that skip humanize().
     text = humanizer.strip_dashes(reply_wording.apply(draft))
     if settings.get("REPLY_CURATED_MODE"):
         from . import reply_selection
-        if why := reply_selection.text_refusal(author, text, url=source_url):
+        if why := reply_selection.text_refusal(author, text, url=source_url, coach=coach):
             return Verdict(Refusal.TEXT, why, author)
     if len(text) > content_guard.REPLY_MAX_CHARS:
         # The generation is already paid for: trim on a sentence boundary
@@ -229,12 +231,12 @@ def judge_text(author: str, draft: str, *, manual_review: bool = False, source_u
         trimmed = humanizer.smart_trim(text, content_guard.REPLY_MAX_CHARS)
         log.info(f"[REPLY] over-length ({len(text)} chars) — smart-trimmed to {len(trimmed)}.")
         text = trimmed
-    if not manual_review:
+    if not manual_review and not coach:
         text = humanizer.casualize(text)
     # The language is judged on the text as written, before the typo.
     if reply_language.is_fr_forced(author) and reply_language.looks_english(text):
         return Verdict(Refusal.TEXT, f"FR-forced parent @{author}, reply looks English", author)
-    if not manual_review and author in _handles("HUMAN_TYPO_HANDLES"):
+    if not manual_review and not coach and author in _handles("HUMAN_TYPO_HANDLES"):
         text = humanizer.inject_human_typo(text)
         log.info(f"[REPLY] human-typo injected for @{author}.")
     # Keep the Account's wording authoritative after every formatting step.
@@ -246,6 +248,8 @@ def judge_text(author: str, draft: str, *, manual_review: bool = False, source_u
         # was refused on a watched post. A watched Reply is at most twelve words by its own rule;
         # an unidentified one of 45 characters or fewer passes, detected French still refuses.
         context["short_reaction"] = True
+    if coach:
+        context["coach"] = True
     ok, why = content_guard.validate(text, kind="reply", **context)
     if not ok:
         return Verdict(Refusal.TEXT, why, author)

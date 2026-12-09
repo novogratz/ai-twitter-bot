@@ -1,3 +1,12 @@
+2026-12-09, 12:45, the coach's lines as written — Eight coach Replies were refused that morning by rules written for
+the bot's own drafts: five as "English-only account: detected unknown @ 0%" ("It adds up fast, but every clip teaches
+me something new.", "Home Alone but make it ASI 😂": the detector counts marker words and these hold none), two as
+"sounds like an analyst" and one by the heart rule. Benoit: "follow everything the coach says". The coach's exact
+line (`coach_reply`: `judge_thanks(coach=True)`, `judge_reply(coach=True)`) now goes out as written (no casual
+rewrite or typo), outside the style rules (`reply_selection.text_refusal(coach=True)`: one line of 30 words and 160
+characters at most, no repeat of an unresolved send), and an unidentified language passes
+(`content_guard.validate(coach=True)`); French words, cues and accents still refuse it.
+
 2026-12-09, 12:40, the follower floor read in a hidden tab — From 06:00 to 12:20, 71 Reply candidates were dropped
 as "author follower count unavailable": the floor's profile read (`profile_evidence.read`, for
 `REPLY_BROAD_MIN_FOLLOWERS`) took the front tab, waited a fixed 3 s and read once, so a profile X drew later counted
