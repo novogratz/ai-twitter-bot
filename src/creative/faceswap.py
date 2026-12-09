@@ -465,6 +465,47 @@ def _one_search(cfg, query: str, *, tab: str = "top", window: tuple = (0, _SEARC
     return sorted(found, key=lambda row: row["likes"], reverse=True)
 
 
+_START_MARK = re.compile(r"[#?&](?:t|start)=")
+
+
+def _best_start(url: str):
+    """The second where redothat's own face floor first holds in this clip (one face, at least 80% of the clip's best,
+    a calm mouth, 90 frames left), or None.
+
+    2026-12-09, measured by the redothat session on 78 of the day's remakes: in 32 the painted key never became the
+    target and the swap was invisible; in half of those the face at 0 s was under 70% of its best size, and redothat
+    paints a short clip at frame 0. redothat reads a start from the link ("#t=", `debutDuLien`). The clip is
+    downloaded with yt-dlp and measured with redothat's own YuNet script and floor (bin/redothat_start.sh, against
+    the redothat clone); anything that fails leaves the link as it was, and the remake starts at 0 s as before."""
+    import subprocess
+    import tempfile
+    from ..core.llm_client import _cli_path
+    if not settings.get("FACESWAP_BEST_START") or _START_MARK.search(url or ""):
+        return None
+    uv, script = _cli_path("uv"), Path(__file__).resolve().parents[2] / "bin" / "redothat_start.sh"
+    if not uv or not script.exists():
+        return None
+    with tempfile.TemporaryDirectory(prefix="redothat-start-") as tmp:
+        try:
+            subprocess.run([uv, "tool", "run", "yt-dlp", "-q", "--no-playlist", "-f", "b[height<=720]/bv*[height<=720]+ba/b",
+                            "--merge-output-format", "mp4", "-o", f"{tmp}/clip.%(ext)s", url],
+                           capture_output=True, text=True, timeout=180)
+            clips = sorted(Path(tmp).glob("clip.*"))
+            if not clips:
+                log.info("[FACESWAP] Best start not measured: the clip did not download (%s).", url)
+                return None
+            done = subprocess.run(["bash", str(script), str(clips[0])], capture_output=True, text=True, timeout=180)
+            verdict = json.loads((done.stdout or "").strip().splitlines()[-1]) if done.returncode == 0 else {}
+        except (OSError, subprocess.TimeoutExpired, ValueError, IndexError) as exc:
+            log.info("[FACESWAP] Best start not measured (%s): %s", type(exc).__name__, url)
+            return None
+    start = verdict.get("start")
+    log.info("[FACESWAP] Best start of %s: %s (face %s px at 0 s, %s px there; at 0 s: %s).", url,
+             "none" if start is None else f"{start} s", verdict.get("taille_a_0"), verdict.get("taille_au_depart"),
+             ", ".join(verdict.get("motifs_a_0") or []) or "fine")
+    return start if isinstance(start, (int, float)) and start > 0 else None
+
+
 def _start(cfg) -> bool:
     """Start one remake; False when no clip could be started (nothing usable, or every lead declined)."""
     from ..x import redothat
@@ -491,7 +532,10 @@ def _start(cfg) -> bool:
             continue
         fetches += 1
         try:
-            started = redothat.submit(lead["url"], profile, max_seconds=settings.get("FACESWAP_MAX_SECONDS"))
+            link = lead["url"]
+            if (start := _best_start(link)) is not None:
+                link = f"{link}#t={start:g}"
+            started = redothat.submit(link, profile, max_seconds=settings.get("FACESWAP_MAX_SECONDS"))
         except redothat.RedothatError as exc:
             log.info("[FACESWAP] %s declined (%s).", lead["url"], exc)
             store.decline(lead["url"], str(exc))

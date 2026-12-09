@@ -1,3 +1,13 @@
+2026-12-09, 15:20, a face-swap clip starts at its best face — Measured by the redothat session on 78 of the day's
+remakes: in 32 the painted key never became the target and the swap was invisible; in half of those the face at 0 s was
+under 70% of its best size, and redothat paints a short clip at frame 0. redothat reads a start from the link ("#t=",
+`debutDuLien`). With `FACESWAP_BEST_START` (on locally) `faceswap._best_start` downloads the clip with yt-dlp
+(`uv tool run`), runs `bin/redothat_start.sh` (the redothat session's script: redothat's own 480 px / 24 fps
+preparation, its YuNet faces and its floor of one face at 80% of the clip's best, a calm mouth and 90 frames left,
+against the redothat clone at ~/redothat-work/redothat) and appends "#t=<start>" when the floor first holds after
+0 s. No start found, a failed download or measure, or a link that already names its start: the link goes as before,
+and "Replace them anyway" is still pressed (2026-12-06). The measure reads only the first ~14 s.
+
 2026-12-09, 15:10, the lab group's answers know today's merged PRs — At 14:52 Benoit asked the lab group "Did you
 create the PR and did you merge it?" and the lab bot answered "No. I didn't create a PR and I didn't merge one": it knew
 only the bot's own work, while three redothat PRs had been merged that afternoon by the redothat session. The Account's
