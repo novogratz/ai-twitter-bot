@@ -9,7 +9,7 @@ def feed_browser(monkeypatch, settings_override):
     settings_override(FEED_SCROLL_PASSES=20)
     trace = SimpleNamespace(opened=[], closed=[], scrolls=[], tabs=[], pages=[])
     monkeypatch.setattr(safari, "open_url", lambda url: trace.opened.append(url) or True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: trace.closed.append(True))
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: trace.closed.append(True))
     monkeypatch.setattr(safari, "_scroll_page", lambda: trace.scrolls.append(True))
     monkeypatch.setattr(safari, "_scroll_timeline", lambda: trace.scrolls.append(True) or True)
     monkeypatch.setattr(scraper.time, "sleep", lambda *_: None)

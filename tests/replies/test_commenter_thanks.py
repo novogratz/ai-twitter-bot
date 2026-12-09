@@ -270,7 +270,7 @@ def test_the_replies_reader_leaves_out_replies_with_our_answer_under_them(monkey
     views = iter([[post, a, ours, b], [ours, b, c], [c, d]])         # overlapping viewports, in drawn order
     monkeypatch.setattr(growth_pages.active_hours, "require_active", lambda: None)
     monkeypatch.setattr(growth_pages.safari, "open_url", lambda url: True)
-    monkeypatch.setattr(growth_pages.safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(growth_pages.safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(growth_pages.safari, "_run_js", lambda js, *a, **k: "SCROLLED")
     monkeypatch.setattr(growth_pages.time, "sleep", lambda s: None)
     monkeypatch.setattr(growth_pages, "_json", lambda script, default: [{"url": u} for u in next(views, [])])

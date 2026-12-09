@@ -131,7 +131,7 @@ def test_final_browser_check_crossing_deadline_releases_unsubmitted_claim(monkey
     url = parent(limit*60-1)
     reply_selection.remember(url, SOURCE, "share", {})
     monkeypatch.setenv("DRY_RUN", "0")
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     for name in ("_activate_or_abort", "_open_or_abort", "_paste_or_abort", "_reply_target"):
         monkeypatch.setattr(tc, name, lambda *a, **k: True)
     monkeypatch.setattr(tc.time, "sleep", lambda *a: None)

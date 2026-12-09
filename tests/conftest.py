@@ -431,7 +431,7 @@ def like_job(monkeypatch, memory_ledger, settings_override):
     state = {"page": SearchPage([]), "closed": 0, "ledger": memory_ledger}
     monkeypatch.setattr(tc, "_page_posts", lambda *a: state["page"](*a))
 
-    def close_front_tab():
+    def close_front_tab(**kwargs):
         state["closed"] += 1
     monkeypatch.setattr(safari, "close_front_tab", close_front_tab)
     return state

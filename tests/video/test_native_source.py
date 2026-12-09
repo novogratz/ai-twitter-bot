@@ -40,7 +40,7 @@ def test_normal_x_page_queues_media_without_publishing_or_model_call(video_store
                "user_agent": "Fixture Safari"}
     monkeypatch.setattr(safari_video, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(safari, "open_url", lambda url: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(safari, "_run_js", lambda *a, **kw: json.dumps(payload))
     assert source_browser.capture_next(video_store, cfg, now) == "source media captured"
     row = video_store.rows("SELECT * FROM candidates")[0]
@@ -62,7 +62,7 @@ def test_x_above_ceiling_never_queues_download(video_store, video_cfg, at, monke
                                          "permission_id": "grant"}], now, cfg)
     monkeypatch.setattr(safari_video, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(safari, "open_url", lambda url: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(safari, "_run_js", lambda *a, **kw: json.dumps({"canonical_url": url,
         "published": now - 3600, "views": "50.1K views", "media": ["https://video.twimg.com/a.mp4"], "user_agent": "Safari"}))
     assert source_browser.capture_next(video_store, cfg, now) == "source player unavailable"

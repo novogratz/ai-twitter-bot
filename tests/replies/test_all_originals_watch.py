@@ -27,7 +27,7 @@ def browser(monkeypatch):
     opened, closed = [], []
     monkeypatch.setattr(twitter_client.time, "sleep", lambda *_: None)
     monkeypatch.setattr(twitter_client, "_open_or_abort", lambda target, *a: opened.append(target) or True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: closed.append(True))
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: closed.append(True))
     return opened, closed
 
 

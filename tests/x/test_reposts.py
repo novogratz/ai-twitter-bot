@@ -21,7 +21,7 @@ def browser(monkeypatch, memory_ledger):
     state = dict(modes=[], opens=[], closes=[], ready=True, reposted=False, sticks=True,
                  confirm="submitted", opened=True, page=True, content=TEXT)
     monkeypatch.setattr(safari, "open_url", lambda url: state["opens"].append(url) or state["opened"])
-    monkeypatch.setattr(safari, "close_front_tab", lambda: state["closes"].append(True))
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: state["closes"].append(True))
     def page(url, mode="read"):
         state["modes"].append(mode)
         if not state["page"]:

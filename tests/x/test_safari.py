@@ -233,3 +233,19 @@ def test_a_wedged_osascript_gives_the_safari_lock_back(monkeypatch, unwalled, pr
     other.start()
     other.join()
     assert free == [True]
+
+
+def test_close_front_tab_closes_only_a_page_the_caller_names(monkeypatch):
+    """2026-12-09, 17:16 to 17:36: a page X's budget refused opened nothing, and the caller's cleanup closed the current
+    tab whatever it showed: redothat's tab mid-remake, the coach's grok.com tab (Safari was left with one tab)."""
+    from src.x import safari
+    scripts = []
+    monkeypatch.setattr(safari, "_run_applescript", lambda script, timeout_s=0: scripts.append(script) or True)
+    safari.close_front_tab()
+    assert 'repeat with p in {"https://x.com/", "https://twitter.com/", "https://mobile.x.com/", "https://mobile.twitter.com/"}' in scripts[0]
+    assert "if allowed and (count of tabs) > 1 then" in scripts[0]
+    assert scripts[0].index("if allowed and (count of tabs) > 1 then") < scripts[0].index("close current tab")
+    safari.close_front_tab(only=safari.origin("https://www.instagram.com/reel/abc/"))
+    assert 'repeat with p in {"https://www.instagram.com/"}' in scripts[1]
+    safari.close_front_tab(only=safari.origin("not a url"))
+    assert len(scripts) == 2                                  # nothing named: nothing closed

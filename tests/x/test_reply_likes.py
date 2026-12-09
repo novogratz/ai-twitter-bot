@@ -19,7 +19,7 @@ def parent(monkeypatch, memory_ledger):
     monkeypatch.setattr(tc.time, "sleep", lambda *_: None)
     monkeypatch.setattr(tc, "_activate_or_abort", lambda *a: True)
     monkeypatch.setattr(tc, "_open_or_abort", lambda *a: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     page = FakePage(page=URL, posts=[{"url": URL, "liked": False}])
     events = []
     def read(mode, target):

@@ -24,7 +24,7 @@ def browser(monkeypatch, memory_ledger):
     clock(monkeypatch, now + timedelta(hours=1, seconds=1))
     monkeypatch.setattr(tc.time, "sleep", lambda *_: None)
     monkeypatch.setattr(safari, "open_url", lambda *_: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
 
     def page(url, mode):
         state["modes"].append(mode)

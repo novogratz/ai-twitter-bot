@@ -32,7 +32,7 @@ def test_scraper_reads_every_viewport_and_closes_the_tab(monkeypatch):
     monkeypatch.setattr(safari, "open_url", lambda url: opened.append(url) or True)
     monkeypatch.setattr(safari, "_run_js", lambda *a, **k: json.dumps(next(pages, {"parents": [], "articles": 6})))
     monkeypatch.setattr(safari, "_scroll_page", lambda: None)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: closed.append(1))
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: closed.append(1))
     monkeypatch.setattr(scraper.time, "sleep", lambda s: None)
     parents = scraper.scrape_own_reply_parents(scroll_passes=2)
     assert opened == [f"https://x.com/{handle}/with_replies"] and closed == [1]
@@ -43,6 +43,6 @@ def test_scraper_returns_none_on_an_empty_page(monkeypatch):
     monkeypatch.setattr(safari, "open_url", lambda url: True)
     monkeypatch.setattr(safari, "_run_js", lambda *a, **k: "")
     monkeypatch.setattr(safari, "_scroll_page", lambda: None)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(scraper.time, "sleep", lambda s: None)
     assert scraper.scrape_own_reply_parents(scroll_passes=1) is None

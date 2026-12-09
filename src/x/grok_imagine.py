@@ -745,6 +745,6 @@ def close_tab_on(*hosts: str) -> bool:
     """Close the front tab only when it shows one of `hosts`: never a tab of the Operator's."""
     url = front_url()
     if any(url.startswith(f"https://{host}") for host in hosts):
-        safari.close_front_tab()
+        safari.close_front_tab(only=tuple(f"https://{host}" for host in hosts))
         return True
     return False

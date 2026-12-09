@@ -32,7 +32,7 @@ def test_observe_refuses_foreign_urls_and_reads_the_exact_own_status(monkeypatch
     own = url(handle=account.current().handle)
     opened, closed = [], []
     monkeypatch.setattr(safari, "open_url", lambda u: opened.append(u) or True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: closed.append(True))
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: closed.append(True))
     monkeypatch.setattr(metrics.time, "sleep", lambda _: None)
     monkeypatch.setattr(metrics, "read_visible", lambda: [{"url": url(), "likes": 999, "views": 9999},
                                                          {"url": own, "likes": 0, "views": None}])

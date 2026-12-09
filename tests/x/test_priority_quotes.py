@@ -23,7 +23,7 @@ def browser(monkeypatch, memory_ledger):
                  receipt=fresh(account.current().handle, minutes=0))
     monkeypatch.setattr(tc.time, "sleep", lambda *_: None)
     monkeypatch.setattr(safari, "open_url", lambda *_: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(repost_page, "read", lambda *a, **k: dict(url=url, text=state["source"], language="en", state="ready"))
     monkeypatch.setattr(quote_page, "prepare", lambda *a: state["prepares"].append(a) or True)
     monkeypatch.setattr(quote_page, "composer", lambda *a: state["clicks"].append(a) or state["submit"])

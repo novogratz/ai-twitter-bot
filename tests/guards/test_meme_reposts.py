@@ -85,7 +85,7 @@ def test_twenty_is_a_ceiling_not_a_publication_target(meme, settings_override):
 def browser(meme, monkeypatch):
     approve(meme)
     monkeypatch.setattr(safari, 'open_url', lambda *_: True)
-    monkeypatch.setattr(safari, 'close_front_tab', lambda: None)
+    monkeypatch.setattr(safari, 'close_front_tab', lambda **k: None)
     monkeypatch.setattr(tc.time, 'sleep', lambda *_: None)
     return []
 

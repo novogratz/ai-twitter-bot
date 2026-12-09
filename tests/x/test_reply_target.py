@@ -172,7 +172,7 @@ def test_page_script_targets_only_the_verified_original(monkeypatch, articles, p
 
 def test_nested_target_cannot_reach_parent_like_or_submission(monkeypatch, memory_ledger):
     monkeypatch.setenv("DRY_RUN", "0")
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     for name in ("_activate_or_abort", "_open_or_abort"):
         monkeypatch.setattr(tc, name, lambda *a, **k: True)
     monkeypatch.setattr(tc.time, "sleep", lambda *a: None)
@@ -186,7 +186,7 @@ def test_nested_target_cannot_reach_parent_like_or_submission(monkeypatch, memor
 
 def test_visible_earlier_reply_is_remembered_even_after_it_leaves_the_page(monkeypatch, memory_ledger):
     monkeypatch.setenv("DRY_RUN", "0")
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     for name in ("_activate_or_abort", "_open_or_abort"):
         monkeypatch.setattr(tc, name, lambda *a, **k: True)
     monkeypatch.setattr(tc.time, "sleep", lambda *a: None)
@@ -248,7 +248,7 @@ def test_invited_write_has_no_parent_like_and_rechecks_source_at_submit(invited,
     current_page = [url]
     mock_page(monkeypatch, articles, lambda: current_page[0])
     monkeypatch.setenv("DRY_RUN", "0")
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     for name in ("_activate_or_abort", "_open_or_abort"):
         monkeypatch.setattr(tc, name, lambda *a, **k: True)
     monkeypatch.setattr(tc.time, "sleep", lambda *a: None)

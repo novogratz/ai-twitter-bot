@@ -429,7 +429,7 @@ def test_manual_thread_reader_requires_complete_visible_external_sequence(mode, 
         return result.stdout
     monkeypatch.setattr(time, "sleep", lambda *a: None)
     monkeypatch.setattr(safari, "open_url", lambda *a: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(safari, "_run_js", execute)
     result = review._read_thread(post["url"])
     assert bool(result) is (case == "valid")

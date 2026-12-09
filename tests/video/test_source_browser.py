@@ -48,7 +48,7 @@ def test_source_capture_only_queues_independent_media_and_records_observed_metri
         "source_id": "BV1234567890", "creator": "creator", "permission_id": "grant"}], now, cfg)
     monkeypatch.setattr(safari_video, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(safari, "open_url", lambda *a: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(safari, "_run_js", lambda *a, **k: json.dumps(player(now)))
     assert source_browser.capture_next(video_store, cfg, now) == "source media captured"
     assert not video_store.rows("SELECT * FROM reservations")
@@ -68,7 +68,7 @@ def test_inaccessible_source_backs_off_then_clears_backoff_after_verified_captur
     opened = []
     monkeypatch.setattr(safari_video, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(safari, "open_url", lambda *a: opened.append(True) or True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(safari, "_run_js", lambda *a, **kw: "")
     assert source_browser.capture_next(video_store, cfg, now) == "source player unavailable"
     assert source_browser.capture_next(video_store, cfg, now + 600) is None
@@ -151,7 +151,7 @@ def test_unsupported_leads_cannot_hide_valid_bilibili_sources_behind_scan_limit(
     calls = []
     monkeypatch.setattr(safari_video, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(safari, "open_url", lambda url: calls.append(url) or True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(safari, "_run_js", lambda *a, **k: json.dumps(player(now)))
     assert source_browser.capture_next(video_store, cfg, now) == "source media captured"
     assert calls == ["https://www.bilibili.com/en/video/BV1234567890/"]

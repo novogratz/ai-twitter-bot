@@ -1,3 +1,12 @@
+2026-12-09, 17:50, only the bot's own pages are closed — From 17:16 to 17:36 three remakes got no answer from
+redothat's tab ("face count did not appear", "Step 3 never finished its check ({}); the page shows: None", read
+with the redothat session), and Safari was down to one tab. Since the X page budget (14:13) a refused page opens
+nothing, and the caller's cleanup (`safari.close_front_tab()` in a `finally`) still closed the current tab, whatever
+it showed: redothat's tab mid-remake, the coach's grok.com tab, the Operator's own tabs. `close_front_tab(only=...)`
+now closes the current tab only when it shows a page under the prefixes it is given, X's by default
+(`safari.X_TABS`); the video tools and the coach's reader name their own site (`safari.origin(url)`), Grok
+Imagine's `close_tab_on` its hosts.
+
 2026-12-09, 17:25, step 3's text when its check never finishes — At 17:16 the first clip moved by a "#t=" start
 (#568: https://x.com/carefreelewisg/status/2128256467262144678, start 6.5 s) was declined "video check did not
 appear": step 3's check neither finished nor said why, and nothing told a "#t=" problem from chance. The decline now

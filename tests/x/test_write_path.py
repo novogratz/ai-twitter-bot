@@ -28,7 +28,7 @@ def _fake_safari(monkeypatch):
     monkeypatch.setattr(safari, "_paste_text", lambda *a, **k: True)
     monkeypatch.setattr(tc, "_ensure_parent_liked", lambda *a, **k: True)
     monkeypatch.setattr(tc, "_reply_target", lambda *a, **k: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(safari, "open_url", lambda *a, **k: True)
     monkeypatch.setattr(tc.time, "sleep", lambda *a: None)
 
@@ -178,7 +178,7 @@ def test_debate_turn_cap_is_owned_by_the_reply_chokepoint(monkeypatch, settings_
     monkeypatch.setattr(safari, "_paste_text", lambda *a: True)
     monkeypatch.setattr(tc, "_ensure_parent_liked", lambda *a: True)
     monkeypatch.setattr(tc, "_reply_target", lambda *a, **k: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(safari, "open_url", lambda *a: True)
     monkeypatch.setattr(tc.time, "sleep", lambda *a: None)
     settings_override(DEBATE_MAX_TURNS_PER_AUTHOR_PER_DAY=2)
@@ -349,7 +349,7 @@ def _live_browser(monkeypatch, failing_step=None):
     monkeypatch.setattr(safari, "_paste_text", paste)
     monkeypatch.setattr(tc, "_ensure_parent_liked", lambda *a, **k: True)
     monkeypatch.setattr(tc, "_reply_target", reply_target)
-    def close_front_tab():
+    def close_front_tab(**kwargs):
         if failing_step == "stop_after_submit":
             raise OutsideActiveHours("stop")
 
@@ -780,7 +780,7 @@ def _scripted_pin_js(monkeypatch, steps):
     monkeypatch.setenv("DRY_RUN", "0")
     monkeypatch.setattr(safari, "open_url", lambda *a, **k: True)
     monkeypatch.setattr(tc.time, "sleep", lambda *_: None)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(safari, "_run_js", lambda *a, **k: next(answers))
 
 

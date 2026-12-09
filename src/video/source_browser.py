@@ -131,7 +131,7 @@ def _capture_bilibili(store, cfg, now):
                         break
                     time.sleep(.5)
             finally:
-                safari.close_front_tab()
+                safari.close_front_tab(only=safari.origin(url))
         from .connectors import ingest
         leads = related_candidates(payload.get("related", []), cfg, row["id"], now)
         if leads:

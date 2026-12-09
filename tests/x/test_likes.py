@@ -70,7 +70,7 @@ def browser(monkeypatch):
     monkeypatch.setattr(tc, "_page_posts", lambda *a: state["page"](*a))
     monkeypatch.setattr(action_guard, "record", lambda *a, **k: state["recorded"].append((a, k)))
 
-    def close_front_tab():
+    def close_front_tab(**kwargs):
         state["closed"] += 1
     monkeypatch.setattr(safari, "close_front_tab", close_front_tab)
     return state

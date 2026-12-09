@@ -42,7 +42,7 @@ def test_observation_releases_browser_without_queueing_or_decoding(
     monkeypatch.setattr(safari_video, "browser_session", session)
     monkeypatch.setattr(safari_video.time, "time", lambda: at().timestamp())
     monkeypatch.setattr(safari, "open_url", lambda url: visits.append(url) or True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: visits.append("closed"))
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: visits.append("closed"))
     monkeypatch.setattr(safari_video, "_json", lambda *a: {"duration": 4, "native_media": observed})
     monkeypatch.setattr(native_source, "download", lambda *a: pytest.fail("browser observation downloaded media"))
     client = safari_video.SafariVideoClient(video_store, replace(video_cfg, publishing_transport="safari"))
@@ -125,7 +125,7 @@ const document={visibilityState:'visible',querySelectorAll:s=>s.startsWith('arti
     monkeypatch.setattr(safari_video.time, "monotonic", lambda: elapsed[0])
     monkeypatch.setattr(safari_video.time, "sleep", lambda seconds: elapsed.__setitem__(0, elapsed[0] + seconds))
     monkeypatch.setattr(safari, "open_url", lambda url: visits.append(url) or True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: visits.append("closed"))
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: visits.append("closed"))
     monkeypatch.setattr(native_source, "download", lambda *a, **k: pytest.fail("metadata observation decoded audio-only media"))
     saved = {"revision": 2, "visual": [["existing"]] * 8, "samples": [{"actual_at": i} for i in range(8)]}
     video_store.set_meta("browser_fingerprint_pending:123", saved)
@@ -299,7 +299,7 @@ def test_x_source_capture_uses_same_bound_split_plan_and_keeps_view_and_original
                "native_media": evidence, "media": sources, "user_agent": "fixture Safari"}
     monkeypatch.setattr(safari_video, "browser_session", lambda: nullcontext())
     monkeypatch.setattr(safari, "open_url", lambda *a: True)
-    monkeypatch.setattr(safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(safari, "_run_js", lambda *a, **k: json.dumps(payload))
     doc = {"platform": "x", "source_id": "123", "canonical_url": POST, "creator": "example"}
     if case == "saved_original":
