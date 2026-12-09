@@ -1,3 +1,9 @@
+2026-12-09, 13:50, a hold on redothat for the redothat session — Benoit at 13:43, in the lab group: "You don't need
+pierre you can fix it yourself" (the Viggle version returns remakes without sound). The redothat session changes
+redothat's recipes in a redothat tab of its own, while every step of the face-swap job drives the first redothat tab.
+It writes `faceswap_hold.json` (`{"until": <epoch seconds>, "by": "<who>"}`, 30 minutes at most) and the job starts,
+checks and posts nothing until then (`faceswap.held`).
+
 2026-12-09, 13:35, Reply searches counted as Reply searches; a silent redothat tab closed — The Reply lanes' X
 searches (major AI authors, hot and creator searches) run at background priority, so the search budget held them at
 24 of 44 with the routine ones; a search made through the Reply pipeline (`reply_pipeline.scrape`) now counts as a

@@ -20,11 +20,13 @@ A source is tried once for ever (faceswap_store) and posted once for ever (creat
 import json
 import re
 import tempfile
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from ..core import account, settings, state_store, work_priority
 from ..core.logger import log
+from ..core.state_store import DISPOSABLE, StateFile
 from ..guards import active_hours, creative_store, faceswap_store as store
 from ..x import safari, x_urls
 from . import config, lab_chat
@@ -43,8 +45,30 @@ _cursor = {"query": 0}
 _turn = {"last": "", "dry_until": None}
 
 
+# 2026-12-09, 13:45: the redothat session (Benoit: "You don't need pierre you can fix it yourself") changes redothat's
+# recipes in a redothat tab of its own, and every step of this job drives the first redothat tab: it writes
+# faceswap_hold.json ({"until": <epoch seconds>, "by": "<who>"}) and the job skips its turns until then (30 min at most).
+HOLD = StateFile("faceswap_hold.json", {"until": 0, "by": ""}, DISPOSABLE)
+_hold_logged = {"at": 0.0}
+
+
+def held() -> str:
+    """Who holds redothat now, "" when nobody does."""
+    data = HOLD.read()
+    until = data.get("until", 0)
+    now = time.time()
+    if not isinstance(until, (int, float)) or not now < until <= now + 1800:
+        return ""
+    return f"{str(data.get('by') or 'someone')[:60]} until {datetime.fromtimestamp(until).strftime('%H:%M')}"
+
+
 def run_faceswap_cycle() -> None:
     if not settings.get("FACESWAP_ENABLED") or not active_hours.may_act():
+        return
+    if who := held():
+        if time.time() - _hold_logged["at"] >= 120:
+            _hold_logged["at"] = time.time()
+            log.info("[FACESWAP] redothat is held by %s: no start, check or post.", who)
         return
     cfg = config.load()
     if not cfg.faceswap_profiles:
