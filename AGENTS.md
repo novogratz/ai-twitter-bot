@@ -1,3 +1,11 @@
+2026-12-09, 11:05, nothing paused; the coach's ideas and every comment it lists — Benoit at 10:55, after the
+coach's buttons went live: "i dont want to pause anything follow everything the coach says we should do". Locally
+`CREATIVE_IMAGINE_PAUSED_UNTIL` is blank again (the 01:45 pause until Sunday is lifted), `CREATIVE_IMAGINE_PER_DAY=10`
+(1) and `COACH_EXTRA_POSTS_PER_DAY=8` (0 since December 5): the coach's post ideas become Grok Imagine clips between
+the studio's slots again; `CREATIVE_MIN_RATING` stays 8. A comment the coach lists is answered past the four answers
+a person a day (`judge_comment(coach=True)`: 3 of its first 15 had been refused); the bot's own comment answers keep
+the limit. The coach's own hold ("Hold originals until 11:30 AM") is still followed: it is what the coach says.
+
 2026-12-09, 10:45, the coach on grok.com, its own buttons pressed, every report all day — Benoit at 10:15: "the si
 maximalist coach page is opened on safari so make sure you do follow everything. Please update your flow so you are
 following that coach and doing everything it asks all day long .... every 30 mins", then "click directy from the grok

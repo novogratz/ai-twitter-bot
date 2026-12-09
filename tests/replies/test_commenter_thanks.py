@@ -403,3 +403,14 @@ def test_a_post_whose_replies_are_all_too_old_rests_half_an_hour(thanking, monke
     commenter_thanks.run_thanks_cycle()
     assert listed.count(stale) == 2                                      # read again after half an hour
 
+
+
+def test_the_coachs_comment_answers_pass_the_four_a_person_limit_the_bots_own_do_not(thanking, settings_override):
+    """The Operator, 2026-12-09, asked about the coach's comments past four a person a day: "i dont want to pause
+    anything follow everything the coach says we should do"."""
+    from src.guards import action_guard
+    settings_override(DEBATE_MAX_TURNS_PER_AUTHOR_PER_DAY=1)
+    action_guard.record(action_guard.DEBATE_TURN, target="fan")
+    assert reply_admission.judge_comment(COMMENT).refusal is reply_admission.Refusal.DEBATE_TURN_CAP
+    assert reply_admission.judge_comment(COMMENT, coach=True)
+    assert reply_admission.judge_thanks(COMMENT, "Glad it made you laugh this hard.", coach=True)

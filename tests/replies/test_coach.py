@@ -323,7 +323,7 @@ def test_a_report_the_bot_cannot_read_is_told_to_the_lab(settings_override, monk
 def test_a_coach_line_may_be_two_short_sentences_on_a_comment(monkeypatch):
     from src.guards import reply_admission
     from src.guards.reply_admission import Verdict
-    monkeypatch.setattr(reply_admission, "judge_comment", lambda url: Verdict(None, author="blackstarforl"))
+    monkeypatch.setattr(reply_admission, "judge_comment", lambda url, **kw: Verdict(None, author="blackstarforl"))
     monkeypatch.setattr(reply_admission.action_guard, "can_post", lambda *a, **k: (True, ""))
     line = "Glad you want to save it. You can download the video right from the post."
     url = "https://x.com/BlackstarForL/status/2130367351459618990"
