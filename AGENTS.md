@@ -1,3 +1,8 @@
+2026-12-09, 17:25, step 3's text when its check never finishes — At 17:16 the first clip moved by a "#t=" start
+(#568: https://x.com/carefreelewisg/status/2128256467262144678, start 6.5 s) was declined "video check did not
+appear": step 3's check neither finished nor said why, and nothing told a "#t=" problem from chance. The decline now
+logs the step state and step 3's own text and carries the text in its reason (`redothat._STEP3_TEXT`).
+
 2026-12-09, 17:10, follower counts from the cards — From 16:32 to 16:55 the feed sweep used 29 of X's 100 app loads
 in ten minutes for four Replies, about six page loads a Reply, and the next sweeps found nothing (the budget was
 spent): among them, the follower floor (`REPLY_BROAD_MIN_FOLLOWERS`) opened each new author's profile page. Read live

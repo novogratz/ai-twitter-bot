@@ -1336,3 +1336,32 @@ def test_a_link_to_our_own_post_is_feedback_in_the_lab_answer(monkeypatch):
     asked.clear()
     faceswap._lab_answer({"from": "Benoit F.", "text": "https://www.tiktok.com/@nba/video/7600000000000000000"})
     assert "links our own post" not in asked[0]
+
+
+def test_a_step_3_check_that_never_finishes_says_what_the_page_shows(monkeypatch):
+    """2026-12-09, 17:16: the first link with a "#t=" start ended "video check did not appear" and nothing told a
+    "#t=" problem from chance; the decline now carries step 3's own text."""
+    from src.x import redothat
+    clicks, clock = [], [0.0]
+    monkeypatch.setattr(redothat, "_open", lambda url: True)
+    monkeypatch.setattr(redothat, "_close_tab", lambda prefix: True)
+    monkeypatch.setattr(redothat, "require_active", lambda: None)
+    monkeypatch.setattr(redothat.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + max(s, 1)))
+    monkeypatch.setattr(redothat.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(redothat, "_click", lambda label, tags="button": clicks.append(label) or True)
+    monkeypatch.setattr(redothat, "_pick_profile", lambda p: True)
+    monkeypatch.setattr(redothat, "_started", lambda seconds=12: True)
+    def step():
+        s = "3" if clicks.count("Continue") >= 2 else "2" if clicks.count("Continue") else "1"
+        return {"step": s, "faces": 1 if s == "1" and "Fetch" in clicks else None, "start": False,
+                "checking": True, "far": 0, "seconds": 12.0, "path": "/remake"}
+    monkeypatch.setattr(redothat, "_step", step)
+    def js(script, timeout=12):
+        if script is redothat._STEP3_SAID:
+            return []
+        if script is redothat._STEP3_TEXT:
+            return "Step 3 of 3 Recipe Auto Checking the video…"
+        return "ok"
+    monkeypatch.setattr(redothat, "_js", js)
+    with pytest.raises(redothat.RedothatError, match="video check did not appear; step 3 shows: Step 3 of 3 Recipe Auto Checking"):
+        redothat.submit(CLIP + "#t=6.5", "Trump", max_seconds=30)
