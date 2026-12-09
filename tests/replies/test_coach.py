@@ -382,3 +382,29 @@ def test_three_coach_links_x_never_drew_restart_safari(monkeypatch):
     assert restarts == []                                   # a page that drew resets the count
     coach._drawn(_Done("failed"))
     assert restarts == ["coach links: X drew no page"] and coach._undrawn["streak"] == 0
+
+
+def test_a_chat_read_before_the_reports_load_is_tried_again_in_a_minute(monkeypatch, settings_override):
+    """2026-12-09, 01:34 and 01:41: right after each start the chat showed X's sidebar before the coach's messages and
+    the read found no report; the next read came ten minutes later."""
+    settings_override(COACH_READ_MINUTES=10)
+    clock = {"t": 10_000.0}
+    monkeypatch.setattr(coach.time, "monotonic", lambda: clock["t"])
+    monkeypatch.setattr(coach.coach_page, "read", lambda url: "Home Explore Notifications Chat " * 30)
+    coach._state.update(report="", read_at=-1e9, actions=[])
+    coach._read("https://x.com/i/chat/bots/coach")
+    clock["t"] += 61
+    assert clock["t"] - coach._state["read_at"] >= 10 * 60          # due again a minute later, not ten
+
+
+def test_the_chat_is_read_once_a_report_header_shows_not_at_the_first_400_characters(monkeypatch):
+    import json as _json
+    from src.x import coach_page
+    pages = iter([_json.dumps({"text": "Home Explore Notifications Chat " * 30}),
+                  _json.dumps({"text": "chat\n" + DOCUMENT})] + [_json.dumps({"text": "chat\n" + DOCUMENT})] * 6)
+    monkeypatch.setattr(coach_page, "require_active", lambda: None)
+    monkeypatch.setattr(coach_page.safari, "open_url", lambda url: True)
+    monkeypatch.setattr(coach_page.safari, "close_front_tab", lambda: None)
+    monkeypatch.setattr(coach_page.safari, "_run_js", lambda js, *a, **k: "" if js is coach_page._BOTTOM else next(pages))
+    monkeypatch.setattr(coach_page.time, "sleep", lambda s: None)
+    assert "(Toronto time)" in coach_page.read("https://x.com/i/chat/bots/coach")
