@@ -139,7 +139,7 @@ def _document() -> str:
     return ""
 
 
-def read(url: str, *, wait: int = 25) -> str:
+def read(url: str, *, wait: int = 40) -> str:
     """The coach chat's text with inline [[label|href]] links; "" when it never rendered."""
     require_active()
     with safari._safari_lock:
@@ -153,7 +153,9 @@ def read(url: str, *, wait: int = 25) -> str:
                     page = json.loads(safari._run_js(_READ, 15, log_prefix="[COACH]") or "{}")
                 except (TypeError, ValueError):
                     page = {}
-                if isinstance(page, dict) and len(page.get("text", "")) > 400:
+                # 2026-12-09, 01:34 and 01:41: right after a start the page held X's sidebar (400 characters and more)
+                # before the coach's messages, and the read found no report; it waits for a report's header.
+                if isinstance(page, dict) and "(Toronto time)" in page.get("text", ""):
                     for _ in range(3):
                         safari._run_js(_BOTTOM, 10, log_prefix="[COACH]")
                         time.sleep(2)
