@@ -1,3 +1,12 @@
+2026-12-09, 14:05, hidden X tabs no longer left refreshing — Benoit: "fix the bug on x background refresh". Safari
+held X pages the bot had read in hidden tabs (a status page, a profile, a post the coach answered), each one still
+refreshing X in the background: 51 hidden tabs "could not be closed" on December 8 and 9. A hidden read opens its
+tab at the end of the window and the coach's buttons open their X page after it; closing that page made Safari
+select its left neighbour, the hidden tab, which as the current tab was never closed. `safari.close_front_tab` now
+makes another X tab of the bot current when Safari selects a hidden read still in flight, and
+`close_background_tab` closes a hidden read's tab even when Safari made it current, after another X tab becomes
+current.
+
 2026-12-09, 13:50, a hold on redothat for the redothat session — Benoit at 13:43, in the lab group: "You don't need
 pierre you can fix it yourself" (the Viggle version returns remakes without sound). The redothat session changes
 redothat's recipes in a redothat tab of its own, while every step of the face-swap job drives the first redothat tab.
