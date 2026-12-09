@@ -1,3 +1,15 @@
+2026-12-08, 22:45, the coach's own links — Benoit at 22:38: "It doesn't press the buttons inside the Grok chat ...
+its not the same i want to use the coach links", then "please do it". Read live in a hidden tab at 22:40: the coach's
+Like link (x.com/intent/like?tweet_id=ID) shows the post under X's "Like / Cancel" sheet (`confirmationSheetConfirm`);
+its Reply link (x.com/intent/post?text=...&in_reply_to=ID) opens X's reply box already holding the coach's line,
+"Replying to @author", with a "Reply" button (`tweetButton`). `twitter_client.coach_like` opens the coach's Like link
+and presses that Like once the post itself is on the page (LIKED needs the post to show `unlike`);
+`twitter_client.coach_reply` opens the coach's Reply link, checks one reply box to that author holding exactly the
+line, sends it and needs our own-status receipt (`judge_thanks(coach=True)` for a comment, `judge_reply` for a post,
+the Replied store, the Reply spacing and daily ceiling; a line the Account rewords, SI for AI, opens the same link
+with the admitted line). The coach job uses them for everything: the Like link first, then the Reply link. A reply
+to one of our Replies that the coach answers is now answered too (it was liked only, the 2026-12-05 rule).
+
 2026-12-08, 22:35, the coach first — Benoit at 22:30: "can you prioritize the grok bot coach", "when bot start". The
 coach job's reads, likes and Replies take Safari and the Reply send turn at the watched author's priority
 (`coach.PRIORITY`, `work_priority.WATCH`), ahead of the ordinary Reply lanes, and its first turn comes one second

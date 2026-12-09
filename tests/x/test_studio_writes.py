@@ -380,3 +380,96 @@ def test_the_composer_check_ignores_the_resting_bar_and_the_character_circle():
     script = twitter_client._COMPOSER_LEFT
     assert "dual-phase-countdown-circle" in script and "aria-valuenow" in script
     assert "d.querySelector('[role=\"progressbar\"]')" not in script
+
+
+COMMENT = "https://x.com/SuddenlyJon/status/2130496588015640961"
+LIKE_LINK = "https://x.com/intent/like?tweet_id=2130496588015640961"
+REPLY_LINK = ("https://x.com/intent/post?text=Good%20dance%20moves%20really%20do%20unite%20everyone."
+              "&in_reply_to=2130496588015640961")
+
+
+def test_the_coach_links_are_used_only_for_their_own_post():
+    """2026-12-08, 22:40, the Operator: "its not the same i want to use the coach links"."""
+    assert twitter_client.coach_link(LIKE_LINK, "like", COMMENT) == LIKE_LINK
+    assert twitter_client.coach_link(REPLY_LINK, "reply", COMMENT) == REPLY_LINK
+    assert twitter_client.coach_link(LIKE_LINK, "reply", COMMENT) == ""
+    assert twitter_client.coach_link(LIKE_LINK.replace("496588", "496589"), "like", COMMENT) == ""
+    assert twitter_client.coach_link(LIKE_LINK.replace("x.com", "evil.example"), "like", COMMENT) == ""
+    assert twitter_client.coach_link("http://x.com/intent/like?tweet_id=2130496588015640961", "like", COMMENT) == ""
+
+
+def test_a_coach_like_presses_like_on_the_coach_link_and_needs_the_post_to_show_it(live, monkeypatch):
+    from src.guards import action_guard
+    opened, states = [], iter(["loading", "ready", "clicked", "liked"])
+    monkeypatch.setattr(action_guard, "can_post", lambda *a, **k: (True, ""))
+    monkeypatch.setattr(twitter_client, "_open_or_abort", lambda url, tag: opened.append(url) or True)
+    monkeypatch.setattr(twitter_client, "_already_liked", lambda url: False)
+    monkeypatch.setattr(twitter_client, "_mark_liked", lambda url: opened.append("marked"))
+    monkeypatch.setattr(safari, "_run_js", lambda js, *a, **k: next(states))
+    monkeypatch.setattr(twitter_client.time, "sleep", lambda s: None)
+    assert twitter_client.coach_like(COMMENT, LIKE_LINK) is twitter_client.LikeOutcome.LIKED
+    assert opened == [LIKE_LINK, "marked"]
+
+
+def test_a_coach_like_never_clicks_before_its_post_is_on_the_page(live, monkeypatch):
+    from src.guards import action_guard
+    clicks = []
+    monkeypatch.setattr(action_guard, "can_post", lambda *a, **k: (True, ""))
+    monkeypatch.setattr(twitter_client, "_open_or_abort", lambda url, tag: True)
+    monkeypatch.setattr(twitter_client, "_already_liked", lambda url: False)
+    monkeypatch.setattr(safari, "_run_js", lambda js, *a, **k: clicks.append(js.split("click = ")[1].startswith("true")) or "loading")
+    monkeypatch.setattr(twitter_client.time, "sleep", lambda s: None)
+    assert twitter_client.coach_like(COMMENT, LIKE_LINK) is twitter_client.LikeOutcome.FAILED
+    assert not any(clicks)
+
+
+def _reply_harness(monkeypatch, view):
+    from src.guards import active_hours, replied_store, reply_admission, reply_budget
+    from src.x import reply_metrics
+    steps = []
+    monkeypatch.setattr(active_hours, "may_reply", lambda: True)
+    monkeypatch.setattr(reply_admission, "judge_thanks",
+                        lambda url, text, recent=(), **kw: reply_admission.Verdict(None, author="suddenlyjon", text=text))
+    monkeypatch.setattr(replied_store, "claim", lambda url: steps.append("claimed") or True)
+    monkeypatch.setattr(replied_store, "release", lambda url: steps.append("released"))
+    monkeypatch.setattr(twitter_client, "_activate_or_abort", lambda url: True)
+    monkeypatch.setattr(twitter_client, "_open_or_abort", lambda url, tag: steps.append(url) or True)
+    monkeypatch.setattr(grok_imagine, "composer", lambda: view)
+    monkeypatch.setattr(grok_imagine, "focus_editor", lambda: True)
+    monkeypatch.setattr(reply_budget, "begin", lambda *a, **k: steps.append("begin") or "")
+    monkeypatch.setattr(reply_budget, "confirmed", lambda url: None)
+    monkeypatch.setattr(twitter_client, "_submit_or_abort", lambda *a, **k: steps.append("submit") or True)
+    monkeypatch.setattr(reply_metrics, "capture", lambda *a, **k: "https://x.com/thesimaximalist/status/2130506040840274299")
+    monkeypatch.setattr(twitter_client.time, "sleep", lambda s: None)
+    return steps
+
+
+def test_a_coach_reply_sends_the_coach_line_from_its_own_link(live, monkeypatch):
+    """The Operator, 2026-12-08: "you click on reply it will reply the person you will just have to click submit"."""
+    view = {"dialogs": 1, "editor": True, "post_enabled": True, "replying": ["suddenlyjon"], "account": "/thesimaximalist",
+            "words": grok_imagine.words("Good dance moves really do unite everyone.")}
+    steps = _reply_harness(monkeypatch, view)
+    assert twitter_client.coach_reply(COMMENT, REPLY_LINK, comment=True) is WriteOutcome.SHIPPED
+    assert steps == ["claimed", REPLY_LINK, "begin", "submit"]
+
+
+def test_a_coach_reply_box_to_someone_else_or_with_other_words_is_never_sent(live, monkeypatch):
+    for wrong in ({"replying": ["someoneelse"]}, {"words": ["Good", "dance"]}, {"dialogs": 2}, {"post_enabled": False}):
+        view = {"dialogs": 1, "editor": True, "post_enabled": True, "replying": ["suddenlyjon"], "account": "",
+                "words": grok_imagine.words("Good dance moves really do unite everyone."), **wrong}
+        steps = _reply_harness(monkeypatch, view)
+        assert twitter_client.coach_reply(COMMENT, REPLY_LINK, comment=True) is WriteOutcome.REFUSED
+        assert "submit" not in steps and steps[-1] == "released"
+
+
+def test_a_coach_line_the_account_rewords_opens_the_same_link_with_the_admitted_line(live, monkeypatch):
+    """The Account writes SI for AI in every Reply (2026-10-23): the reply box must hold the admitted line."""
+    from src.guards import reply_admission
+    link = "https://x.com/intent/post?text=AI%20video%20is%20moving%20fast&in_reply_to=2130496588015640961"
+    view = {"dialogs": 1, "editor": True, "post_enabled": True, "replying": ["suddenlyjon"], "account": "",
+            "words": grok_imagine.words("SI video is moving fast")}
+    steps = _reply_harness(monkeypatch, view)
+    monkeypatch.setattr(reply_admission, "judge_thanks", lambda url, text, recent=(), **kw: reply_admission.Verdict(
+        None, author="suddenlyjon", text=text.replace("AI", "SI")))
+    assert twitter_client.coach_reply(COMMENT, link, comment=True) is WriteOutcome.SHIPPED
+    assert steps[1] == "https://x.com/intent/post?text=SI+video+is+moving+fast&in_reply_to=2130496588015640961"

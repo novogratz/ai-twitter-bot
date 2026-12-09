@@ -57,20 +57,35 @@ def following(settings_override, monkeypatch):
     monkeypatch.setattr(coach.x_urls, "age", lambda url, *a: timedelta(minutes=20))
     monkeypatch.setattr(coach.twitter_client, "read_reply_source",
                         lambda url: {"text": "the full source of " + url, "likes": 3, "views": 900})
+    from src.guards import reply_selection
+    monkeypatch.setattr(reply_selection, "source_refusal", lambda url, text: "")
+    monkeypatch.setattr(coach.reply_pipeline, "reply_slot", lambda label, url: __import__("contextlib").nullcontext())
+    monkeypatch.setattr(coach.twitter_client, "already_liked", lambda url: False)
     runs = []
-    monkeypatch.setattr(coach.reply_pipeline, "run", lambda job, candidates, cycle, **kw: runs.append(candidates) or len(candidates))
+    monkeypatch.setattr(coach.twitter_client, "coach_like", lambda url, href: runs.append(("like", url)) or _Done("liked"))
+    monkeypatch.setattr(coach.twitter_client, "coach_reply", lambda url, href, **kw: runs.append(("reply", url, href)) or _Done("shipped"))
     return runs
 
 
-def test_a_new_report_is_acted_on_once_through_the_reply_pipeline(following):
+class _Done:
+    def __init__(self, value):
+        self.value = value
+
+    def __bool__(self):
+        return self.value in ("shipped", "liked")
+
+
+def test_a_new_report_is_acted_on_once_through_the_coach_links(following):
     assert coach.run_coach_cycle() == 2
-    candidates = [c for run in following for c in run]
-    assert [c.coach for c in candidates][0].startswith("Instant quota upgrades")
-    assert all(c.source.startswith("COACH/") and c.text.startswith("the full source") for c in candidates)
+    replies = [row for row in following if row[0] == "reply"]
+    assert replies[0][1] == "https://x.com/officiallogank/status/2128985771411673205"
+    assert replies[0][2].startswith("https://x.com/intent/post?text=Instant%20quota%20upgrades")
+    assert following.index(("like", replies[0][1])) < following.index(replies[0])    # liked before the Reply
     assert coach_picks.picked("https://x.com/Jason/status/2128958470540116256")
     assert "GTA 6" in ideas.unused()
     coach._state["read_at"] = -1e9
-    assert coach.run_coach_cycle() == 0 and len(following) == 2      # the same report is not answered twice
+    before = len(following)
+    assert coach.run_coach_cycle() == 0 and len(following) == before    # the same report is not answered twice
 
 
 def test_no_url_means_no_coach(settings_override):
@@ -204,12 +219,16 @@ def test_a_document_report_yields_every_reply_and_like_the_coach_prepared():
     by_id = {a["url"].rsplit("/", 1)[1]: a for a in found}
     assert by_id["2130496588015640961"] == {
         "kind": "comment", "section": "comment", "url": "https://x.com/suddenlyjon/status/2130496588015640961",
-        "reply": "Good dance moves really do unite everyone.", "like": True, "star": False}
+        "reply": "Good dance moves really do unite everyone.", "like": True, "star": False,
+        "reply_href": "https://x.com/intent/post?text=Good%20dance%20moves%20really%20do%20unite%20everyone.&in_reply_to=2130496588015640961",
+        "like_href": "https://x.com/intent/like?tweet_id=2130496588015640961"}
     assert by_id["2130493972229636318"]["like"] is False                      # "liked already": the Reply alone
     assert by_id["2130348999236276435"]["kind"] == "comment"                  # a reply to our reply: judged at the page
     assert "2130348999236276436" not in by_id                                 # never our own post
-    assert by_id["2130348999236276437"] == {"kind": "comment", "section": "comment", "reply": "", "like": True,
-                                            "star": False, "url": "https://x.com/wesley68205404/status/2130348999236276437"}
+    assert by_id["2130348999236276437"] == {
+        "kind": "comment", "section": "comment", "reply": "", "like": True, "star": False, "reply_href": "",
+        "url": "https://x.com/wesley68205404/status/2130348999236276437",
+        "like_href": "https://x.com/intent/like?tweet_id=2130348999236276437"}
     assert by_id["2130480583428149487"]["reply"] == "" and by_id["2130480583428149487"]["like"]
     assert by_id["2130447073271246900"]["kind"] == "post" and by_id["2130447073271246900"]["section"] == "friend"
     assert by_id["2130477387557027941"]["star"] and by_id["2130477387557027941"]["url"].startswith("https://x.com/jason/")
@@ -231,8 +250,7 @@ def test_the_newest_comments_come_first_then_the_starred_posts_friends_posts_and
 def doing(settings_override, monkeypatch):
     """The coach job on the document above, every write recorded instead of sent."""
     from datetime import timedelta
-    from src.guards import reply_admission
-    from src.guards.reply_admission import Verdict
+    from src.guards import reply_selection
     from src.x import twitter_client
     settings_override(COACH_CHAT_URL="https://x.com/i/chat/bots/coach", COACH_READ_MINUTES=10,
                       COACH_REPLIES_PER_REPORT=12, COACH_LIKES_PER_RUN=30)
@@ -241,46 +259,36 @@ def doing(settings_override, monkeypatch):
     coach._finished.clear(); coach._tries.clear(); coach_picks.clear(); ideas.clear()
     monkeypatch.setattr(coach.coach_page, "read", lambda url: DOCUMENT)
     monkeypatch.setattr(coach.x_urls, "age", lambda url, *a: timedelta(minutes=30))
+    monkeypatch.setattr(reply_selection, "source_refusal", lambda url, text: "")
     done = []
-
-    class Outcome:
-        def __init__(self, ok, value):
-            self.ok, self.value = ok, value
-
-        def __bool__(self):
-            return self.ok
     monkeypatch.setattr(twitter_client, "already_liked", lambda url: False)
-    monkeypatch.setattr(reply_admission, "judge_comment", lambda url: Verdict(None, author=coach.x_urls.author(url)))
-    pages = {"2130348999236276435": {"follow_up": True}}
-    monkeypatch.setattr(twitter_client, "read_comment",
-                        lambda url: pages.get(url.rsplit("/", 1)[1], {"url": url, "text": "a comment", "parent_text": "ours"}))
-    monkeypatch.setattr(twitter_client, "thank_commenter", lambda url, text, **kw: done.append(
-        ("answer", url, text, kw["coach"])) or Outcome(True, "shipped"))
-    monkeypatch.setattr(twitter_client, "heart_follow_up", lambda url: done.append(("heart", url)) or Outcome(True, "liked"))
-    monkeypatch.setattr(twitter_client, "like_courtesy_post", lambda url: done.append(
-        ("like", url, coach.courtesy.allowed(url, "like"))) or Outcome(True, "liked"))
     monkeypatch.setattr(twitter_client, "read_reply_source", lambda url: {"text": "the full source of " + url, "likes": 40})
     monkeypatch.setattr(coach.reply_pipeline, "reply_slot", lambda label, url: __import__("contextlib").nullcontext())
-    monkeypatch.setattr(coach.reply_pipeline, "run", lambda job, candidates, cycle, **kw: done.append(
-        ("reply", candidates[0].url, candidates[0].coach)) or 1)
+    monkeypatch.setattr(twitter_client, "coach_like", lambda url, href: done.append(("like", url, href)) or _Done("liked"))
+    monkeypatch.setattr(twitter_client, "coach_reply", lambda url, href, **kw: done.append(
+        ("reply", url, href, kw["comment"])) or _Done("shipped"))
     return done
 
 
-def test_every_comment_is_liked_and_answered_with_the_coach_line_and_a_reply_to_our_reply_only_liked(doing):
+def test_every_like_and_reply_goes_through_the_coach_links_like_first(doing):
     """Operator, 2026-12-08: "you just have to click on the button like and reply etc from the coach", "always like
-    before hitting replying"; 2026-12-05: "if the guy decide to reply on our reply we just like it and we dont re
-    reply". thank_commenter likes the comment before it answers; the pipeline likes a post before its Reply."""
+    before hitting replying", "like and reply to all the things asked in the grok bot", "i want to use the coach links"."""
     sent = coach.run_coach_cycle()
-    assert ("answer", "https://x.com/suddenlyjon/status/2130496588015640961",
-            "Good dance moves really do unite everyone.", True) in doing
-    assert ("heart", "https://x.com/grok/status/2130348999236276435") in doing          # liked, never answered
-    assert not any(row[0] == "answer" and "2130348999236276435" in row[1] for row in doing)
-    assert ("heart", "https://x.com/wesley68205404/status/2130348999236276437") in doing   # a like-only line
-    assert ("like", "https://x.com/jeffxmemes/status/2130480583428149487", True) in doing
-    assert ("reply", "https://x.com/jason/status/2130477387557027941",
-            "One-click handoffs between agents is the feature that ends the walled garden era fastest.") in doing
+    jon = "https://x.com/suddenlyjon/status/2130496588015640961"
+    like = ("like", jon, "https://x.com/intent/like?tweet_id=2130496588015640961")
+    reply = ("reply", jon, "https://x.com/intent/post?text=Good%20dance%20moves%20really%20do%20unite%20everyone."
+             "&in_reply_to=2130496588015640961", True)
+    assert like in doing and reply in doing and doing.index(like) < doing.index(reply)
+    grok = "https://x.com/grok/status/2130348999236276435"            # a reply to our Reply: the coach's Reply too
+    assert any(row[0] == "reply" and row[1] == grok for row in doing)
+    assert ("like", "https://x.com/wesley68205404/status/2130348999236276437",
+            "https://x.com/intent/like?tweet_id=2130348999236276437") in doing
+    assert ("like", "https://x.com/jeffxmemes/status/2130480583428149487",
+            "https://x.com/intent/like?tweet_id=2130480583428149487") in doing
+    jason = "https://x.com/jason/status/2130477387557027941"
+    assert any(row[0] == "reply" and row[1] == jason and row[3] is False for row in doing)
     assert coach_picks.picked("https://x.com/cb_doge/status/2130447073271246900")
-    assert sent == 4
+    assert sent == sum(1 for row in doing if row[0] == "reply")
     before = len(doing)
     coach._state["read_at"] = -1e9
     assert coach.run_coach_cycle() == 0 and len(doing) == before               # nothing done twice
@@ -290,8 +298,8 @@ def test_the_turn_stops_at_its_budget_and_the_next_turn_carries_on(doing, settin
     settings_override(COACH_REPLIES_PER_REPORT=1, COACH_LIKES_PER_RUN=1)
     coach.run_coach_cycle()
     first = list(doing)
-    assert sum(1 for row in first if row[0] in ("answer", "reply")) == 1
-    assert sum(1 for row in first if row[0] in ("heart", "like")) == 1
+    assert sum(1 for row in first if row[0] == "reply") == 1
+    assert sum(1 for row in first if row[0] == "like") == 1
     coach.run_coach_cycle()
     assert len(doing) > len(first)
 

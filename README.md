@@ -53,10 +53,10 @@
 - **Elon**: every new original liked and reposted at once, and answered with a Grok Imagine clip
   that quotes it.
 - **Coach** (`COACH_CHAT_URL`): the Grok coach's report is read every `COACH_READ_MINUTES` (10 locally),
-  opened when it comes as a document; every Like and Reply it prepares is done, newest comments first, then
-  starred posts, big friends, other posts and older comments, a bounded number a turn: a comment gets the coach's
-  line after a like, a reply to one of our Replies a like only, a big post the coach's line through the Reply
-  pipeline after a like (`COACH_VERBATIM`). Its ideas feed the studio.
+  opened when it comes as a document; every Like and Reply it prepares is done through the coach's own links
+  (`twitter_client.coach_like`, `coach_reply`: X's like sheet and X's reply box already holding the coach's line),
+  the Like link before the Reply link, newest comments first, then starred posts, big friends, other posts and
+  older comments, a bounded number a turn, ahead of the ordinary Reply lanes. Its ideas feed the studio.
 - No video from anyone else is posted (no re-uploads, no Post Video shares).
 
 Start with `./bin/run.sh` (or `bin/watchdog.sh` to keep it alive); stop with `bin/stop_bot.sh`.
