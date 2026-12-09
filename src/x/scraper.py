@@ -225,8 +225,8 @@ def _scrape_tweets_from_page(label: str, max_tweets: int = 10, text_limit: int =
                 if (l.closest('article') === a
                     && !l.closest('[data-testid="quoteTweet"], div[role="link"]')
                     && l.querySelector('time[datetime]')
-                    && h && h.match(/\\/status\\/\\d+$/)) {
-                    url = 'https://x.com' + h;
+                    && h && h.match(/\\/status\\/\\d+(?:\\/history)?$/)) {
+                    url = 'https://x.com' + h.replace(/\\/history$/, '');
                     timeEl = l.querySelector('time[datetime]');
                     break;
                 }
@@ -673,8 +673,8 @@ def scrape_own_tweet_and_replies():
                 var links = a.querySelectorAll('a[href*="/status/"]');
                 for (var l of links) {
                     var h = l.getAttribute('href');
-                    if (h && h.match(/\/status\/\d+$/)) {
-                        url = 'https://x.com' + h;
+                    if (h && h.match(/\/status\/\d+(?:\/history)?$/)) {
+                        url = 'https://x.com' + h.replace(/\/history$/, '');
                         break;
                     }
                 }
@@ -706,7 +706,7 @@ _OWN_REPLY_PARENTS_JS = r"""
   const status = a => {
     for (const link of a.querySelectorAll('a[href*="/status/"]')) {
       if (link.closest('[data-testid="quoteTweet"], div[role="link"]') || !link.querySelector('time')) continue;
-      const m = link.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)\/?$/);
+      const m = link.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)(?:\/history)?\/?$/);
       if (m) return {author: m[1].toLowerCase(), url: 'https://x.com/' + m[1] + '/status/' + m[2]};
     }
     return null;

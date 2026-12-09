@@ -273,7 +273,7 @@ def _read_thread(url):
       if (!self.includes((owner || '').replace(/^\//,'').toLowerCase())) return '{}';
       const own = (article, selector) => [...article.querySelectorAll(selector)].filter(el =>
         el.closest('article') === article && !el.closest('[data-testid="quoteTweet"], div[role="link"]'));
-      const status = link => link?.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)\/?$/);
+      const status = link => link?.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)(?:\/history)?\/?$/);
       const rows = [...document.querySelectorAll('main article')].map(article => {
         const links = own(article,'a[href]').filter(link => status(link) && link.querySelector('time'));
         if (links.length !== 1 || own(article,'[data-testid="tweet-text-show-more-link"]').length) return null;

@@ -274,7 +274,7 @@ def test_own_replies_script_carries_no_applescript_escaping(monkeypatch, browser
     assert _own_replies(monkeypatch) == answer
     js = fake.calls[0].js
     assert 'article[data-testid="tweet"]' in js
-    assert r"h.match(/\/status\/\d+$/)" in js
+    assert r"h.match(/\/status\/\d+(?:\/history)?$/)" in js
     assert '\\"' not in js and "\\\\" not in js
 
 
