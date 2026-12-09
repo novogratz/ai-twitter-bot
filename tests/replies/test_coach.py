@@ -328,3 +328,14 @@ def test_a_link_sent_about_replies_is_not_a_clip_to_remake():
     from src.creative import lab_chat
     assert lab_chat.NOT_A_CLIP.search("@RedothatAiBot you are missing so many replies like https://x.com/a/status/1")
     assert not lab_chat.NOT_A_CLIP.search("elon on this one https://x.com/a/status/1")
+
+
+def test_the_coach_goes_before_the_ordinary_reply_lanes():
+    """2026-12-08, 22:30, the Operator: "can you prioritize the grok bot coach"."""
+    import inspect
+    from src.core import work_priority
+    assert coach.PRIORITY == work_priority.WATCH < work_priority.REPLY
+    assert "work_priority.REPLY" not in inspect.getsource(coach)
+    source = inspect.getsource(reply_pipeline)
+    assert "auto_engage_handles or candidate.coach" in source
+    assert "work_priority.WATCH if candidate.coach else work_priority.REPLY" in source

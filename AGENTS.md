@@ -1,3 +1,8 @@
+2026-12-08, 22:35, the coach first — Benoit at 22:30: "can you prioritize the grok bot coach", "when bot start". The
+coach job's reads, likes and Replies take Safari and the Reply send turn at the watched author's priority
+(`coach.PRIORITY`, `work_priority.WATCH`), ahead of the ordinary Reply lanes, and its first turn comes one second
+after a start (two and a half minutes before).
+
 2026-12-08, 22:45, every Like and Reply of the coach; the lab group's asks of December 7 and 8 — From 3:15 PM every
 report of the SI Maximalist Coach came as a document ("simaximalist-958pm-report.md") and the coach job read only its
 card: "0 picks" for six hours. Before that it answered three or four big posts a report and never gave a Like or
