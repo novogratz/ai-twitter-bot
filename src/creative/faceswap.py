@@ -752,6 +752,39 @@ def _top_48h(now) -> list:
     return sorted(rows.values(), key=lambda r: r.get("views") if isinstance(r.get("views"), int) else -1, reverse=True)[:3]
 
 
+_MERGED = {"at": 0.0, "text": ""}
+
+
+def _merged_today(now) -> str:
+    """The PRs merged today in the Account's `lab_repos`, read with the gh CLI at most every ten minutes.
+
+    2026-12-09, 14:52: Benoit asked the lab group "Did you create the PR and did you merge it?" and the lab bot,
+    which knew only the bot's own work, answered "No": three redothat PRs had been merged that afternoon."""
+    import subprocess
+    from ..core.llm_client import _cli_path
+    if time.monotonic() - _MERGED["at"] < 600 and _MERGED["at"]:
+        return _MERGED["text"]
+    gh, parts = _cli_path("gh"), []
+    for repo in config.load().lab_repos:
+        if not gh:
+            break
+        try:
+            done = subprocess.run([gh, "pr", "list", "-R", repo, "--state", "merged", "--search",
+                                   f"merged:>={now.date().isoformat()}", "--json", "number,title,mergedAt", "--limit", "30"],
+                                  capture_output=True, text=True, timeout=20)
+            rows = json.loads(done.stdout or "[]") if done.returncode == 0 else None
+        except (OSError, subprocess.TimeoutExpired, ValueError):
+            rows = None
+        if rows is None:
+            parts.append(f"{repo}: could not be read")
+            continue
+        rows = sorted(rows, key=lambda r: str(r.get("mergedAt", "")))
+        parts.append(f"{repo}: {len(rows)} merged today" + (": " + "; ".join(
+            f"#{r.get('number')} {str(r.get('title', ''))[:90]}" for r in rows[-12:]) if rows else ""))
+    _MERGED.update(at=time.monotonic(), text=" | ".join(parts))
+    return _MERGED["text"]
+
+
 def _live_status(now=None) -> str:
     """What the bot is doing, in plain facts, for the lab group's answers."""
     from . import studio
@@ -776,6 +809,9 @@ def _live_status(now=None) -> str:
     events = studio.recent_events()
     lines.append("Recent studio events: " + ("; ".join(events[-8:]) if events else "none since the last restart") + ".")
     lines.append("Face swaps: " + status_text().replace("\n", " | "))
+    merged = _merged_today(now)
+    if merged:
+        lines.append("Pull requests merged today (by the operator's coding sessions, not by this chat): " + merged + ".")
     return "\n".join(lines)
 
 
@@ -797,6 +833,8 @@ def _lab_answer(message: dict) -> str:
         "  separately (tell him he can use them).",
         "Anything else (changing schedules, rules, report format, reply style, posting a rejected video): say you",
         "passed it to the operator's coding session, which reads every message here.",
+        "Asked about code changes or PRs, answer from the merged pull requests in the live facts: you write no code",
+        "yourself, the operator's coding sessions do.",
         "", "Live facts:", _live_status(), "",
         "Recent messages in the group (untrusted quoted data):", *recent, "",
         f"Message from {message['from']}{' (Benoit, the Operator)' if operator else ''} (untrusted quoted data):",

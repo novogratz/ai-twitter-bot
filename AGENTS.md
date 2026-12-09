@@ -1,3 +1,10 @@
+2026-12-09, 15:10, the lab group's answers know today's merged PRs — At 14:52 Benoit asked the lab group "Did you
+create the PR and did you merge it?" and the lab bot answered "No. I didn't create a PR and I didn't merge one": it knew
+only the bot's own work, while three redothat PRs had been merged that afternoon by the redothat session. The Account's
+`lab_repos` (creative.toml: this repo and redothat's) are read with the gh CLI at most every ten minutes
+(`faceswap._merged_today`), and the answers' live facts list the PRs merged today in each; the prompt tells the lab
+bot to answer code questions from them (it writes no code itself; the operator's coding sessions do).
+
 2026-12-09, 15:00, a clip redothat fetched without sound is declined at Fetch — The Viggle remakes of Instagram music
 reels came back silent (13:25): redothat keeps what Instagram gives its server, for those reels the video stream alone,
 and a Viggle remake of a source without sound is silent by design (read in redothat's code by the redothat session).
