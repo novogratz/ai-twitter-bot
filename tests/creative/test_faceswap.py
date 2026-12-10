@@ -203,6 +203,53 @@ def test_a_link_from_the_lab_is_started_before_any_search(clock, settings_overri
     assert faceswap_store.tried("https://www.tiktok.com/@a/video/123?lang=en")
 
 
+class _Answer:
+    def __init__(self, body):
+        self.body = body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self):
+        return self.body
+
+
+def test_a_message_telegram_reset_is_sent_once_more(settings_override, monkeypatch):
+    """2026-12-10, 05:11 and 10:06: an answer to Benoit was lost to "Connection reset by peer"."""
+    import urllib.error
+    from src.creative import lab_chat
+    settings_override(TELEGRAM_FACESWAP_TOKEN="1:abc")
+    lab_chat.STATE.write({"chat": -100, "offset": 0, "inbox": [], "requests": [], "ideas": []})
+    calls = []
+
+    def urlopen(request, timeout=None):
+        calls.append(request.full_url)
+        if len(calls) == 1:
+            raise urllib.error.URLError(ConnectionResetError(54, "Connection reset by peer"))
+        return _Answer(b'{"ok": true, "result": {"message_id": 1}}')
+    monkeypatch.setattr(lab_chat.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(lab_chat.time, "sleep", lambda s: None)
+    assert lab_chat.say("hi") and len(calls) == 2
+
+
+def test_a_telegram_timeout_is_never_sent_twice(settings_override, monkeypatch):
+    """A timeout may have delivered the message: no second send, no double post in the group."""
+    from src.creative import lab_chat
+    settings_override(TELEGRAM_FACESWAP_TOKEN="1:abc")
+    lab_chat.STATE.write({"chat": -100, "offset": 0, "inbox": [], "requests": [], "ideas": []})
+    calls = []
+
+    def urlopen(request, timeout=None):
+        calls.append(1)
+        raise TimeoutError("timed out")
+    monkeypatch.setattr(lab_chat.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(lab_chat.time, "sleep", lambda s: None)
+    assert not lab_chat.say("hi") and calls == [1]
+
+
 def test_no_token_no_telegram(settings_override, monkeypatch):
     from src.creative import lab_chat
     settings_override(TELEGRAM_FACESWAP_TOKEN="")

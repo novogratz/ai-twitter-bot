@@ -60,13 +60,27 @@ def _call(method: str, fields: dict | None = None, *, files: dict | None = None,
         request = urllib.request.Request(url, data=bytes(body), headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
     else:
         request = urllib.request.Request(url, data=urllib.parse.urlencode(fields or {}).encode())
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            answer = json.loads(response.read().decode())
-    except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
-        log.info("[LAB] Telegram %s failed: %s", method, str(exc).replace(token, "<token>")[:200])
-        return None
+    for attempt in (1, 2):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                answer = json.loads(response.read().decode())
+            break
+        except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
+            # 2026-12-10: twice that day (05:11, 10:06) an answer to Benoit was lost to "Connection reset by peer".
+            # A connection Telegram reset or refused took nothing, so it is tried once more; a timeout may have
+            # delivered the message, so it never is (no double post).
+            if attempt == 1 and _refused(exc):
+                log.info("[LAB] Telegram %s: connection reset, trying once more.", method)
+                time.sleep(2)
+                continue
+            log.info("[LAB] Telegram %s failed: %s", method, str(exc).replace(token, "<token>")[:200])
+            return None
     return answer.get("result") if answer.get("ok") else None
+
+
+def _refused(exc) -> bool:
+    reason = getattr(exc, "reason", exc)
+    return isinstance(reason, (ConnectionResetError, ConnectionRefusedError, ConnectionAbortedError))
 
 
 def chat_id():
