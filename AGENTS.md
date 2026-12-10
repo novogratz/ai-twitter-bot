@@ -1,3 +1,7 @@
+2026-12-10, 13:00, face-swap searches in season — From 09:20 the baseball and slam-dunk-contest searches came back
+empty every time (both out of season in December), each one spending a search of X's 44 a quarter of an hour. Hockey
+goals and NBA plays take their place in creative.toml `faceswap_queries`; baseball joins the mixed-sports search.
+
 2026-12-10, 12:00, the face-swap opening check reads the post's text — At 11:47 a stage clip was rendered for 15
 minutes, then refused by the review (1/10, "not safe to post"): its post told of a woman slapped on stage and
 slut-shamed. The opening-frame check (`faceswap._frame_refusal`) saw only the poster frame; it now also gets the
