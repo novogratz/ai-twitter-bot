@@ -1,3 +1,11 @@
+2026-12-10, 02:45, face-swap searches count as Reply searches — From 13:00 on December 9 the face-swap searches
+ran 0 to 6 times an hour (7 to 10 an hour that morning), and one remake started between midnight and 02:30: as
+routine searches they stopped at 24 of X's 44 a quarter of an hour, which the Reply searches kept exceeded, and each
+refused search still logged "found 0 usable clip(s); dropped none", moved the query cursor on (six queries skipped in
+one second at 02:11) and paused the searches 8 minutes as if dry. Face-swap searches now count as Reply searches
+(`search_budget.for_replies`, Benoit: "do redothat.ai all day"); a search that would wait ends the turn where it is
+("[FACESWAP] Searches wait for X's limit"), and the next try comes two minutes later.
+
 2026-12-10, 01:05, "Auto analysis is temporarily unavailable" goes to Viggle — At 00:46 redothat answered a start
 "Auto analysis is temporarily unavailable. Try again or switch to manual selection." and the clip was declined for
 good. It joins Auto's other refusals (`redothat._VIGGLE_TAKES`): the default Viggle version, the manual choice the

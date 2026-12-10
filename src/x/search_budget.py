@@ -9,8 +9,8 @@ on screen until X's next window: the Operator's "x background issue" ("why x has
 it", "make sure we do fix that for future").
 
 The bot now counts its searches and stays under `X_SEARCHES_PER_15_MIN`: the watched author's search may use the
-whole budget, a Reply search all but WATCH_RESERVE, a routine search (face swaps, studio leads, growth) all but
-ROUTINE_RESERVE. Empty searches while X has stopped answering pause every search until X's window ends; they
+whole budget, a Reply search (and, from 2026-12-10, a face-swap search) all but WATCH_RESERVE, a routine search
+(studio leads, growth) all but ROUTINE_RESERVE. Empty searches while X has stopped answering pause every search until X's window ends; they
 never restart Safari.
 
 2026-12-09, 12:37: five minutes after a restart X stopped answering again, "15 sent in 15 minutes": the count lived
