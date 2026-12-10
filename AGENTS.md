@@ -1,3 +1,9 @@
+2026-12-10, 18:30, face swaps post from 8/10 — Benoit at 18:07, on the 7/10 Elon remake of his own TikTok link,
+posted at 18:03: "This is really bad quality… we don't recognize Elon. How can we make it better". Its review had
+noted a "slightly soft and waxy" face whose "identity wobbles a little between frames", and still rated it 7. Locally
+`FACESWAP_MIN_RATING=8` (7), as Grok Imagine clips (`CREATIVE_MIN_RATING=8`). The review never identifies anyone from
+faces, so it cannot judge the likeness itself; better likeness is redothat's work (passed to the redothat session).
+
 2026-12-10, 16:40, a second chance for clips declined by a dropped rule or a passing redothat problem — Benoit at
 16:01, on face-swap searches finding only clips already tried: "Find more", "your job is to improve it". 548 viral
 clips of the last 30 days sat on the declined list for reasons that no longer apply: 274 for "N faces found; one or
