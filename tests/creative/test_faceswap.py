@@ -109,6 +109,15 @@ def test_the_opening_frame_check_declines_people_talking_about_sport(monkeypatch
     assert "someone just talking" in asked[0] and "press conference" in asked[0] and "other than English" in asked[0]
 
 
+def test_a_start_begins_anywhere_in_the_round_of_searches():
+    """2026-12-10, 15:25: every start began at the first search, so after five restarts the first few searches came
+    back over and over ("already tried") and the last ones never ran."""
+    size = len(config.load().faceswap_queries)
+    starts = {faceswap._first_search() % size for _ in range(400)}
+    assert len(starts) == size                          # every search can come first
+    assert len({faceswap._first_search() // size % 4 for _ in range(400)}) == 4     # and on any round (tab, stretch)
+
+
 def test_the_opening_frame_check_reads_the_post_text(monkeypatch, settings_override):
     """2026-12-10, 11:47: a stage clip whose post told of a woman slapped on stage was rendered for 15 minutes, then
     refused by the review for that very text (1/10)."""

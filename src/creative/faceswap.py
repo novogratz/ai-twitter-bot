@@ -18,6 +18,7 @@ One step per run of `faceswap_job`, each a short Safari turn:
 A source is tried once for ever (faceswap_store) and posted once for ever (creative_store).
 """
 import json
+import random
 import re
 import tempfile
 import time
@@ -42,7 +43,17 @@ _SEARCH_DAYS = 30
 # days, all of them tried. Each pair of rounds (Top, then Latest) reads one stretch of those days in turn, so every
 # query brings up other clips past the same like floor.
 _WINDOWS = ((0, 7), (7, 14), (14, 21), (21, _SEARCH_DAYS))
-_cursor = {"query": 0}
+def _first_search() -> int:
+    """Where a start begins in the round of searches (queries, tabs and stretches of the 30 days).
+
+    2026-12-10, 15:25: the round began at its first search at every start; after five restarts that day, with about
+    ten face-swap searches an hour, the first few searches came back again and again over the same stretches ("already
+    tried": 16 of 25 searches from 13:00 found nothing new), and the searches at the end of the list, the four added
+    at 15:00 among them, never ran. A start now begins anywhere in the round."""
+    return random.randrange(1_000_000)
+
+
+_cursor = {"query": _first_search()}
 _turn = {"last": "", "dry_until": None, "waited": False}
 
 
