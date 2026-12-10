@@ -1,3 +1,10 @@
+2026-12-10, 15:35, a start begins anywhere in the round of face-swap searches — The round of searches (each query on
+a tab and a stretch of the 30 days, `faceswap._next_search`) began at its first search at every start. After five
+restarts that day, with about ten face-swap searches an hour (they share the Reply searches' 34 of X's 44), the first
+few searches came back again and again over the same stretches: from 13:00, 16 of 25 found only clips already tried,
+and the searches at the end of the list, the four added at 15:00 among them, never ran. `faceswap._first_search` now
+starts the round anywhere.
+
 2026-12-10, 15:00, four more face-swap searches — From 13:00, 16 of 25 face-swap searches found no clip that had not
 been tried before (the same viral clips come back day after day), and no remake started from 13:47 to 15:00.
 creative.toml `faceswap_queries` adds talent-show auditions, street performers, flash mobs and dance crews, and
