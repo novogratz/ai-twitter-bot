@@ -62,6 +62,25 @@ def resumes_in() -> int:
         return int(_loads[0] + WINDOW_SECONDS - now) if _loads else 0
 
 
+def _reserve(priority) -> int:
+    return 0 if priority <= work_priority.WATCH else REPLY_RESERVE if priority == work_priority.REPLY else ROUTINE_RESERVE
+
+
+def seconds_until_room(priority=None) -> float:
+    """Seconds until one more X app load fits at `priority` (the current one by default); 0 when it fits now."""
+    priority = work_priority.current_priority() if priority is None else priority
+    allowed = max(0, settings.get("X_PAGE_LOADS_PER_15_MIN") - _reserve(priority))
+    with _lock:
+        now = time.time()
+        _prune(now)
+        over = len(_loads) + 1 - allowed
+        if over <= 0:
+            return 0.0
+        if not allowed or over > len(_loads):
+            return float(WINDOW_SECONDS)
+        return max(0.0, _loads[over - 1] + WINDOW_SECONDS - now)
+
+
 def take(url: str, label: str = "") -> bool:
     """Count one X app load for `url`, or log once a minute why it waits and return False. Other sites pass."""
     if not is_x(url):
@@ -72,7 +91,7 @@ def take(url: str, label: str = "") -> bool:
     from . import search_budget
     if search_budget.replying():
         priority = min(priority, work_priority.REPLY)
-    reserve = 0 if priority <= work_priority.WATCH else REPLY_RESERVE if priority == work_priority.REPLY else ROUTINE_RESERVE
+    reserve = _reserve(priority)
     with _lock:
         _prune(now)
         if len(_loads) + 1 > max(0, limit - reserve):

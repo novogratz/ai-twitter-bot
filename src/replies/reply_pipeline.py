@@ -530,6 +530,7 @@ def _send(job: Job, candidate: Candidate, author: str, generation: Generation) -
                     log.info("[%s] Watched Reply would miss its source deadline during pacing: %s", job.label, url)
                     return 0
                 _wait_out_reply_spacing(job.label, url)
+                _wait_for_page_budget(job.label)
             verdict = _parent_verdict(job, candidate)
             if not verdict:
                 reply_diagnostics.record("send", "parent_no_longer_admitted")
@@ -645,6 +646,29 @@ def _run_pipelined(job: Job, candidates, cycle: Cycle, max_generations: int | No
         # replayable.
         pool.shutdown(wait=False, cancel_futures=True)
     return shipped
+
+
+PAGE_BUDGET_WAIT_SECONDS = 150
+
+
+def _wait_for_page_budget(label: str) -> None:
+    """Wait, outside the Safari lock, until the Reply's own page fits X's app-load budget at this priority.
+
+    2026-12-09, 20:24: three written Replies in three seconds ended "Page did not open; nothing sent" at 76 of X's 85
+    loads, each draft's model call wasted; a load leaves X's 15-minute window every few seconds. After
+    `PAGE_BUDGET_WAIT_SECONDS` the send goes ahead and the chokepoint judges as before. An urgent sender (the
+    watched author, the coach) goes first meanwhile."""
+    from ..x import page_loads
+    wait = page_loads.seconds_until_room()
+    if wait <= 0:
+        return
+    log.info(f"[{label}] Waiting {min(wait, PAGE_BUDGET_WAIT_SECONDS):.0f}s for X's page budget "
+             f"({page_loads.used()} loads in the last 15 minutes)...")
+    deadline = time.monotonic() + PAGE_BUDGET_WAIT_SECONDS
+    while page_loads.seconds_until_room() > 0 and time.monotonic() < deadline:
+        require_active()
+        _SEND_LOCK.yield_to_urgent()
+        _sleep(min(5.0, max(_SPACING_WAIT_SLICE_SECONDS, page_loads.seconds_until_room())))
 
 
 def _wait_out_reply_spacing(label: str, url: str = "") -> None:

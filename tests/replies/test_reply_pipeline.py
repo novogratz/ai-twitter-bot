@@ -760,3 +760,27 @@ def test_stop_during_an_urgent_handoff_releases_the_send_queue(monkeypatch):
 
 
 pytestmark = pytest.mark.usefixtures("open_topic_account")
+
+
+def test_a_written_reply_waits_for_x_s_page_budget_instead_of_failing(monkeypatch):
+    """2026-12-09, 20:24: three written Replies in three seconds ended "Page did not open; nothing sent" at 76 of X's
+    85 loads; a load leaves the 15-minute window every few seconds."""
+    from src.x import page_loads
+    waits = iter([30.0, 30.0, 12.0, 12.0, 0.0, 0.0])
+    monkeypatch.setattr(page_loads, "seconds_until_room", lambda priority=None: next(waits))
+    monkeypatch.setattr(page_loads, "used", lambda: 76)
+    slept = []
+    monkeypatch.setattr(rp, "_sleep", slept.append)
+    rp._wait_for_page_budget("TEST")
+    assert len(slept) == 2 and all(0 < s <= 5 for s in slept)
+
+
+def test_the_page_budget_wait_gives_up_after_its_limit(monkeypatch):
+    from src.x import page_loads
+    monkeypatch.setattr(page_loads, "seconds_until_room", lambda priority=None: 600.0)
+    monkeypatch.setattr(page_loads, "used", lambda: 85)
+    clock = {"t": 0.0}
+    monkeypatch.setattr(rp.time, "monotonic", lambda: clock["t"])
+    monkeypatch.setattr(rp, "_sleep", lambda s: clock.__setitem__("t", clock["t"] + s))
+    rp._wait_for_page_budget("TEST")
+    assert rp.PAGE_BUDGET_WAIT_SECONDS <= clock["t"] <= rp.PAGE_BUDGET_WAIT_SECONDS + 5
