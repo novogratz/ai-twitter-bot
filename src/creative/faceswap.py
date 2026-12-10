@@ -488,6 +488,18 @@ def _one_search(cfg, query: str, *, tab: str = "top", window: tuple = (0, _SEARC
 
 
 _START_MARK = re.compile(r"[#?&](?:t|start)=")
+_X_STATUS = re.compile(r"https://(?:www\.)?(?:x|twitter)\.com/[A-Za-z0-9_]{1,15}/status/\d+")
+
+
+def single_video(url: str) -> str:
+    """The link redothat and the best-start download read as one video: an X post's own first video.
+
+    2026-12-10, read in redothat's code by the redothat session: redothat describes a link with yt-dlp and refuses a
+    playlist ("Link to a list: paste the link of a single video", 7 times from December 8 to 10), and yt-dlp's X
+    extractor returns a playlist whenever a post carries more than one media entry, `--no-playlist` or not (a post
+    that quotes another video). `/video/1` is the post's own first video, the same one on a single-video post, and
+    `#t=` after it still names the start."""
+    return f"{url}/video/1" if _X_STATUS.fullmatch(url or "") else url
 # Lengths read from the clips the best-start step downloaded, by link (2026-12-10: a clip of 60 s and one of 50 s,
 # which X's card drew without a length badge, reached redothat and were declined there after its fetch).
 _LENGTHS: dict = {}
@@ -573,7 +585,7 @@ def _start(cfg) -> bool:
             log.info("[FACESWAP] %s declined before redothat (%s).", lead["url"], why)
             store.decline(lead["url"], why)
             continue
-        link = lead["url"]
+        link = single_video(lead["url"])
         start = _best_start(link)
         seconds, longest = _LENGTHS.pop(link, None), settings.get("FACESWAP_MAX_SECONDS")
         if seconds and seconds > longest + 0.5:
