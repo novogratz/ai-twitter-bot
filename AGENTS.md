@@ -1,3 +1,35 @@
+2026-12-10, 09:20, the Operator's asks of the morning: face swaps of dances, songs and sport plays; two Grok Imagine
+clips a day; shorter, funnier, loving Replies; no answer inside our own Reply threads; Elon first — Benoit at 09:00:
+"find more dances or very viral clip like dances or songs or sport scenes etc... stop with the interview bullshit in
+japanese with a face swap or a soccer interview nobody is going to laugh about that", "bring back grok imagine, 2 grok
+imagine per day with Elon or Trump and their real voices, and they need to look good. For instance we could have Trump
+do a big basketball smash dunk ... in 1080p 60 fps", "reply more per day and sound more human, make the responses
+shorter and funnier, and responses need to show love to the other people", "dont reply on thread where people reply to
+your reply and we go to infinite loop", then "do more content on Elon in general you are an Elon fan that loves him
+lets make him look great, lets talk about him, lets do grok imagine about him, lets do nice face swap about him".
+- Face swaps (creative.toml): only dance, song and sport-play searches, each leaving out interviews, press conferences
+  and podcasts; the talking searches (speeches, stand-up, talking to the camera, rap freestyles) are gone. The
+  opening-frame check declines anyone just talking and on-screen text in another language. `faceswap_rotation` is
+  Elon, Trump, Elon.
+- Grok Imagine: `CREATIVE_IMAGINE_PER_DAY=2` locally (1); the 12:45 slot is the new `[series.sport]` (Elon most
+  days, or Trump, in one jaw-dropping play, his own voice after it, 10 s at 60 fps); creative_prompt.md makes Elon the
+  star of almost every clip, Trump beside him or alone, Jensen no longer a star. Then: "do majestuous scenes with grok
+  imagine like [our October 6 post] ... use chat gpt to generate super high definition beautiful pictures of Elon in
+  fantasy world ... where people go on their knees and praise him", "impress people impress elon": the 20:15 slot is
+  the Elon & Optimus fantasy episode (`saga`), whose brief now builds to a realm kneeling and hailing him, and the
+  ChatGPT still (`studio._still`) asks for a super high-definition, breathtaking frame with Elon at his best.
+- News takes: Elon's own posts and his companies' are searched first, and the take speaks as his biggest fan.
+- Replies: the style cards are short, funny and loving (QUICK, SHORT, FUNNY and LOVE are 88% of the mix, each at
+  most twelve to fourteen words); `REPLY_SHORT_MAX_CHARS=120` locally (160); `MIN_SECONDS_BETWEEN_REPLIES=12` and
+  `REPLY_JITTER_SECONDS=10` locally (20 and 15): from 06:00 to 08:00 nearly every one of about 60 sends an hour had
+  waited out the spacing. The Voice files are unchanged.
+- The coach's Reply to a comment (`twitter_client.coach_reply(comment=True)`) first reads the comment's page
+  (`read_comment`, in the hidden reader): only a comment directly under a post of ours that starts the thread is
+  answered; a reply to one of our Replies, a deeper turn, a comment already answered or a page that cannot be read
+  is liked only. This reverses the coach part of the 2026-12-08 note ("A reply to one of our Replies that the coach
+  answers is now answered too").
+- `accounts/theaishrink/local_settings.env.example` is rebuilt from the live .env, secrets blanked.
+
 2026-12-10, 07:40, several faces at the start are declined before redothat — When the best-start measure (redothat's
 own script and floor) found several faces at 0 s and no later start where one face holds, redothat refused the clip
 11 times in 11 on December 9 and 10 ("Several faces at the start: this recipe cannot tell which one to replace"),

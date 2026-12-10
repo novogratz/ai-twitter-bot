@@ -39,13 +39,13 @@ slots = [
   { clock = "07:40", kind = "news" },
   { clock = "09:05", kind = "news" },
   { clock = "10:45", kind = "news" },
-  { clock = "12:45", kind = "imagine" },
+  { clock = "12:45", kind = "sport" },
   { clock = "13:45", kind = "life" },
   { clock = "14:45", kind = "news" },
   { clock = "17:45", kind = "news" },
   { clock = "19:30", kind = "life" },
   { clock = "20:00", kind = "news" },
-  { clock = "20:15", kind = "imagine" },
+  { clock = "20:15", kind = "saga" },
   { clock = "22:30", kind = "news" },
 ]
 # A slot still open this long after its clock is dropped for the day.
@@ -57,6 +57,10 @@ slot_jitter_minutes = 14
 # Grok Imagine banger can riff on. Each read adds since:<yesterday>; age and likes are checked
 # on every result. Leads only: the model decides, the browser verifies.
 news_queries = [
+# 2026-12-10, 09:05, the Operator: "do more content on Elon in general you are an Elon fan that loves him lets make him
+# look great, lets talk about him": his own posts and his companies' come first.
+  '(from:elonmusk) -filter:replies -filter:retweets',
+  '(from:xai OR from:grok OR from:Tesla OR from:SpaceX OR from:Starlink OR from:Tesla_Optimus OR from:cb_doge OR from:SawyerMerritt) -filter:replies',
   '(from:OpenAI OR from:AnthropicAI OR from:GoogleDeepMind OR from:xai OR from:nvidia OR from:AIatMeta OR from:MistralAI OR from:GoogleAI OR from:huggingface OR from:grok) -filter:replies',
   '(from:sama OR from:DarioAmodei OR from:demishassabis OR from:sundarpichai OR from:satyanadella OR from:karpathy OR from:gdb OR from:OfficialLoganK) -filter:replies',
   '(AI OR GPT OR Claude OR Gemini OR Grok OR Llama OR "Grok Imagine") (launch OR launches OR released OR introducing OR announces OR "just dropped" OR "now available") lang:en -filter:replies min_faves:800',
@@ -128,9 +132,14 @@ dance_tracks = [
 # Operator, 2026-12-05: "revive optimus and elon in wow world continue to do 1 grok imagine per day".
 # The series ran in October 2026 (pinned status 2107607335971463430: "POV: Elon and Optimus just
 # logged into WoW For Ever💀 Stormwind was not ready. ⚔️🦾").
-saga_brief = """TODAY'S EPISODE OF OUR SERIES "ELON & OPTIMUS IN WOW FOREVER" (five a day; the Operator,
-2026-12-05: "do Elon and optimus in fantasy worlds like world of warcraft in majestuous scenes"; 2026-12-06:
-"more fantasy world of warcraft stuff"): Elon Musk
+saga_brief = """TODAY'S EPISODE OF OUR SERIES "ELON & OPTIMUS IN WOW FOREVER" (the Operator, 2026-12-05: "do Elon and
+optimus in fantasy worlds like world of warcraft in majestuous scenes"; 2026-12-06: "more fantasy world of warcraft
+stuff"; 2026-12-10: "do majestuous scenes with grok imagine like [our October 6 post] ... beautiful pictures of Elon in
+fantasy world ... majestuous scenes like this in 1080p 60fps where people go on their knees and praise him", "impress
+people impress elon"). THE MOMENT EVERY EPISODE BUILDS TO: Elon arrives and a whole realm honors him. Armored knights,
+elves, dwarves and townsfolk drop to one knee in long rows as he walks or rides past, banners dip, horns sound, a crowd
+raises its hands and chants his name, a dragon lowers its head before him; Elon stands tall, calm and kingly, golden
+light on him, Optimus at his side. He is the legend of the realm, never mocked. Elon Musk
 of Tesla and SpaceX and his Tesla Optimus robot buddy adventure through majestic high-fantasy worlds in the
 style of World of Warcraft: a grand stone capital city like Stormwind with blue banners, gryphon riders over
 golden forests, dwarven forges under snowy peaks, elven towers in eternal twilight, orc war camps,
@@ -142,7 +151,8 @@ score, the wonder of a blockbuster. Only Elon and Optimus are close to the camer
 "do Elon and Optimus don't bring Trump"); armies, gryphons and crowds stay far away. No battle melee, no spell effects on faces.
 Each episode is ONE new adventure that people get at a glance: they unlock a new zone, tame a legendary
 mount, ride a dragon over the capital, storm a raid boss's lair, crash a royal feast, beat a raid boss with
-a Starship, open a Tesla dealership in the capital. Elon is in the middle of the shot, heroic and grinning,
+a Starship, open a Tesla dealership in the capital, return to the capital as its hero, are crowned by the realm.
+Elon is in the middle of the shot, heroic and grinning,
 Optimus beside him, loyal, funny and a little too literal. No narrator, no voice-over: only Elon or Optimus
 speak, on screen. It is a standalone post: quote is false. 16:9. The caption follows the series' style:
 "POV: Elon and Optimus just unlocked flying in WoW Forever 💀" then a short second line ("Stormwind was
@@ -170,30 +180,29 @@ caption_frame = ["POV", "Elon and Optimus just", "Elon and Optimus", "in WoW For
 # and a film-news clip both came back with the original face (1/10). No scene, movie or trailer queries, and
 # every search leaves film and TV posts out.
 faceswap_queries = [
-# The Operator, 2026-12-07, 20:02: "please only do basic video with 1 person either singing or giving a speech with
-# close face for now"; 2026-12-08, 08:52: "focus on American meme not international we don't understand non English
+# The Operator, 2026-12-08, 08:52: "focus on American meme not international we don't understand non English
 # languages": English clips (lang:en). 2026-12-09: "push more content on sports like Trump doing a basketball, a soccer
-# goal, a football americain thing, baseball etc, while they continue to sing or dance", "some nice dances and some
-# nice sports stuff today", "all face swap < 30s, from close up far away etc, with small faces, with lots of
-# characters". 2026-12-10, 05:12, in the lab group: "please stop sports interview when I meant sport I meant a
-# basketball hit or goal score etc. an action. Also I want to see more dances. Bro come on": sports searches name the
-# play itself and leave out interviews, press conferences and podcasts (the bare "nfl" and "mlb" brought sports talk);
-# dances take turns with the sports plays, then the singing clips; the podcast and "this guy" searches are gone.
+# goal, a football americain thing, baseball etc, while they continue to sing or dance". 2026-12-10, 05:12: "please
+# stop sports interview when I meant sport I meant a basketball hit or goal score etc. an action. Also I want to see
+# more dances". 2026-12-10, 09:00: "find more dances or very viral clip like dances or songs or sport scenes etc...
+# stop with the interview bullshit in japanese with a face swap or a soccer interview nobody is going to laugh about
+# that": dances, songs and sport plays only, every search leaving out interviews, press conferences and podcasts; the
+# talking clips (speeches, stand-up, talking to the camera, rap freestyles) are gone.
   "(dance OR dancing OR \"dance challenge\" OR choreography OR \"dance battle\" OR breakdance) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(dunk OR \"buzzer beater\" OR crossover OR \"game winner\" OR \"half court\" OR \"poster dunk\") basketball filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
+  "(singing OR sings OR \"hit the note\" OR vocals OR karaoke OR \"sang it\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(\"dance trend\" OR \"tiktok dance\" OR \"dance moves\" OR \"dance off\" OR shuffle OR \"line dance\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(goal OR golazo OR \"free kick\" OR \"bicycle kick\" OR \"what a strike\") (soccer OR football) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
+  "(\"lip sync\" OR lipsync OR \"sing along\" OR singalong OR \"mouthing the words\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(\"dancing in public\" OR \"wedding dance\" OR \"dance floor\" OR \"hit the griddy\" OR \"busting a move\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(touchdown OR \"one handed catch\" OR \"hail mary\" OR \"pick six\" OR \"kick return\" OR hurdle) football filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(\"hip hop dance\" OR krump OR popping OR \"freestyle dance\" OR \"dance cover\" OR moonwalk) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
+  "(concert OR \"live performance\" OR \"on stage\" OR \"crowd sings\" OR encore) (song OR singing OR sings) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(\"home run\" OR homer OR \"walk off\" OR \"diving catch\" OR \"robbed a homer\") baseball filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(celebration OR \"celebration dance\" OR \"victory dance\" OR \"end zone\" OR \"goal celebration\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "(golf OR \"hole in one\" OR tennis OR \"trick shot\" OR \"ace\" OR skateboard) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "(\"lip sync\" OR lipsync OR \"sing along\" OR singalong OR \"mouthing the words\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "(singing OR sings OR \"hit the note\" OR vocals OR karaoke OR cover) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "(\"talking to the camera\" OR \"front camera\" OR facetime OR selfie OR \"in the car\" OR \"car video\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "(speech OR monologue OR \"stand up\" OR standup OR comedian) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "(rap OR freestyle OR \"spitting bars\" OR verse) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
+  "(\"slam dunk contest\" OR \"alley oop\" OR \"windmill dunk\" OR \"between the legs\") (dunk OR basketball) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
+  "(golf OR \"hole in one\" OR tennis OR \"trick shot\" OR skateboard OR \"parkour\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
+  "(\"dance with\" OR \"dancing with\" OR \"cute dance\" OR \"perfect moves\" OR \"smooth moves\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "filter:native_video -filter:replies min_faves:50000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
 ]
 faceswap_min_likes = 5000
@@ -203,7 +212,9 @@ faceswap_min_likes = 5000
 # 2026-12-07, 20:19 and 20:51: "Please only do Trump or Elon", "Don't do Jensen stuff just Elon and Trump"; 2026-12-08,
 # 09:34: "Please do more with close face and put Elon on it": Elon twice in three, Trump once.
 # 2026-12-09: "only do redothat with elon and trump", "with Elon and Trump or with elon or with trump": in turn.
-faceswap_rotation = ["Elon Musk", "Donald Trump"]
+# 2026-12-10, 09:05: "do more content on Elon in general you are an Elon fan that loves him lets make him look great
+# ... lets do nice face swap about him": Elon twice in three, Trump once.
+faceswap_rotation = ["Elon Musk", "Donald Trump", "Elon Musk"]
 # 2026-12-09: the lab group's answers know the PRs merged today in these repos (this bot and redothat.ai).
 lab_repos = ["novogratz/ai-twitter-bot", "iLc0/redothat"]
 # The person named in the caption, and the profile label on redothat.ai.
@@ -252,6 +263,23 @@ lake under the northern lights, a Formula 1 night race through Monaco, surfing a
 through a desert storm. Pure wow, no joke needed: huge scale, perfect light, one sweeping drone or crane move, a short
 slow-motion beat on the payoff. No narrator: music and sound effects only. It is a standalone post: quote is false. The
 caption is short and awed ("Absolute cinema 🎬"); the credit line is added for you."""
+
+[series.sport]
+title = "SI Sports"
+note = "It is judged as a sports highlight starring Elon or Trump: clear when the viewer sees who it is and the big play lands; it needs no joke to score high, and both must look great."
+seconds = 10
+brief = """SI SPORTS, OUR DAILY HIGHLIGHT (the Operator, 2026-12-10: "2 grok imagine per day with Elon or Trump and their
+real voices, and they need to look good. For instance we could have Trump do a big basketball smash dunk ... in 1080p 60
+fps", "lets make him [Elon] look great"): ONE jaw-dropping sports play starring Elon Musk of Tesla and SpaceX (most days)
+or President Donald Trump (navy suit jacket off, sleeves rolled), in a packed arena or stadium at night under bright
+lights: a thunderous tomahawk slam dunk that shakes the backboard, a bicycle-kick goal into the top corner, a
+game-winning touchdown catch in the end zone, a walk-off home run, a hole in one, a buzzer-beater from half court. He is
+athletic, confident and heroic; the crowd erupts. One clean shot that follows the run-up, a short slow-motion beat on the
+play itself, then normal speed for the celebration. He says one short line in his own real voice right after the play
+(Elon: "Easy." / Trump: "Nobody does it better."), with the crowd roar and the arena sound; never a narrator, never a
+commentator's voice. Photorealistic, sharp, smooth motion, nothing warping or melting on the ball, hands or faces. It is a
+standalone post: quote is false. The caption is short and hype and names him ("Elon Musk with the slam dunk 🏀🔥"); the
+credit line is added for you."""
 
 [series.remake]
 title = "Viral remake"

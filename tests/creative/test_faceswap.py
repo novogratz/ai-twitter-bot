@@ -56,7 +56,8 @@ def test_the_live_account_shows_elon_and_trump_in_turn(clock):
     redothat with elon and trump", "with Elon and Trump or with elon or with trump"."""
     cfg = config.load()
     assert [faceswap._next_person(cfg)[0]] == ["Elon Musk"]
-    assert list(cfg.faceswap_rotation) == ["Elon Musk", "Donald Trump"]
+    # 2026-12-10: "lets do nice face swap about him [Elon]": Elon twice in three.
+    assert list(cfg.faceswap_rotation) == ["Elon Musk", "Donald Trump", "Elon Musk"]
 
 
 def test_face_swap_searches_ask_for_english_sports_dances_songs_and_speeches():
@@ -66,8 +67,17 @@ def test_face_swap_searches_ask_for_english_sports_dances_songs_and_speeches():
     cfg = config.load()
     assert cfg.faceswap_queries and all("lang:en" in query for query in cfg.faceswap_queries)
     assert not any("lang:es" in query for query in cfg.faceswap_queries)
-    for word in ("basketball", "soccer", "touchdown", "baseball", "dance", "singing", "speech", "lip sync"):
+    for word in ("basketball", "soccer", "touchdown", "baseball", "dance", "singing", "lip sync", "concert"):
         assert any(word in query for query in cfg.faceswap_queries), word
+
+
+def test_face_swap_searches_find_no_talking_clips():
+    """2026-12-10, 09:00: "stop with the interview bullshit in japanese with a face swap or a soccer interview nobody is
+    going to laugh about that"."""
+    queries = config.load().faceswap_queries
+    assert all("-interview" in q and "-podcast" in q for q in queries)
+    for talk in ("speech OR", "monologue", "standup", '"talking to the camera"', "freestyle OR", "podcast OR"):
+        assert not any(talk in q.split(" filter:")[0] for q in queries), talk
 
 
 def test_sports_searches_find_the_play_and_dances_take_turns_with_them():
@@ -96,7 +106,7 @@ def test_the_opening_frame_check_declines_people_talking_about_sport(monkeypatch
                         or {"ok": False, "why": "a sports press conference"})
     lead = {"url": CLIP, "poster": "https://pbs.twimg.com/amplify_video_thumb/1/img/a.jpg"}
     assert faceswap._frame_refusal(lead, "Donald Trump") == "opening frame: a sports press conference"
-    assert "talking about sport instead of playing it" in asked[0] and "press conference" in asked[0]
+    assert "someone just talking" in asked[0] and "press conference" in asked[0] and "other than English" in asked[0]
 
 
 def test_face_swaps_share_the_studio_spacing_and_have_their_own_daily_ceiling(clock, settings_override):

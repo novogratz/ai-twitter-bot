@@ -2858,6 +2858,22 @@ def coach_reply(status_url: str, reply_href: str, *, comment: bool, recent: tupl
             return WriteOutcome.REFUSED
         return None
 
+    def first_level():
+        """2026-12-10, Benoit: "dont reply on thread where people reply to your reply and we go to infinite loop".
+        A comment the coach lists is answered only when its page shows it directly under a post of ours that starts
+        the thread (the comment answers' own check, `read_comment`); a reply to one of our Replies, a deeper turn, a
+        comment already answered or a page that cannot be read is liked only (the like came first)."""
+        if not comment:
+            return None
+        found = read_comment(target)
+        if found.get("url") and found.get("parent_url"):
+            return None
+        why = ("a reply to one of our Replies or a deeper turn" if found.get("follow_up")
+               else "already answered" if found.get("already_replied")
+               else "not shown directly under one of our posts")
+        log.info("[COACH] Comment not answered (%s); liked only: %s", why, target)
+        return WriteOutcome.REFUSED
+
     def judge():
         verdict = (reply_admission.judge_thanks(target, line, recent, coach=True) if comment
                    else reply_admission.judge_reply(target, line, coach=True))
@@ -2941,7 +2957,7 @@ def coach_reply(status_url: str, reply_href: str, *, comment: bool, recent: tupl
         # hidden read of the post before each coach Reply cost one of X's 100 app loads a quarter of an hour for every
         # Reply (about 360 on 2026-12-09) and caught four; Replies sent from the phone are read on our Replies tab every
         # ten minutes (`manual_replies`) into the Replied store, which `judge` refuses.
-        before_lock=(admit,), under_lock=(judge, confirmed_write.DRY_RUN_EXIT, claim),
+        before_lock=(admit, first_level), under_lock=(judge, confirmed_write.DRY_RUN_EXIT, claim),
         steps=steps, after_record=after_record)
 
 

@@ -634,15 +634,17 @@ def _stills_paused(mode: str) -> bool:
 
 def _still(idea: dict):
     """The clip's opening frame drawn by ChatGPT in Safari (the Operator, 2026-12-06: "use chat gpt to generate
-    pictures first to help you", "dont forget to use chat gpt to generate photos"): a real photo of the cast
+    pictures first to help you", "dont forget to use chat gpt to generate photos"; 2026-12-10: "use chat gpt to
+    generate super high definition beautiful pictures of Elon in fantasy world"): a real photo of the cast
     keeps their faces in Grok's animation. None when ChatGPT gives no picture: the clip starts from its
     storyboard alone."""
     scene = " ".join(str(idea.get("still") or "").split()) or " ".join(str(idea.get("prompt") or "").split())[:1400]
     if not scene:
         return None
     prompt = (f"Create one photorealistic cinematic still image, {_ASPECT_WORDS.get(idea.get('aspect'), '16:9 landscape')}: "
-              f"the opening frame of a movie scene. {scene} Real skin texture, 35mm film look, shallow depth of "
-              "field, everyone's face clearly visible, no text, no watermark.")
+              f"the opening frame of a movie scene. {scene} Super high definition and breathtaking: rich detail, "
+              "epic light, real skin texture, 35mm film look, shallow depth of field, everyone's face clearly "
+              "visible, Elon Musk looking his very best, no text, no watermark.")
     try:
         return chatgpt_page.make_still(prompt[:3700], Path(STILLS))
     except chatgpt_page.ChatGPTError as exc:
