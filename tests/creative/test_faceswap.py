@@ -1361,6 +1361,39 @@ def test_a_clip_starts_at_its_best_face_when_redothat_s_floor_holds_later(monkey
     assert faceswap._best_start(CLIP) is None
 
 
+def test_a_clip_the_download_shows_too_long_never_reaches_redothat(clock, monkeypatch, settings_override):
+    """2026-12-10, 02:51 and 02:54: a clip of 60 s and one of 50 s, whose X cards showed no length badge, reached
+    redothat and were declined there after its fetch; the best-start step had downloaded both whole."""
+    import subprocess
+    from pathlib import Path
+    from src.x import redothat
+    settings_override(FACESWAP_BEST_START=True, FACESWAP_MAX_SECONDS=30)
+    monkeypatch.setattr("src.core.llm_client._cli_path", lambda name: "/usr/bin/" + name)
+    long_clip, short_clip = "https://x.com/a/status/2125217346973524274", "https://x.com/b/status/2124170266268049906"
+    length = {long_clip: "60.04", short_clip: "18.5"}
+    def run(args, **kw):
+        if "yt-dlp" in args:
+            out = args[args.index("-o") + 1].replace("%(ext)s", "mp4")
+            Path(out).write_bytes(b"mp4")
+            run.url = args[-1]
+            return subprocess.CompletedProcess(args, 0, "", "")
+        if "ffprobe" in args[0]:
+            return subprocess.CompletedProcess(args, 0, length[run.url] + "\n", "")
+        return subprocess.CompletedProcess(args, 0, '{"start": 0, "taille_a_0": 200, "taille_au_depart": 200}\n', "")
+    monkeypatch.setattr(subprocess, "run", run)
+    leads = [{"url": long_clip, "text": "", "likes": 9000}, {"url": short_clip, "text": "", "likes": 8000}]
+    monkeypatch.setattr(faceswap, "candidates", lambda cfg, **k: leads)
+    monkeypatch.setattr(faceswap, "_frame_refusal", lambda lead, person: "")
+    monkeypatch.setattr(faceswap.lab_chat, "next_request", lambda: None)
+    monkeypatch.setattr(faceswap.lab_chat, "say", lambda text: True)
+    submitted = []
+    monkeypatch.setattr(redothat, "submit", lambda url, profile, **k: submitted.append(url) or {
+        "id": "0d1b2c3d-1111-4222-8333-944455556666", "faces": 1, "seconds": 18.5})
+    assert faceswap._start(config.load())
+    assert submitted == [short_clip]
+    assert faceswap_store.tried(long_clip) and not faceswap._LENGTHS
+
+
 def test_a_link_to_our_own_post_is_feedback_in_the_lab_answer(monkeypatch):
     """2026-12-09, 16:19: Benoit sent two of our posts with "This is good"; the lab bot answered "Got that X link. It
     is the next face swap" (nothing was queued: our own posts are never sources). The answer is told it is feedback."""

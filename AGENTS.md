@@ -1,3 +1,8 @@
+2026-12-10, 03:05, a clip too long is declined before redothat — At 02:51 and 02:54 a clip of 60 s and one of 50 s,
+whose X cards drew no length badge, reached redothat and were declined there after its fetch ("clip is 60 s, longer
+than 30 s"). The best-start step downloads the whole clip with yt-dlp; its length is now read there (ffprobe,
+`faceswap._remember_length`), and a clip longer than `FACESWAP_MAX_SECONDS` is declined before redothat.
+
 2026-12-10, 02:45, face-swap searches count as Reply searches — From 13:00 on December 9 the face-swap searches
 ran 0 to 6 times an hour (7 to 10 an hour that morning), and one remake started between midnight and 02:30: as
 routine searches they stopped at 24 of X's 44 a quarter of an hour, which the Reply searches kept exceeded, and each
