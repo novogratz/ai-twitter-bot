@@ -640,7 +640,9 @@ def _frame_refusal(lead: dict, person: str) -> str:
     low-cut mini dress; each had cost a redothat render of 20 to 60 minutes. X's poster frame is read first.
     2026-12-10, 05:12, Benoit: "please stop sports interview when I meant sport I meant a basketball hit or goal score
     etc. an action"; 09:00: "stop with the interview bullshit in japanese with a face swap or a soccer interview
-    nobody is going to laugh about that": anyone just talking, and text in another language, are declined here."""
+    nobody is going to laugh about that": anyone just talking, and text in another language, are declined here.
+    2026-12-10, 11:47: a stage clip whose post told of a woman slapped on stage and slut-shamed was rendered, then
+    refused by the review for its caption (1/10): the post's own text is read here too."""
     import urllib.request
     poster = str(lead.get("poster") or "")
     if not settings.get("FACESWAP_FRAME_CHECK") or not poster.startswith("https://pbs.twimg.com/"):
@@ -663,7 +665,9 @@ def _frame_refusal(lead: dict, person: str) -> str:
             "talking (an interview, a press conference, a podcast, a speech, a talk show or studio desk, someone "
             "talking to the camera); on-screen text or captions in a language other than English. We want a "
             "dance, a song or a sports play in action. Small or distant faces and several people are fine. "
-            "Otherwise ok=true. why: a few plain words.")
+            "The post's own text is below; answer ok=false too when it mocks or shames someone, or tells of "
+            "violence, sex, a tragedy or politics. Otherwise ok=true. why: a few plain words.\n"
+            f"Post text: {' '.join(str(lead.get('text') or '').split())[:500] or '(none)'}")
         verdict = _claude_review(prompt, [path], folder, keys=_SCREEN_KEYS)
     if not isinstance(verdict, dict) or "ok" not in verdict:
         return ""                                    # the check could not run: redothat and the review still judge

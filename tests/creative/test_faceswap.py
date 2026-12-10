@@ -109,6 +109,24 @@ def test_the_opening_frame_check_declines_people_talking_about_sport(monkeypatch
     assert "someone just talking" in asked[0] and "press conference" in asked[0] and "other than English" in asked[0]
 
 
+def test_the_opening_frame_check_reads_the_post_text(monkeypatch, settings_override):
+    """2026-12-10, 11:47: a stage clip whose post told of a woman slapped on stage was rendered for 15 minutes, then
+    refused by the review for that very text (1/10)."""
+    settings_override(FACESWAP_FRAME_CHECK=True)
+    asked = []
+    class Body:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self, n): return b"jpg"
+    monkeypatch.setattr("urllib.request.urlopen", lambda request, timeout=15: Body())
+    monkeypatch.setattr(faceswap, "_claude_review", lambda prompt, sheets, folder, keys=(), tag="": asked.append(prompt)
+                        or {"ok": False, "why": "the post tells of a woman slapped on stage"})
+    lead = {"url": CLIP, "poster": "https://pbs.twimg.com/amplify_video_thumb/1/img/a.jpg",
+            "text": "She got slapped on stage   in front of everyone"}
+    assert "slapped on stage" in faceswap._frame_refusal(lead, "Elon Musk")
+    assert "Post text: She got slapped on stage in front of everyone" in asked[0] and "mocks or shames" in asked[0]
+
+
 def test_face_swaps_share_the_studio_spacing_and_have_their_own_daily_ceiling(clock, settings_override):
     settings_override(FACESWAP_PER_DAY=2)
     ident = creative_store.claim("faceswap", CLIP, "This scene is iconic 🎬 (Elon Musk version)", "/tmp/x.mp4")
