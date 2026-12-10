@@ -42,7 +42,9 @@ opened after 150 moves or 30 minutes, or when the old one no longer answers. Sea
 app load. A read that finds the reader busy waits for it (`READER_WAIT_SECONDS`, 15; at 19:17 four sources in one
 second had each opened a tab of their own, one app load each, and come back "full source unavailable"). A read of the page the reader already shows needs no move
 (20:40: a move to the same post redrew nothing, and the reader was opened again); a move that does not finish is
-logged with what the tab showed.
+logged with what the tab showed. When closing the front tab leaves no
+other X tab, any other tab becomes current, never the reader (22:07 to 22:14 it stayed current and was lost three
+times in seven minutes, "did not move (__no_tab__)").
 
 2026-12-09, 17:50, only the bot's own pages are closed — From 17:16 to 17:36 three remakes got no answer from
 redothat's tab ("face count did not appear", "Step 3 never finished its check ({}); the page shows: None", read

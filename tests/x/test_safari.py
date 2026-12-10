@@ -249,3 +249,15 @@ def test_close_front_tab_closes_only_a_page_the_caller_names(monkeypatch):
     assert 'repeat with p in {"https://www.instagram.com/"}' in scripts[1]
     safari.close_front_tab(only=safari.origin("not a url"))
     assert len(scripts) == 2                                  # nothing named: nothing closed
+
+
+def test_closing_the_front_tab_never_leaves_a_hidden_read_current(monkeypatch):
+    """2026-12-09, 22:07 to 22:14: with no other X tab open the reader stayed the current tab and was lost three times."""
+    from src.x import safari
+    scripts = []
+    monkeypatch.setattr(safari, "_run_applescript", lambda script, timeout_s=0: scripts.append(script) or True)
+    monkeypatch.setattr(safari, "_READER", {"url": "https://x.com/a/status/1", "uses": 3, "born": 0.0})
+    safari.close_front_tab()
+    script = scripts[0]
+    assert '"https://x.com/a/status/1"' in script.split("set inflight to")[1].split("\n")[0]
+    assert "if not moved then" in script and script.index("if not moved then") > script.index('starts with "https://x.com/"')
