@@ -23,6 +23,8 @@ def clock(settings_override, monkeypatch):
         monkeypatch.setattr(module, "now_local", lambda: now["t"])
     monkeypatch.setattr(faceswap.active_hours, "may_act", lambda *a: True)
     faceswap._turn.update(last="", dry_until=None, waited=False)
+    monkeypatch.setattr(faceswap, "_LENGTHS", {})
+    monkeypatch.setattr(faceswap, "_NO_START", {})
     return now
 
 
@@ -1421,6 +1423,47 @@ def test_a_clip_the_download_shows_too_long_never_reaches_redothat(clock, monkey
     assert faceswap._start(config.load())
     assert submitted == [short_clip + "/video/1"]
     assert faceswap_store.tried(long_clip) and not faceswap._LENGTHS
+
+
+def test_several_faces_at_the_start_with_no_later_start_never_reaches_redothat(clock, monkeypatch, settings_override):
+    """2026-12-10: when redothat's own measure found several faces at 0 s and no later start where one face holds,
+    redothat refused the clip 11 times in 11 ("Several faces at the start: this recipe cannot tell which one to
+    replace"), about four minutes of its fetch and check each. A clip that starts later, or whose measure saw
+    another problem, still goes."""
+    import subprocess
+    from pathlib import Path
+    from src.x import redothat
+    settings_override(FACESWAP_BEST_START=True, FACESWAP_MAX_SECONDS=30)
+    monkeypatch.setattr("src.core.llm_client._cli_path", lambda name: "/usr/bin/" + name)
+    crowded = "https://x.com/a/status/2130609203798790398"
+    later = "https://x.com/b/status/2130674498357928322"
+    other = "https://x.com/c/status/2128443849047687625"
+    verdicts = {
+        crowded: '{"start": null, "taille_a_0": 0, "taille_au_depart": null, "motifs_a_0": ["plusieurs_visages_au_debut"]}',
+        later: '{"start": 7.5, "taille_a_0": 0, "taille_au_depart": 84, "motifs_a_0": ["plusieurs_visages_au_debut"]}',
+        other: '{"start": null, "taille_a_0": 25, "taille_au_depart": null, "motifs_a_0": ["visage_debut_trop_petit"]}'}
+    def run(args, **kw):
+        if "yt-dlp" in args:
+            run.url = args[-1].removesuffix("/video/1")
+            Path(args[args.index("-o") + 1].replace("%(ext)s", "mp4")).write_bytes(b"mp4")
+            return subprocess.CompletedProcess(args, 0, "", "")
+        if "ffprobe" in args[0]:
+            return subprocess.CompletedProcess(args, 0, "16.0\n", "")
+        return subprocess.CompletedProcess(args, 0, verdicts[run.url] + "\n", "")
+    monkeypatch.setattr(subprocess, "run", run)
+    leads = [{"url": url, "text": "", "likes": 9000} for url in (crowded, later, other)]
+    monkeypatch.setattr(faceswap, "candidates", lambda cfg, **k: leads)
+    monkeypatch.setattr(faceswap, "_frame_refusal", lambda lead, person: "")
+    monkeypatch.setattr(faceswap.lab_chat, "next_request", lambda: None)
+    monkeypatch.setattr(faceswap.lab_chat, "say", lambda text: True)
+    submitted = []
+    def submit(url, profile, **k):
+        submitted.append(url)
+        raise redothat.RedothatError("no face found")
+    monkeypatch.setattr(redothat, "submit", submit)
+    assert not faceswap._start(config.load())
+    assert submitted == [later + "/video/1#t=7.5", other + "/video/1"]
+    assert faceswap_store.tried(crowded) and crowded + "/video/1" not in faceswap._NO_START
 
 
 def test_an_x_post_goes_to_redothat_and_to_the_measure_as_its_own_first_video(clock, monkeypatch, settings_override):

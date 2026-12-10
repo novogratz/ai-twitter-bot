@@ -503,6 +503,9 @@ def single_video(url: str) -> str:
 # Lengths read from the clips the best-start step downloaded, by link (2026-12-10: a clip of 60 s and one of 50 s,
 # which X's card drew without a length badge, reached redothat and were declined there after its fetch).
 _LENGTHS: dict = {}
+# What the best-start measure saw at 0 s when no start holds later, by link (2026-12-10: "several faces at the start"
+# with no later start was refused by redothat 11 times in 11, about four minutes of its fetch and check each).
+_NO_START: dict = {}
 
 
 def _best_start(url: str):
@@ -538,6 +541,8 @@ def _best_start(url: str):
             log.info("[FACESWAP] Best start not measured (%s): %s", type(exc).__name__, url)
             return None
     start = verdict.get("start")
+    if start is None:
+        _NO_START[url] = list(verdict.get("motifs_a_0") or [])
     log.info("[FACESWAP] Best start of %s: %s (face %s px at 0 s, %s px there; at 0 s: %s).", url,
              "none" if start is None else f"{start} s", verdict.get("taille_a_0"), verdict.get("taille_au_depart"),
              ", ".join(verdict.get("motifs_a_0") or []) or "fine")
@@ -588,8 +593,10 @@ def _start(cfg) -> bool:
         link = single_video(lead["url"])
         start = _best_start(link)
         seconds, longest = _LENGTHS.pop(link, None), settings.get("FACESWAP_MAX_SECONDS")
-        if seconds and seconds > longest + 0.5:
-            why = f"clip is {seconds:.0f} s, longer than {longest} s"
+        crowded = "plusieurs_visages_au_debut" in _NO_START.pop(link, [])
+        if crowded or (seconds and seconds > longest + 0.5):
+            why = ("several faces at the start and no later start where one face holds (redothat's own measure)"
+                   if crowded else f"clip is {seconds:.0f} s, longer than {longest} s")
             log.info("[FACESWAP] %s declined before redothat (%s).", lead["url"], why)
             store.decline(lead["url"], why)
             if request:
