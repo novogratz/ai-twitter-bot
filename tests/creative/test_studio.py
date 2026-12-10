@@ -308,6 +308,49 @@ def test_a_life_post_is_short_plain_and_unlinked(clock, monkeypatch, answer, ok)
     assert bool(studio.life_post()) is ok
 
 
+TOLD = ["the dog sat on the keyboard mid prompt and somehow that was the best take all day haha",
+        "my mom asked what i actually do all day. i said i talk to my laptop until it makes a movie lol",
+        "my laptop fan just joined the group chat. apparently one more render was a lie lol",
+        "family group chat just saw the new clip. three hearts and my aunt asking if that was really me lol",
+        "son put his headphones on and the whole house went quiet. finally rendering in peace haha"]
+
+
+def test_a_retold_everyday_story_is_caught_and_a_new_one_is_not():
+    """2026-12-10: "dog stepped on the keyboard mid prompt" was the dog story's third telling (December 5, 7, 10), and
+    "my mom watched an SI clip i made and asked who the actor was" retold December 7's, in new words each time."""
+    assert studio._retold("dog stepped on the keyboard mid prompt. the video came out weirder and somehow funnier lol",
+                          TOLD) == TOLD[0]
+    assert studio._retold("my mom watched an SI clip i made and asked who the actor was. i just said the computer lol",
+                          TOLD) == TOLD[1]
+    for fresh in ("the self checkout asked if i needed help and i almost typed a prompt into it lol",
+                  "my laptop fan sounds like a jet again, the neighbours probably think i'm launching something haha",
+                  "my son asked me to make his gym bro look like a superhero. now the whole team wants one lol"):
+        assert studio._retold(fresh, TOLD) == "", fresh
+
+
+def test_an_everyday_story_sees_every_past_story_and_a_retold_one_is_written_again(clock, monkeypatch):
+    from src.guards import creative_store
+    rows = [{"id": f"id{n}", "kind": "life", "source": "", "caption": TOLD[0] if n == 0 else f"story number {n} at the beach lol",
+             "prompt": "", "slot": "", "status": "confirmed", "at": f"2026-12-0{1 + n % 3}T0{n % 10}:00:00-05:00",
+             "url": f"https://x.com/thesimaximalist/status/{n + 1}", "grok": ""}
+            for n in range(20)]                           # more than the 14 recent posts of the general block
+    creative_store.STATE.write({"posts": rows})
+    prompts = []
+    answers = iter([{"post": "dog stepped on the keyboard mid prompt. the video came out weirder lol"},
+                    {"post": "the self checkout asked if i needed help and i almost typed a prompt into it lol"}])
+    monkeypatch.setattr(studio, "_ask", lambda prompt, label: prompts.append(prompt) or next(answers))
+    assert studio.life_post() == "the self checkout asked if i needed help and i almost typed a prompt into it lol"
+    assert "Stories already told" in prompts[0] and TOLD[0] in prompts[0] and "story number 19" in prompts[0]
+    assert "retells a story already told" in prompts[1]
+
+
+def test_the_everyday_story_prompt_gives_no_story_to_copy():
+    cfg = config.load()
+    for parroted in ("dog walking across the keyboard", "explaining what she does to her own", "promising \"one more"):
+        assert parroted not in cfg.life_prompt
+    assert "NEVER RETELL" in cfg.life_prompt
+
+
 def test_a_life_slot_posts_an_everyday_story(clock, settings_override, monkeypatch):
     settings_override(CREATIVE_LIFE_PER_DAY=3)
     clock["at"] = datetime.fromisoformat("2026-12-04T13:50:00-05:00")

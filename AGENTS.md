@@ -1,3 +1,12 @@
+2026-12-10, 14:00, an everyday story is never retold — At 13:55 the story "dog stepped on the keyboard mid prompt"
+posted, its third telling (December 5 and 7 before it), and this morning's "my mom watched an SI clip i made and asked
+who the actor was" retold December 7's: each repeat was one of the examples creative_life_prompt.md itself gave (the dog
+on the keyboard, her mom asking what she does, the laptop fan, "one more render"), and the model saw only the last 14
+posts of every kind. The prompt now gives no story to copy and lists every story already told
+(`store.recent("life", limit=400)`); a draft sharing three telling words with one of them (`studio._retold`, the
+everyday words of these stories left out) is written once more, told which story it retells, and a second retold draft
+posts nothing. Run over the 19 stories posted so far, it flags the three repeats and none of the others.
+
 2026-12-10, 13:00, face-swap searches in season — From 09:20 the baseball and slam-dunk-contest searches came back
 empty every time (both out of season in December), each one spending a search of X's 44 a quarter of an hour. Hockey
 goals and NBA plays take their place in creative.toml `faceswap_queries`; baseball joins the mixed-sports search.
