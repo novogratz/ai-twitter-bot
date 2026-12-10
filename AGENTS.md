@@ -1,3 +1,8 @@
+2026-12-10, 01:05, "Auto analysis is temporarily unavailable" goes to Viggle — At 00:46 redothat answered a start
+"Auto analysis is temporarily unavailable. Try again or switch to manual selection." and the clip was declined for
+good. It joins Auto's other refusals (`redothat._VIGGLE_TAKES`): the default Viggle version, the manual choice the
+page offers, takes the clip.
+
 2026-12-09, 22:15, comment pages checked in the hidden reader — From 21:25 to 21:55 the comment pass took 16 to 18 of
 X's 100 app loads every ten minutes: `read_comment` opened each comment's page in the front tab to check it sits under
 our post, and most did not ("not under our post or not loaded 11" in one pass). With `X_BACKGROUND_READS` the page

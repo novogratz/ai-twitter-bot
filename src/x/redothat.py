@@ -167,8 +167,11 @@ _MANUAL_VIGGLE = r"""(() => {
   return JSON.stringify({value: r.value, name: name ? name.innerText.trim() : ''}); })()"""
 # 2026-12-09, 16:26: "Auto cannot confirm a single target in the video." (`auto_cible` in redothat's recette-auto.mjs:
 # a frame without the face, a second face anywhere, or a cut it cannot follow) belongs to the same family.
+# 2026-12-10, 00:46: "Auto analysis is temporarily unavailable. Try again or switch to manual selection." declined a
+# clip for good; the manual choice the page offers is the default Viggle version.
 _VIGGLE_TAKES = ("no auto version", "nothing to render", "cannot replace a face in isolation",
-                 "cannot confirm a single target", "ne peut pas confirmer une cible unique")
+                 "cannot confirm a single target", "ne peut pas confirmer une cible unique",
+                 "auto analysis is temporarily unavailable", "switch to manual selection")
 _RECIPE_SHOWN = "JSON.stringify(((document.querySelector('#recette-choisie') || {}).innerText || '').trim())"
 
 
