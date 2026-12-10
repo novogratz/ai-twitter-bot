@@ -17,7 +17,8 @@ before. With `X_READER_TAB` (on locally) `safari.background_tab` keeps one hidde
 post to post that way (the previous page's articles are marked and must be gone before the read); a new reader is
 opened after 150 moves or 30 minutes, or when the old one no longer answers. Searches still open a tab of their own
 (their results must be fresh: the watched author's every 90 seconds). Live: three posts and a profile read for one
-app load.
+app load. A read that finds the reader busy waits for it (`READER_WAIT_SECONDS`, 15; at 19:17 four sources in one
+second had each opened a tab of their own, one app load each, and come back "full source unavailable").
 
 2026-12-09, 17:50, only the bot's own pages are closed — From 17:16 to 17:36 three remakes got no answer from
 redothat's tab ("face count did not appear", "Step 3 never finished its check ({}); the page shows: None", read

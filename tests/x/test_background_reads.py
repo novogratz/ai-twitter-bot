@@ -233,3 +233,22 @@ def test_reserved_x_pages_never_use_the_reader():
     for url in ("https://x.com/home", "https://x.com/search", "https://x.com/i", "https://x.com/settings"):
         assert not safari._for_reader(url)
     assert safari._for_reader(STATUS) and safari._for_reader("https://x.com/emollick")
+
+
+def test_a_read_waits_for_a_busy_reader_instead_of_opening_a_tab(reader, tabs, monkeypatch):
+    """2026-12-09, 19:17: reads that found the reader busy each opened a tab of their own (one X app load each)."""
+    import threading
+    with safari.background_tab(STATUS):
+        pass
+    done = []
+
+    def second():
+        with safari.background_tab(OTHER) as opened:
+            done.append(opened)
+    with safari.background_tab("https://x.com/emollick"):
+        worker = threading.Thread(target=second)
+        worker.start()
+        worker.join(0.3)
+        assert not done                                   # waiting for the reader, no tab of its own
+    worker.join(5)
+    assert done == [True] and tabs == [("open", STATUS)]

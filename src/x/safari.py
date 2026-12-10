@@ -215,6 +215,10 @@ _READER = {"url": "", "uses": 0, "born": 0.0}
 _reader_lock = threading.Lock()
 READER_USES = 150             # moves before the reader is closed and a new one opened (memory)
 READER_SECONDS = 1800
+# 2026-12-09, 19:17: a read that found the reader busy opened a tab of its own, one app load each, and with X's budget
+# at 84 of 85 four sources in one second came back "full source unavailable". A read takes 1 to 3 s in the reader:
+# the next one waits for it.
+READER_WAIT_SECONDS = 15
 _RESERVED = {"home", "search", "explore", "notifications", "messages", "i", "settings", "compose", "intent", "login",
              "logout", "signup", "tos", "privacy", "hashtag", "share", "account"}
 _READER_PAGE = re.compile(r"https://x\.com/([A-Za-z0-9_]{1,15})(?:/status/\d+)?")
@@ -272,7 +276,7 @@ def background_tab(url: str):
         yield False
         return
     from ..core import settings
-    if _for_reader(url) and settings.get("X_READER_TAB") and _reader_lock.acquire(blocking=False):
+    if _for_reader(url) and settings.get("X_READER_TAB") and _reader_lock.acquire(timeout=READER_WAIT_SECONDS):
         try:
             require_active()
             ready = _reader_go(url)
