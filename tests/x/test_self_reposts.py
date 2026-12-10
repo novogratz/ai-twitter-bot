@@ -14,7 +14,9 @@ pytestmark = pytest.mark.usefixtures("promotion_account")
 @pytest.fixture
 def browser(monkeypatch, memory_ledger):
     monkeypatch.setenv("DRY_RUN", "0")
-    now = active_hours.now_local()
+    # Noon: the tests move the clock an hour and a half ahead, which from 22:00 crossed the 23:30 bedtime and every
+    # repost came back REFUSED (found at 22:10 on 2026-12-09, with or without a change).
+    now = active_hours.now_local().replace(hour=12, minute=0, second=0, microsecond=0)
     clock(monkeypatch, now)
     store.activate()
     sid = (int(now.timestamp() * 1000) - x_urls._TWITTER_EPOCH_MS) << 22

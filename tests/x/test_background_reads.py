@@ -261,3 +261,44 @@ def test_a_read_of_the_page_the_reader_shows_needs_no_move(reader, tabs):
     with safari.background_tab(STATUS) as again:
         assert again
     assert tabs == [("open", STATUS)] and reader == [] and safari._READER["uses"] == 1
+
+
+COMMENT = "https://x.com/fan/status/2130000000000000009"
+
+
+@pytest.fixture
+def hidden_tab(monkeypatch, settings_override):
+    from contextlib import contextmanager
+    settings_override(X_BACKGROUND_READS=True)
+    opened = []
+
+    @contextmanager
+    def tab(url):
+        opened.append(url)
+        yield True
+    monkeypatch.setattr(safari, "background_tab", tab)
+    monkeypatch.setattr(twitter_client.time, "sleep", lambda s: None)
+    monkeypatch.setattr(twitter_client.safari, "_safari_lock", Locked())
+    return opened
+
+
+def test_a_comment_is_checked_in_the_hidden_tab(hidden_tab, monkeypatch):
+    """2026-12-09: the comment pass took 16 to 18 of X's 100 app loads every ten minutes in the front tab."""
+    page = {"url": COMMENT, "text": "Love this", "parent_text": "Our clip",
+            "parent_url": "https://x.com/thesimaximalist/status/2130000000000000001", "clicked": False}
+    monkeypatch.setattr(safari, "run_js_in_tab", lambda js, prefix, timeout_s=15: json.dumps(page))
+    assert twitter_client.read_comment(COMMENT)["text"] == "Love this" and hidden_tab == [COMMENT]
+
+
+def test_a_comment_the_hidden_tab_refuses_is_not_opened_again(hidden_tab, monkeypatch):
+    monkeypatch.setattr(safari, "run_js_in_tab", lambda js, prefix, timeout_s=15: json.dumps({"refused": "parent_not_ours"}))
+    assert twitter_client.read_comment(COMMENT) == {}
+
+
+def test_a_comment_the_hidden_tab_cannot_read_goes_to_the_front_tab(hidden_tab, monkeypatch):
+    monkeypatch.setattr(safari, "run_js_in_tab", lambda *a, **k: "__no_tab__")
+    monkeypatch.setattr(twitter_client.safari, "_safari_lock", __import__("threading").RLock())
+    front = []
+    monkeypatch.setattr(safari, "open_url", lambda url: front.append(url) or False)
+    monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
+    assert twitter_client.read_comment(COMMENT) == {} and front == [COMMENT]

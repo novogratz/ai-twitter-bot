@@ -1,3 +1,11 @@
+2026-12-09, 22:15, comment pages checked in the hidden reader — From 21:25 to 21:55 the comment pass took 16 to 18 of
+X's 100 app loads every ten minutes: `read_comment` opened each comment's page in the front tab to check it sits under
+our post, and most did not ("not under our post or not loaded 11" in one pass). With `X_BACKGROUND_READS` the page
+is checked in the hidden reader (`_comment_target(tab=...)`, no app load); a verdict there (refused, already
+answered, a follow-up) is final, and only a page the hidden tab could not read goes to the front tab. The answer
+itself still opens the page in the front tab. The self-repost tests now start at noon (from 22:00 the clock they
+move ahead crossed the 23:30 bedtime and they failed whatever the change).
+
 2026-12-09, 20:35, a written Reply waits for X's page budget; the reader reopens at the watch's share — At 20:24
 three written Replies in three seconds ended "Page did not open; nothing sent" at 76 of X's 85 loads (Reply work stops
 at 75), each draft's model call wasted, and the reader tab, which had to be opened again, was refused too: every
