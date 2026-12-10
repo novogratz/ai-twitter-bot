@@ -1,6 +1,7 @@
 """Reading X pages in Safari: feeds, search, profiles, mentions, our latest
 post and its replies, plus the blank-page recovery the scrapes feed."""
 import json
+import re
 import subprocess
 import threading
 import time
@@ -290,7 +291,7 @@ def _scrape_tweets_from_page(label: str, max_tweets: int = 10, text_limit: int =
                     fiber = fiber.return; hop++;
                 }
             } catch (e) { followers = null; bio = ''; }
-            if (url) tweets.push(JSON.stringify({u: url, t: text.substring(0, TEXT_LIMIT), qt: quoted.substring(0, TEXT_LIMIT), a: author || 'unknown', l: likes, r: replies, v: views, hv: hasVideo, vd: videoLength, vp: videoPoster, tl: tl, ir: isReply, rc: detectReplyArticle(a, ''), ts: ts, fo: followers, fb: bio}));
+            if (url) tweets.push(JSON.stringify({u: url, t: text.substring(0, TEXT_LIMIT), qt: quoted.substring(0, TEXT_LIMIT), a: author || 'unknown', l: likes, r: replies, v: views, hv: hasVideo, vd: videoLength, vp: videoPoster, tl: tl, ir: isReply, rc: detectReplyArticle(a, ''), ts: ts, fo: followers, fb: bio, lg: (textEl.getAttribute('lang') || '').slice(0, 8)}));
         }
         if (tweets.length === 0) return 'ARTICLES_' + articles.length + '_NO_URLS';
         return '[' + tweets.join(',') + ']';
@@ -362,9 +363,12 @@ def _scrape_tweets_from_page(label: str, max_tweets: int = 10, text_limit: int =
             "video_seconds": video_seconds(t.get("vd")),
             "video_poster": t["vp"] if isinstance(t.get("vp"), str) and t["vp"].startswith("https://pbs.twimg.com/") else "",
             "author_followers": t["fo"] if type(t.get("fo")) is int and t["fo"] >= 0 else None,
+            # X's own language tag of the post's text (the tweetText element's lang attribute), 2026-12-09.
+            "language": t["lg"] if isinstance(t.get("lg"), str) and re.fullmatch(r"[a-z]{2,3}", t["lg"]) else "",
         } for t in data]
         from ..guards import reply_selection
         for t, tweet in zip(data, tweets):
+            reply_selection.remember_language(tweet["url"], tweet["language"])
             if tweet["author_followers"] is not None and (handle := x_urls.author(tweet["url"])):
                 reply_selection.remember_profile(handle, tweet["author_followers"],
                                                  t["fb"] if isinstance(t.get("fb"), str) else "")

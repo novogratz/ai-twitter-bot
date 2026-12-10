@@ -649,3 +649,23 @@ def test_the_coach_s_line_without_marker_words_is_not_refused_as_foreign():
     assert content_guard.validate("Home Alone but make it ASI 😂", kind="reply", coach=True)[0]
     # French still refuses a coach line.
     assert not content_guard.validate("C'est trop bien, merci beaucoup pour ça", kind="reply", coach=True)[0]
+
+
+@pytest.mark.parametrize("text", [
+    "Pokémon on Switch just got an AI upgrade and it is wild",
+    "Our café in LA now runs on a local LLM, the menu writes itself",
+    "Des Moines startup ships an AI agent that books your whole trip, de facto travel agent",
+])
+def test_an_english_post_x_tags_english_passes_the_source_check(text):
+    """2026-12-09: 11 to 12 sources a direct cycle were refused "English-only account: detected en @ 100%" or read
+    as French by the marker count (an accent and "on", two words both languages share). X's own tag decides for
+    someone else's post."""
+    assert cg.validate(text, kind="source")[0] is False
+    assert cg.validate(text, kind="source", source_language="en") == (True, "")
+
+
+def test_x_s_english_tag_never_lets_french_through():
+    french = "Merci à toute l'équipe, c'est un grand jour pour nous"
+    assert cg.validate(french, kind="source", source_language="fr")[0] is False
+    assert cg.validate(french, kind="source", source_language="en")[0] is False
+    assert cg.validate("Pokémon on Switch just got an AI upgrade", kind="reply", source_language="en")[0] is False

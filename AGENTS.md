@@ -1,3 +1,12 @@
+2026-12-09, 19:30, X's own language tag for someone else's post — From 19:00 the direct cycles refused 11 to 12
+sources each as "English-only account: detected en @ 100%", and the feed sweeps 2 to 3 more as "detected unknown":
+the account's marker count read clear English as French ("Our café in LA now runs on a local LLM": fr @ 60%; an
+accent and "on", or "LA" and "de", made it French whatever the detector said). The scraper now reads X's own tag of
+each card's text (the tweetText element's lang attribute, `tweet["language"]`, kept by
+`reply_selection.remember_language`), and for a source X tags English that tag decides (`content_guard.validate`):
+the unambiguous French cues (bonjour, merci, c'est, très...) or two French words that are not also English
+(`_STRONG_FRENCH`: pour, cette, avec, je...) still refuse it. Our own Replies and Originals keep every check.
+
 2026-12-09, 18:40, one hidden reader tab moved inside X's app — X answers this account 100 app loads a quarter of an
 hour (14:15), and every hidden read of a post or a profile opened a tab of its own: one load each, so each ordinary
 Reply cost two (its source read, then its own page), and from 17:58 to 18:25 the Reply lanes waited 14 times on the
