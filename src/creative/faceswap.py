@@ -488,6 +488,9 @@ def _one_search(cfg, query: str, *, tab: str = "top", window: tuple = (0, _SEARC
 
 
 _START_MARK = re.compile(r"[#?&](?:t|start)=")
+# Lengths read from the clips the best-start step downloaded, by link (2026-12-10: a clip of 60 s and one of 50 s,
+# which X's card drew without a length badge, reached redothat and were declined there after its fetch).
+_LENGTHS: dict = {}
 
 
 def _best_start(url: str):
@@ -516,6 +519,7 @@ def _best_start(url: str):
             if not clips:
                 log.info("[FACESWAP] Best start not measured: the clip did not download (%s).", url)
                 return None
+            _remember_length(url, clips[0])
             done = subprocess.run(["bash", str(script), str(clips[0])], capture_output=True, text=True, timeout=180)
             verdict = json.loads((done.stdout or "").strip().splitlines()[-1]) if done.returncode == 0 else {}
         except (OSError, subprocess.TimeoutExpired, ValueError, IndexError) as exc:
@@ -526,6 +530,23 @@ def _best_start(url: str):
              "none" if start is None else f"{start} s", verdict.get("taille_a_0"), verdict.get("taille_au_depart"),
              ", ".join(verdict.get("motifs_a_0") or []) or "fine")
     return start if isinstance(start, (int, float)) and start > 0 else None
+
+
+def _remember_length(url: str, clip) -> None:
+    """Keep the length of the downloaded clip (ffprobe); nothing when it cannot be read."""
+    import subprocess
+    from ..core.llm_client import _cli_path
+    probe = _cli_path("ffprobe")
+    if not probe:
+        return
+    try:
+        done = subprocess.run([probe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(clip)],
+                              capture_output=True, text=True, timeout=30)
+        seconds = float((done.stdout or "").strip().splitlines()[0])
+    except (OSError, subprocess.TimeoutExpired, ValueError, IndexError):
+        return
+    if seconds > 0:
+        _LENGTHS[url] = seconds
 
 
 def _start(cfg) -> bool:
@@ -552,12 +573,22 @@ def _start(cfg) -> bool:
             log.info("[FACESWAP] %s declined before redothat (%s).", lead["url"], why)
             store.decline(lead["url"], why)
             continue
+        link = lead["url"]
+        start = _best_start(link)
+        seconds, longest = _LENGTHS.pop(link, None), settings.get("FACESWAP_MAX_SECONDS")
+        if seconds and seconds > longest + 0.5:
+            why = f"clip is {seconds:.0f} s, longer than {longest} s"
+            log.info("[FACESWAP] %s declined before redothat (%s).", lead["url"], why)
+            store.decline(lead["url"], why)
+            if request:
+                lab_chat.settle_request(request["url"], "declined")
+                lab_chat.say(f"⚠️ Couldn't start your clip with {person}: {why}\n{lead['url']}")
+            continue
         fetches += 1
         try:
-            link = lead["url"]
-            if (start := _best_start(link)) is not None:
+            if start is not None:
                 link = f"{link}#t={start:g}"
-            started = redothat.submit(link, profile, max_seconds=settings.get("FACESWAP_MAX_SECONDS"))
+            started = redothat.submit(link, profile, max_seconds=longest)
         except redothat.RedothatError as exc:
             log.info("[FACESWAP] %s declined (%s).", lead["url"], exc)
             store.decline(lead["url"], str(exc))
