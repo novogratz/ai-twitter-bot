@@ -514,7 +514,9 @@ def close_front_tab(only=X_TABS):
     Closing that page made Safari select its left neighbour, the hidden tab, which then could not be closed as the
     current tab and stayed open, refreshing X in the background (51 such tabs on December 8 and 9, the Operator's
     "x background refresh" bug). When the tab Safari selects is a hidden read still in flight, the bot's own X tab
-    nearest the start of the window becomes the current one instead."""
+    nearest the start of the window becomes the current one instead. 2026-12-09, 22:07 to 22:14: with no other X tab
+    open, the reader (a hidden read kept between reads) stayed the current tab and was lost three times in seven
+    minutes ("did not move (__no_tab__)"): any other tab becomes current then."""
     with _in_flight_lock:
         hidden = sorted(_in_flight | ({_READER["url"]} - {""}))
     keep = "{" + ", ".join(f'"{_escape_for_applescript(url)}"' for url in hidden) + "}"
@@ -536,13 +538,24 @@ def close_front_tab(only=X_TABS):
                     set inflight to {keep}
                     set u to URL of current tab
                     if inflight contains u then
+                        set moved to false
                         repeat with t in tabs
                             set v to URL of t
                             if v starts with "https://x.com/" and not (inflight contains v) then
                                 set current tab to t
+                                set moved to true
                                 exit repeat
                             end if
                         end repeat
+                        if not moved then
+                            repeat with t in tabs
+                                set v to URL of t
+                                if not (inflight contains v) then
+                                    set current tab to t
+                                    exit repeat
+                                end if
+                            end repeat
+                        end if
                     end if
                 end if
             end tell
