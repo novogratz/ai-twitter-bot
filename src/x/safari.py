@@ -280,13 +280,16 @@ def _reader_open(url: str) -> bool:
         opened = open_background_tab(url)
     if not opened:
         return False
-    log.info("[SAFARI] Reader tab opened at %s (the last one: %d moves).", url[:80], _READER["uses"])
+    log.info("[SAFARI] Reader tab opened at %s.", url[:80])
     _READER.update(url=url, uses=0, born=time.time())
     return True
 
 
 def _drop_reader() -> None:
     if _READER["url"]:
+        age = time.time() - _READER["born"]
+        log.info("[SAFARI] Reader tab closed after %d moves and %d min%s.", _READER["uses"], age // 60,
+                 " (renewed)" if _READER["uses"] >= READER_USES or age > READER_SECONDS else "")
         close_background_tab(_READER["url"])
     _READER.update(url="", uses=0, born=0.0)
 
