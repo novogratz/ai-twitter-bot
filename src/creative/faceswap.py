@@ -681,8 +681,10 @@ def _post(job: dict) -> bool:
         return False
     job = {**job, "caption": with_credit(job["caption"])}
     # Reply priority, as the studio's posts: at routine priority the 8/10 Trump remake waited behind
-    # every feed and search read (2026-12-05).
-    with work_priority.scope(work_priority.REPLY):
+    # every feed and search read (2026-12-05). The watched author's priority since 2026-12-09: at Reply priority X's
+    # page budget refused the composer from 75 of 85 loads, and two reviewed remakes (17:21 Tuchel 7/10, 19:45 Messi
+    # 8/10) failed "Safari composer could not be opened"; a post is one page load for a 20 to 60 minute render.
+    with work_priority.scope(work_priority.WATCH):
         outcome = twitter_client.post_faceswap(path, job["caption"], job["source"])
     if outcome:
         url = _post_url(job["source"])

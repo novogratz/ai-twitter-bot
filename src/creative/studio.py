@@ -1022,7 +1022,9 @@ def _review_render(row: dict, now) -> int:
 def _post_render(row: dict) -> int:
     log.info("[STUDIO] Posting the %s clip %s (%s fps) | caption %r", row.get("idea") or row["kind"], row.get("url"),
              row.get("fps"), row["caption"])
-    with work_priority.scope(work_priority.WATCH if row["kind"] == "watch" else work_priority.REPLY):
+    # The watched author's priority for every finished clip (2026-12-09): at Reply priority X's page budget refused
+    # the composer from 75 of 85 loads, and a reviewed post failed for one page load.
+    with work_priority.scope(work_priority.WATCH):
         outcome = twitter_client.post_creative(
             row["kind"], row["caption"], prompt=row.get("prompt", ""), seconds=row.get("seconds") or 15,
             aspect=row.get("aspect") or "16:9", quote_url=row.get("quote", ""), slot=row.get("slot", ""),
@@ -1233,7 +1235,7 @@ def _coach_plan(now, cfg) -> int:
         _tried(key)
         log.info("[STUDIO] Coach idea %s (%s): pressing its %s button | %r", item["n"], item["title"][:80],
                  "Quote" if item.get("quote") else "Post", item["text"][:120])
-        with work_priority.scope(work_priority.REPLY):
+        with work_priority.scope(work_priority.WATCH):
             outcome = twitter_client.post_creative("coach", item["text"], quote_url=item.get("quote", ""), slot=key,
                                                    coach_href=item["href"], page=settings.get("COACH_CHAT_URL"))
         if outcome:
