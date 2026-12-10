@@ -2393,12 +2393,14 @@ def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 1
     return outcome
 
 
-def _comment_target(url: str, *, click: bool = False, expected_text: str = "", composing: bool = False) -> dict:
+def _comment_target(url: str, *, click: bool = False, expected_text: str = "", composing: bool = False,
+                    tab: str = "", answered: list | None = None) -> dict:
     """See `_comment_page`. X draws the comment before our post above it: a page read while the
     parent is not drawn yet is read again, up to four times (2026-12-05: every comment on our
     best post of the night was refused 'comment_position' on that first read)."""
     for attempt in range(4):
-        page = _comment_page(url, click=click, expected_text=expected_text, composing=composing)
+        page = _comment_page(url, click=click, expected_text=expected_text, composing=composing, tab=tab,
+                             answered=answered)
         if not page.get("parent_not_drawn"):
             return page
         time.sleep(3)
@@ -2406,7 +2408,8 @@ def _comment_target(url: str, *, click: bool = False, expected_text: str = "", c
     return {}
 
 
-def _comment_page(url: str, *, click: bool = False, expected_text: str = "", composing: bool = False) -> dict:
+def _comment_page(url: str, *, click: bool = False, expected_text: str = "", composing: bool = False,
+                  tab: str = "", answered: list | None = None) -> dict:
     """Prove that `url` is a first-level comment directly under a post of ours that
     starts its thread, not yet answered, and optionally click its Reply button.
 
@@ -2469,11 +2472,14 @@ def _comment_page(url: str, *, click: bool = False, expected_text: str = "", com
     js = js.replace("__EXPECTED_TEXT__", json.dumps(expected_text if click or composing else None))
     js = js.replace("__COMPOSING__", json.dumps(composing))
     try:
-        page = json.loads(safari._run_js(js, 10, log_prefix="[THANKS]") or "null")
+        raw = safari.run_js_in_tab(js, tab, 10) if tab else safari._run_js(js, 10, log_prefix="[THANKS]")
+        page = json.loads(raw or "null")
     except (TypeError, ValueError):
         return {}
     if not isinstance(page, dict):
         return {}
+    if answered is not None and page.get("refused") not in ("parent_not_drawn", "route"):
+        answered.append(True)   # the page itself gave its verdict
     if page.get("refused") == "parent_not_drawn":
         return {"parent_not_drawn": True}
     if page.get("refused"):
@@ -2571,10 +2577,22 @@ def heart_follow_up(url: str) -> LikeOutcome:
 
 
 def read_comment(url: str) -> dict:
-    """Open a comment's page and return it with our post above it; {} when it is not one."""
+    """Open a comment's page and return it with our post above it; {} when it is not one.
+
+    2026-12-09: in a hidden tab first (the reader, `safari.background_tab`): from 21:25 to 21:55 the comment pass took
+    16 to 18 of X's 100 app loads every ten minutes, most of them comments that turned out not to sit under our post.
+    A page the hidden tab read gives the verdict; only a page it could not read goes to the front tab."""
     from ..core import config as core_config
     if core_config.dry_run():
         return {}
+    if settings.get("X_BACKGROUND_READS"):
+        answered = []
+        with safari.background_tab(url) as opened:
+            if opened:
+                time.sleep(2)
+                page = _comment_target(url, tab=url, answered=answered)
+                if page or answered:
+                    return page
     with safari._safari_lock:
         try:
             if not safari.open_url(url):
