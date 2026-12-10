@@ -51,7 +51,9 @@ logged with what the tab showed. When closing the front tab leaves no
 other X tab, any other tab becomes current, never the reader (22:07 to 22:14 it stayed current and was lost three
 times in seven minutes, "did not move (__no_tab__)"). The front-tab cleanup never closes a hidden
 read: at 23:10 and 23:15 a page that closed itself (the coach's X pages) left the reader current and the cleanup
-closed it, Safari then holding no X tab at all (the tab list is now logged when the reader is gone).
+closed it, Safari then holding no X tab at all (the tab list is now logged when the reader is gone). At 01:35 on December 10 Safari showed the reader
+as the current tab, the only X tab left: the move, which skips the current tab, found none and the reader was
+opened again; another tab is now made current first (`safari._step_off`) and the reader moves as usual.
 
 2026-12-09, 17:50, only the bot's own pages are closed — From 17:16 to 17:36 three remakes got no answer from
 redothat's tab ("face count did not appear", "Step 3 never finished its check ({}); the page shows: None", read
