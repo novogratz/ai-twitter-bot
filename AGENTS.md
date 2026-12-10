@@ -1,3 +1,13 @@
+2026-12-10, 16:40, a second chance for clips declined by a dropped rule or a passing redothat problem — Benoit at
+16:01, on face-swap searches finding only clips already tried: "Find more", "your job is to improve it". 548 viral
+clips of the last 30 days sat on the declined list for reasons that no longer apply: 274 for "N faces found; one or
+two clearly visible people needed" (dropped December 9, "lots of characters"), 19 for "Link to a list" (single_video
+since 04:35), and 255 for a redothat page that never answered ("video check did not appear", "cannot be fetched right
+now", "generation page did not appear", "face count did not appear"). `faceswap_store.forget` took them off the list
+at 16:40 (bot stopped), so the searches find them again and today's checks judge them. A passing redothat problem
+(`faceswap._PASSING`) no longer declines a clip: it rests six hours (`_resting`, in memory, "resting after a redothat
+problem" in the search's drop counts) and only a second one declines it. A remade clip is never forgotten.
+
 2026-12-10, 15:35, a start begins anywhere in the round of face-swap searches — The round of searches (each query on
 a tab and a stretch of the 30 days, `faceswap._next_search`) began at its first search at every start. After five
 restarts that day, with about ten face-swap searches an hour (they share the Reply searches' 34 of X's 44), the first

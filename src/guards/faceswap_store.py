@@ -58,6 +58,24 @@ def decline(source: str, reason: str) -> None:
             STATE.write(data)
 
 
+def forget(sources) -> int:
+    """Take clips off the declined list, so a search may find and judge them again; returns how many.
+
+    2026-12-10, Benoit, on the searches running dry: "Find more", "your job is to improve it". 548 viral clips of the
+    last 30 days had been declined by a rule since dropped ("N faces found; one or two clearly visible people needed",
+    before his "lots of characters" of December 9; "Link to a list", before /video/1) or by a passing redothat
+    problem ("video check did not appear", "cannot be fetched right now"). A remade clip is never forgotten."""
+    keys = {_key(url) for url in sources if _key(url)}
+    with STATE._lock:
+        data = _data()
+        kept = [url for url in data["declined"] if _key(url) not in keys]
+        gone = len(data["declined"]) - len(kept)
+        if gone:
+            data["declined"] = kept
+            STATE.write(data)
+    return gone
+
+
 def started_today(now=None) -> int:
     now = now or active_hours.now_local()
     return sum(1 for row in jobs() if datetime.fromisoformat(row["at"]).astimezone(now.tzinfo).date() == now.date())
