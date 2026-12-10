@@ -111,6 +111,21 @@ def audience_refusal(author):
     return ""
 
 
+# X's own language tag of a scraped post (2026-12-09): the account's marker detector read clear English posts as
+# French ("Our café in LA now runs on a local LLM": fr @ 60%; "Pokémon on Switch ...": an accent and "on"), and
+# 11 to 12 sources a direct cycle were refused "English-only account: detected en @ 100%".
+_languages: dict = {}
+
+
+def remember_language(url, language) -> None:
+    key = x_urls.canonical_status_url(url)
+    if not key or not isinstance(language, str) or not re.fullmatch(r"[a-z]{2,3}", language):
+        return
+    if key not in _languages and len(_languages) >= 2000:
+        del _languages[next(iter(_languages))]
+    _languages[key] = language
+
+
 def basic_refusal(url, text, *, source_language=""):
     from . import reply_intent
     if not x_urls.canonical_status_url(url) or x_urls.author(url) in account.own_handles():
@@ -139,7 +154,8 @@ def basic_refusal(url, text, *, source_language=""):
     direct = re.match(r"^(?:(?:hey|hi|hello|please)[,! ]+)?@", outer, re.I)
     if not picked and (direct or "?" in outer) and reply_intent._addressed_elsewhere(outer):
         return "addressed to another recipient"
-    language = source_language or ((evidence(url, text).get("evidence") or {}).get("language", "") if broad() else "")
+    language = (source_language or ((evidence(url, text).get("evidence") or {}).get("language", "") if broad() else "")
+                or _languages.get(x_urls.canonical_status_url(url) or "", ""))
     if not language and picked:
         # 2026-12-07: 24 of the coach's picks since December 6 were refused "detected unknown @ 0%" (a line of emoji,
         # a name, a photo with three words). The coach read the post itself; its pick serves as X's English tag

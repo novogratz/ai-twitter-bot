@@ -517,7 +517,7 @@ def test_scrape_reads_the_author_s_followers_from_the_card_s_own_data(monkeypatc
         return {
             textContent:text,
             closest:selector => selector === 'article' ? article : null,
-            getAttribute:name => name === 'href' ? href : name === 'datetime' ? '2026-12-09T21:00:00Z' : '',
+            getAttribute:name => name === 'href' ? href : name === 'datetime' ? '2026-12-09T21:00:00Z' : name === 'lang' && text ? 'en' : '',
             querySelector:selector => selector === 'time[datetime]' ? element('', '') : null
         };
     }
@@ -537,6 +537,7 @@ def test_scrape_reads_the_author_s_followers_from_the_card_s_own_data(monkeypatc
     '''
     result = json.loads(_node_run(fake.calls[0].js, fake_dom))
     assert result[0]["fo"] == 4594 and result[0]["fb"] == "I build SI video tools"
+    assert result[0]["lg"] == "en"                       # X's own language tag of the text, 2026-12-09
 
 
 def test_a_card_s_follower_count_fills_the_follower_cache(monkeypatch, browser):
@@ -555,3 +556,21 @@ def test_a_card_s_follower_count_fills_the_follower_cache(monkeypatch, browser):
     assert reply_selection.profile("builder", refresh=True)["followers"] == 4594
     assert reply_selection.profile("builder")["bio"] == "I build SI video tools"
     assert "quiet" not in reply_selection._profiles
+
+
+def test_a_card_s_language_tag_reaches_the_source_check(monkeypatch, browser):
+    """2026-12-09: the marker detector read clear English posts as French ("Our café in LA now runs on a local LLM");
+    X's own tag of the card now decides for someone else's post."""
+    from src.guards import reply_selection
+    url = "https://x.com/Builder/status/2129702732705693700"
+    rows = [{"u": url, "t": "Our café in LA now runs on a local LLM, the menu writes itself", "a": "Builder", "l": 9,
+             "lg": "en"},
+            {"u": "https://x.com/odd/status/2129702732705693701", "t": "Clip", "a": "odd", "l": 8, "lg": "<x>"}]
+    browser(json.dumps(rows))
+    from src.x import scraper
+    monkeypatch.setattr(scraper, "_record_blank_page", lambda **k: None)
+    tweets = scraper._scrape_tweets_from_page("search 'ai'", 10)
+    assert [t["language"] for t in tweets] == ["en", ""]
+    from src.x import x_urls
+    assert reply_selection._languages[x_urls.canonical_status_url(url)] == "en"
+    assert reply_selection.basic_refusal(url, rows[0]["t"]) != "source content refused: English-only account: detected fr @ 60%"

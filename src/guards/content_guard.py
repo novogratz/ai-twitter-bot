@@ -331,6 +331,12 @@ _FRENCH_REPLY_CUES = re.compile(
 _UNAMBIGUOUS_FRENCH_CUES = re.compile(
     r"\b(?:bonjour|merci|oui|mais|avec|très|tres|c['’]est|j['’]aime|"
     r"vraiment|beaucoup|toujours|jamais|magnifiques?|heureux|heureuses?)\b", re.IGNORECASE)
+# French function words that are not English words or abbreviations ("la", "de", "des", "est", "on" and "me" are:
+# "LA", "Des Moines", "de facto"); two of them in a post X tags English still mark it French (2026-12-09).
+_STRONG_FRENCH = re.compile(
+    r"\b(?:les|une|dans|pour|sur|avec|pas|sont|mais|aussi|très|tout|toute|cette|qui|que|quand|comme|depuis|faire|"
+    r"faut|peut|encore|selon|même|après|avant|sans|je|tu|elle|nous|vous|ils|elles|notre|votre|leur|ces|ses|mon|mes|"
+    r"tes|enfin|rien|jamais|toujours|être|avoir|du|le)\b", re.IGNORECASE)
 _SHORT_ENGLISH_WORDS = set("""
 a an the and or but of to for with this that these those their you your yours
 they we i it is are was were be been my mine our ours its that's it's i'm i'd
@@ -683,7 +689,17 @@ def validate(text: str, kind: str = "original", *, source_language: str = "", so
         # of them one post of the watched author's, re-read at every turn. Those words refuse a source only when
         # the detector does not read it as English; French prose and the unambiguous French cues still refuse.
         confident_english = lang == "en" and conf >= 0.75
-        if ((lang != "en" and not short_english and not source_english and not title and not coach_line)
+        # 2026-12-09: for someone else's post, X's own language tag (a trained model) wins over this marker count,
+        # which read "Our café in LA now runs on a local LLM" as French and refused 11 to 12 English sources a
+        # direct cycle ("detected en @ 100%": an accent and "on", or two words both languages share). A post X tags
+        # English still refuses on the unambiguous French cues (bonjour, merci, c'est, très...) or two French words
+        # that are not also English.
+        x_english = kind == "source" and source_language.lower() == "en"
+        if x_english:
+            if (_UNAMBIGUOUS_FRENCH_CUES.search(prose)
+                    or len({word.lower() for word in _STRONG_FRENCH.findall(prose)}) >= 2):
+                return (False, "English-only account: French words in a post X tags English")
+        elif ((lang != "en" and not short_english and not source_english and not title and not coach_line)
                 or reply_language.looks_french(prose) or _UNAMBIGUOUS_FRENCH_CUES.search(prose)
                 or (kind == "source" and not confident_english and _FRENCH_REPLY_CUES.search(prose))):
             return (False, f"English-only account: detected {lang} @ {conf:.0%}")
