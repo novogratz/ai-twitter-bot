@@ -3,6 +3,7 @@ reviewed, captioned like the original plus the name, 5 to 10 a day, each source 
 from datetime import datetime, timedelta
 
 import json
+import time
 
 import pytest
 
@@ -21,7 +22,7 @@ def clock(settings_override, monkeypatch):
     for module in (faceswap.active_hours, faceswap_store.active_hours, creative_store.active_hours):
         monkeypatch.setattr(module, "now_local", lambda: now["t"])
     monkeypatch.setattr(faceswap.active_hours, "may_act", lambda *a: True)
-    faceswap._turn.update(last="", dry_until=None)
+    faceswap._turn.update(last="", dry_until=None, waited=False)
     return now
 
 
@@ -323,6 +324,46 @@ def test_an_empty_search_moves_on_to_the_next_query(monkeypatch):
     monkeypatch.setattr(studio, "_search", search)
     found = faceswap.candidates(config.load())
     assert len(seen) == 2 and seen[0] != seen[1] and found[0]["likes"] == 50000
+
+
+def test_face_swap_searches_count_as_reply_searches(monkeypatch, settings_override):
+    """2026-12-10: from 13:00 on December 9 the face-swap searches ran 0 to 6 times an hour: as routine searches they
+    stopped at 24 of X's 44 while the Reply searches kept the count above that."""
+    from src.creative import studio
+    from src.x import search_budget
+    settings_override(X_SEARCHES_PER_15_MIN=44)
+    monkeypatch.setattr(faceswap, "_cursor", {"query": 0})
+    monkeypatch.setattr(search_budget, "_calls", __import__("collections").deque([time.time()] * 26))
+    monkeypatch.setitem(search_budget._state, "loaded", True)
+    monkeypatch.setitem(search_budget._state, "paused_until", 0.0)
+    seen = []
+
+    def search(query, max_tweets=20, **kwargs):
+        seen.append(search_budget.refusal(2))
+        return [{"url": "https://x.com/someone/status/2129000000000000001", "text": "iconic", "likes": 50000}]
+    monkeypatch.setattr(studio, "_search", search)
+    assert faceswap.candidates(config.load()) and seen == [""]
+
+
+def test_a_face_swap_search_that_must_wait_ends_the_turn_without_skipping_queries(clock, monkeypatch,
+                                                                                  settings_override):
+    """2026-12-10, 02:11: six face-swap searches in one second, each "found 0 usable clip(s); dropped none": X's
+    search limit refused them all, the query cursor moved past six queries, and the searches paused 8 minutes."""
+    from src.creative import studio
+    from src.x import search_budget
+    settings_override(X_SEARCHES_PER_15_MIN=44, FACESWAP_IN_FLIGHT=3, FACESWAP_STARTS_PER_DAY=40)
+    monkeypatch.setattr(faceswap, "_cursor", {"query": 5})
+    monkeypatch.setattr(search_budget, "_calls", __import__("collections").deque([time.time()] * 34))
+    monkeypatch.setitem(search_budget._state, "loaded", True)
+    monkeypatch.setitem(search_budget._state, "paused_until", 0.0)
+    searched = []
+    monkeypatch.setattr(studio, "_search", lambda query, **kwargs: searched.append(query) or [])
+    monkeypatch.setattr(faceswap.lab_chat, "pending_links", lambda: [], raising=False)
+    assert faceswap.candidates(config.load()) == []
+    assert searched == [] and faceswap._cursor["query"] == 5 and faceswap._turn["waited"]
+    monkeypatch.setattr(faceswap, "_start", lambda cfg: faceswap.candidates(cfg) and True)
+    faceswap.run_faceswap_cycle()
+    assert faceswap._turn["dry_until"] == clock["t"] + faceswap._WAIT_PAUSE
 
 
 def test_a_fetch_error_on_redothat_ends_the_wait_with_its_words(monkeypatch):

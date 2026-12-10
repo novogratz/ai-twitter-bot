@@ -28,7 +28,7 @@ from ..core import account, settings, state_store, work_priority
 from ..core.logger import log
 from ..core.state_store import DISPOSABLE, StateFile
 from ..guards import active_hours, creative_store, faceswap_store as store
-from ..x import safari, x_urls
+from ..x import safari, search_budget, x_urls
 from . import config, lab_chat
 
 CLIPS = state_store.StatePath("faceswap_clips")
@@ -36,13 +36,14 @@ _CHECK_EVERY = timedelta(minutes=4)
 _FIRST_LOOK = timedelta(minutes=12)    # a render takes 20 to 60 minutes: no look in its first 12
 _GIVE_UP = timedelta(hours=4)
 _DRY_PAUSE = timedelta(minutes=8)      # after a start that found no clip to remake
+_WAIT_PAUSE = timedelta(minutes=2)     # after a start whose searches waited for X's search limit
 _SEARCH_DAYS = 30
 # 2026-12-07: from 12:43 redothat sat idle for hours: each search shows only its first ten or so clips of the 30
 # days, all of them tried. Each pair of rounds (Top, then Latest) reads one stretch of those days in turn, so every
 # query brings up other clips past the same like floor.
 _WINDOWS = ((0, 7), (7, 14), (14, 21), (21, _SEARCH_DAYS))
 _cursor = {"query": 0}
-_turn = {"last": "", "dry_until": None}
+_turn = {"last": "", "dry_until": None, "waited": False}
 
 
 # 2026-12-09, 13:45: the redothat session (Benoit: "You don't need pierre you can fix it yourself") changes redothat's
@@ -93,8 +94,9 @@ def run_faceswap_cycle() -> None:
         _turn["last"] = "start"
         # Routine priority: a start searches X and waits on redothat's fetch for up to minutes,
         # which at Reply priority held Safari away from the Replies (2026-12-05).
+        _turn["waited"] = False
         if not _start(cfg):
-            _turn["dry_until"] = now + _DRY_PAUSE
+            _turn["dry_until"] = now + (_WAIT_PAUSE if _turn["waited"] else _DRY_PAUSE)
         return
     if due:
         _turn["last"] = "check"
@@ -422,21 +424,41 @@ def candidates(cfg, *, reads: int = 6) -> list:
 
     2026-12-06: every Top search showed the same eight or nine clips, already tried, and redothat sat idle
     from 12:53. Searches now take X's two tabs in turn, Top then Latest (the newest clips past the like
-    floor), each query on the other tab at the next round, four viewports instead of three."""
+    floor), each query on the other tab at the next round, four viewports instead of three.
+
+    2026-12-10: from 13:00 on December 9 the face-swap searches ran 0 to 6 times an hour (7 to 10 in the morning)
+    and one remake started between midnight and 02:30: they counted as routine searches, which stop at 24 of X's
+    44 while the Reply searches kept the count above that, and each refused search still logged "found 0 usable"
+    and moved the query cursor on, so six queries were skipped and the searches paused 8 minutes as if dry. Face
+    swaps count as Reply searches (Benoit, December 9: "do redothat.ai all day"); a search that would wait ends the
+    turn where it is, and the next try comes two minutes later."""
     queries = list(cfg.faceswap_queries)
     found = []
-    for _ in range(min(reads, len(queries))):
-        n = _cursor["query"]
-        query, rounds = n % len(queries), n // len(queries)
-        # Each query takes the other tab at the next round and the next stretch every two rounds; neighbours differ,
-        # so the first searches after a start already spread over both tabs and all four stretches. (2026-12-07:
-        # `(n + rounds) % 2` kept each of the 19 queries on one tab for ever: it alternated only for an even count.)
-        tab = ("top", "live")[(query + rounds) % 2]
-        window = _WINDOWS[(query + rounds // 2) % len(_WINDOWS)]
-        found = _one_search(cfg, queries[_cursor["query"] % len(queries)], tab=tab, window=window)
-        _cursor["query"] += 1
-        if found:
-            break
+    with search_budget.for_replies():
+        for _ in range(min(reads, len(queries))):
+            why = search_budget.refusal(2)
+            if why:
+                _turn["waited"] = True
+                log.info("[FACESWAP] Searches wait for X's limit (%s); next try in %d min.", why,
+                         _WAIT_PAUSE.seconds // 60)
+                break
+            found = _next_search(cfg, queries)
+            if found:
+                break
+    return found
+
+
+def _next_search(cfg, queries: list) -> list:
+    """The next query in turn, on its tab and stretch of the 30 days."""
+    n = _cursor["query"]
+    query, rounds = n % len(queries), n // len(queries)
+    # Each query takes the other tab at the next round and the next stretch every two rounds; neighbours differ,
+    # so the first searches after a start already spread over both tabs and all four stretches. (2026-12-07:
+    # `(n + rounds) % 2` kept each of the 19 queries on one tab for ever: it alternated only for an even count.)
+    tab = ("top", "live")[(query + rounds) % 2]
+    window = _WINDOWS[(query + rounds // 2) % len(_WINDOWS)]
+    found = _one_search(cfg, queries[_cursor["query"] % len(queries)], tab=tab, window=window)
+    _cursor["query"] += 1
     return found
 
 
