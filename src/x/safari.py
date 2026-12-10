@@ -238,19 +238,36 @@ def _reader_go(url: str) -> bool:
     here = _READER["url"]
     if not here or _READER["uses"] >= READER_USES or time.time() - _READER["born"] > READER_SECONDS:
         return False
+    if here == url:
+        # 2026-12-09, 20:40: a move to the page the reader already shows changes no route, so X redraws nothing and the
+        # previous page's marked articles stay: the reader was closed and opened again (one X app load) for the same
+        # post. It already shows that page.
+        try:
+            href, _ = json.loads(_js_in_first_tab(_READER_STATE, url, 8, skip_current=True))
+        except (TypeError, ValueError):
+            return False
+        if href != url:
+            return False
+        _READER["uses"] += 1
+        return True
     go = _READER_GO.replace("__PATH__", json.dumps(url[len("https://x.com"):]))
-    if _js_in_first_tab(go, here, 10, skip_current=True) != '"moved"':
+    moved = _js_in_first_tab(go, here, 10, skip_current=True)
+    if moved != '"moved"':
+        log.info("[SAFARI] Reader at %s did not move (%s).", here[:80], str(moved)[:40])
         return False
     _READER["url"] = url
+    seen = None
     for _ in range(16):
         time.sleep(0.5)
         try:
             href, old = json.loads(_js_in_first_tab(_READER_STATE, url, 8, skip_current=True))
         except (TypeError, ValueError):
             continue
+        seen = (href, old)
         if href == url and not old:
             _READER["uses"] += 1
             return True
+    log.info("[SAFARI] Reader move from %s to %s did not finish (seen: %s).", here[:80], url[:80], seen)
     return False
 
 
