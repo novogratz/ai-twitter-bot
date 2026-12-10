@@ -458,16 +458,48 @@ def life_post(cfg=None) -> str:
     cfg = cfg or config.load()
     if not cfg.life_prompt:
         return ""
-    prompt = "\n".join([cfg.life_prompt, "", f"Recent posts of ours (do something different): {_recent_block()}"])
-    answer = _ask(prompt, "STUDIO_LIFE")
-    if not answer or answer.get("skip") is True:
-        return ""
-    post = _clean(answer.get("post"), 220)
-    if (not post or cfg.excluded.search(post) or re.search(r"https?://|#\w|@\w", post)
-            or not 3 <= len(post.split()) <= 40):
-        log.info("[STUDIO] Life post refused: %r", post[:120])
-        return ""
-    return post
+    told = [row["caption"] for row in store.recent("life", limit=400)]
+    prompt = "\n".join([cfg.life_prompt, "", f"Recent posts of ours (do something different): {_recent_block()}",
+                        "", "Stories already told (never retell any of these, not even in new words): "
+                        + (json.dumps(told, ensure_ascii=False) if told else "none yet")])
+    why = ""
+    for _ in range(2):
+        answer = _ask(prompt + (f"\n\nYour last draft was refused: {why} Write a different moment." if why else ""),
+                      "STUDIO_LIFE")
+        if not answer or answer.get("skip") is True:
+            return ""
+        post = _clean(answer.get("post"), 220)
+        if (not post or cfg.excluded.search(post) or re.search(r"https?://|#\w|@\w", post)
+                or not 3 <= len(post.split()) <= 40):
+            log.info("[STUDIO] Life post refused: %r", post[:120])
+            return ""
+        again = _retold(post, told)
+        if not again:
+            return post
+        why = f"it retells a story already told ({again!r})."
+        log.info("[STUDIO] Life post %r retells %r; asking once more.", post[:80], again[:80])
+    return ""
+
+
+# Words too common in these stories to tell one story from another.
+_STORY_COMMON = frozenset("""the and but for with from that this then than just like one all out off got get gets still
+went came come over into onto about again even only really very some what when where while who why how him her his
+hers she they them their you your our ours its it's i'm im mine myself was were are been being had has have did does
+done not now new lol haha clip clips video videos render renders rendering rendered prompt prompts prompting laptop
+ai si make made making time today tonight day minute somehow""".split())
+
+
+def _retold(post: str, told: list) -> str:
+    """The past story `post` retells, "" when none: three or more of its telling words (2026-12-10: "dog stepped on
+    the keyboard mid prompt" retold December 5's and 7's dog story; "my mom watched an SI clip ... asked" retold
+    December 7's, each in new words the exact-text check let through)."""
+    def words(text):
+        return {w for w in re.findall(r"[a-z']+", text.lower()) if len(w) >= 3 and w not in _STORY_COMMON}
+    mine = words(post)
+    for story in told:
+        if len(mine & words(story)) >= 3:
+            return story
+    return ""
 
 
 def watch_sources(cfg=None) -> list:
