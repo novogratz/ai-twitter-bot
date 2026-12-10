@@ -1,3 +1,11 @@
+2026-12-09, 20:35, a written Reply waits for X's page budget; the reader reopens at the watch's share — At 20:24
+three written Replies in three seconds ended "Page did not open; nothing sent" at 76 of X's 85 loads (Reply work stops
+at 75), each draft's model call wasted, and the reader tab, which had to be opened again, was refused too: every
+source read for a minute came back "full source unavailable". A Reply's send now waits, outside the Safari lock,
+until its own page fits the budget (`page_loads.seconds_until_room`, at most `PAGE_BUDGET_WAIT_SECONDS`, 150; the
+watched author's and the coach's sends go first meanwhile), and the reader opens at the watched author's share
+(one load that saves one for every read after it), logged "[SAFARI] Reader tab opened".
+
 2026-12-09, 19:55, finished posts use the watched author's share of X's page budget — Two reviewed face swaps
 (17:21 Tuchel 7/10, 19:45 Messi 8/10) failed "Safari composer could not be opened": they posted at Reply priority,
 and X's page budget refuses Reply work from 75 of 85 loads (the redothat session read it). A post is one page load

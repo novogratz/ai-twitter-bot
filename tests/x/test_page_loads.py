@@ -68,3 +68,15 @@ def test_the_loads_are_reported_by_job_every_ten_minutes(clock, caplog):
         page_loads.take("https://x.com/home")
     assert any("X page loads in the last 10 min: " in r.getMessage() and "coach 1" in r.getMessage() for r in caplog.records)
 
+
+
+def test_seconds_until_room_counts_the_oldest_loads_leaving_the_window(clock):
+    with work_priority.scope(work_priority.WATCH):
+        for i in range(76):
+            assert page_loads.take("https://x.com/home", f"load {i}")
+            clock["t"] += 1
+    assert page_loads.seconds_until_room(work_priority.WATCH) == 0
+    # A Reply page fits from 75 loads down: two must leave the window, the second one at t0 + 1 s + 900 s.
+    assert page_loads.seconds_until_room(work_priority.REPLY) == pytest.approx(900 + 1 - 76)
+    clock["t"] += 900 + 1 - 76
+    assert page_loads.seconds_until_room(work_priority.REPLY) == 0

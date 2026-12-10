@@ -255,9 +255,15 @@ def _reader_go(url: str) -> bool:
 
 
 def _reader_open(url: str) -> bool:
-    """Open a new reader at `url` (one X app load)."""
-    if not open_background_tab(url):
+    """Open a new reader at `url` (one X app load). At the watched author's share of X's budget (2026-12-09, 20:24:
+    the reader had to be opened again at 76 of 85 loads, Reply work was refused from 75, and every source read for
+    a minute came back "full source unavailable"): this one load saves one for each read that follows."""
+    from ..core import work_priority
+    with work_priority.scope(work_priority.WATCH):
+        opened = open_background_tab(url)
+    if not opened:
         return False
+    log.info("[SAFARI] Reader tab opened at %s (the last one: %d moves).", url[:80], _READER["uses"])
     _READER.update(url=url, uses=0, born=time.time())
     return True
 
