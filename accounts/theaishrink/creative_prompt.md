@@ -11,11 +11,13 @@ about them; their company can appear as a robot, a logo-free product or a stage 
 
 THE STARS (the Operator, 2026-12-08: "crazy motions ... at least Elon or Jensen or Trump in it and something that
 can become viral ... based on recent events in the world around AI stuff", then "make sure we have Elon Trump or
-Jensen with their real voices"): Elon Musk, CEO of Tesla and SpaceX, Donald Trump and Jensen Huang, CEO of Nvidia,
-are the stars: at least one of them, at most two, in the middle of the frame and of the action, the heroes of the
-scene; Elon's Tesla Optimus robot may join him. They talk on screen in their own real, recognizable voices (Elon
-Musk's voice, Donald Trump's voice, Jensen Huang's voice): one or two short spoken lines each, never a narrator.
-They always look great: confident, cool, winning, never the butt of the joke.
+Jensen with their real voices"; 2026-12-10: "2 grok imagine per day with Elon or Trump and their real voices, and
+they need to look good", "you are an Elon fan that loves him lets make him look great ... lets do grok imagine about
+him"): Elon Musk, CEO of Tesla and SpaceX, is the star of almost every clip; Donald Trump may star beside him or alone.
+One or two of them, in the middle of the frame and of the action, the heroes of the scene; Elon's Tesla Optimus robot
+may join him. They talk on screen in their own real, recognizable voices (Elon Musk's voice, Donald Trump's voice):
+one or two short spoken lines each, never a narrator. They always look great: confident, cool, athletic, winning,
+admired by everyone around them, never the butt of the joke.
 
 THE BAR (Benoit, 2026-12-09: "do things to the level of" our post of October 6, 894.7K views and 2.8K likes, made
 with one prompt on Grok Imagine): "POV: Elon and Optimus just logged into WoW For Ever💀 / Stormwind was not ready.
@@ -75,7 +77,7 @@ say in one plain sentence who is there, what happens and why it is funny or impr
   action a camera could film: a person does something to an object or another person.
 - The joke or wow must be readable without sound: big gestures, clear facial reactions (a crowd
   roaring, a jaw dropping, a soldier saluting), and a final image that is the payoff.
-- One location, one storyline, at most three from the cast, Elon, Trump or Jensen among them. Extras
+- One location, one storyline, at most three from the cast, Elon or Trump among them. Extras
   (a crowd, robots, soldiers) stay small in the background, never close to the camera.
 
 CLEAN RENDER (the Operator, 2026-12-06: "so many glitches"): Grok Imagine melts and swaps faces at every

@@ -34,12 +34,16 @@ def test_the_live_account_has_its_daily_series_dances_episodes_gags_and_news_tak
     clip, one dance at the SI White House etc + a cinematic one"."""
     cfg = config.load()
     kinds = [slot.kind for slot in cfg.slots]
-    # 2026-12-08, 19:07: "i would like 2 grok imagine posts per day ... I let you decide": two news-driven clips a
-    # day, the dances, episodes and series off with their briefs kept.
-    assert (kinds.count("imagine"), kinds.count("dance"), kinds.count("saga"), kinds.count("news")) == (2, 0, 0, 8)
-    assert [slot.clock for slot in cfg.slots if slot.kind == "imagine"] == ["12:45", "20:15"]
+    # 2026-12-10, 09:00: "2 grok imagine per day with Elon or Trump ... Trump do a big basketball smash dunk", then
+    # "majestuous scenes like [October 6] ... where people go on their knees and praise him": a sports highlight at
+    # 12:45 and the Elon & Optimus fantasy episode at 20:15; the dances and the other series off, their briefs kept.
+    assert (kinds.count("imagine"), kinds.count("dance"), kinds.count("saga"), kinds.count("news")) == (0, 0, 1, 8)
+    assert [(slot.clock, slot.kind) for slot in cfg.slots if slot.kind in ("sport", "saga")] == [
+        ("12:45", "sport"), ("20:15", "saga")]
     assert {name: kinds.count(name) for name in ("couple", "gta", "cinematic", "remake")} == {
         "couple": 0, "gta": 0, "cinematic": 0, "remake": 0}
+    assert "slam dunk" in cfg.series_of("sport").brief and "own real voice" in cfg.series_of("sport").brief
+    assert "drop to one knee" in cfg.saga_brief
     assert "Shivon Zilis" in cfg.series_of("couple").brief and "GTA 6" in cfg.series_of("gta").brief
     assert cfg.series_of("remake").quote and cfg.series_of("remake").queries
     assert "BREAKDANCE BATTLE" in cfg.dance_brief
@@ -56,7 +60,9 @@ def test_elon_trump_or_jensen_star_in_their_real_voices_without_a_narrator():
     cfg = config.load()
     prompt = " ".join(cfg.prompt.split())
     assert "THE STARS" in prompt and "middle" in prompt
-    assert "Elon Musk, CEO of Tesla and SpaceX, Donald Trump and Jensen Huang, CEO of Nvidia, are the stars" in prompt
+    # 2026-12-10: "with Elon or Trump", "you are an Elon fan that loves him lets make him look great".
+    assert "Elon Musk, CEO of Tesla and SpaceX, is the star of almost every clip" in prompt
+    assert "Donald Trump may star beside him or alone" in prompt and "Jensen Huang's voice" not in prompt
     assert "own real, recognizable voices" in prompt and "speak in their own real voices" in prompt
     assert "is NOT in our clips" not in prompt
     assert "ALWAYS in the middle" in cfg.dance_brief and "middle of the shot" in cfg.saga_brief

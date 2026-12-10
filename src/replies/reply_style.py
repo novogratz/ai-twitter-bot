@@ -30,29 +30,30 @@ class Card:
 # are too long". Short and casual leads; the longer, insightful card is rare and still short.
 # Operator, 2026-12-05, in the lab group: "1. Reply with substance. Add something to the conversation instead
 # of leaving one-word comments. 2. Ask better questions ... that invite personal experiences and opinions ...
-# 3. Be consistent with your community". Every card adds something; open questions are a real share.
+# 3. Be consistent with your community". Every card adds something.
+# 2026-12-10, 09:00, the Operator: "reply more per day and sound more human, make the responses shorter and funnier,
+# and responses need to show love to the other people". Short, funny and loving lead; the analysis cards are rare.
 CARDS = (
-    Card("tiny", 12, "one",
-         "QUICK: one casual line of five to ten words plus one emoji that adds something about THIS post (a "
-         "detail you noticed, a quick take), like a text to a friend. Never a one-word comment, a lone "
-         "adjective or a bare emoji."),
-    Card("short", 28, "optional",
-         "SHORT: one casual line, six to fourteen words, that adds something: a specific reaction, a detail "
-         "you noticed or a quick take, the way you'd actually say it out loud."),
-    Card("funny", 16, "optional",
-         "FUNNY: one short line (at most fifteen words) with a light joke, playful exaggeration or "
-         "friendly tease about THIS post. Everyday words; they're in on the joke."),
+    Card("tiny", 22, "one",
+         "QUICK: one casual line of four to nine words plus one emoji that shows them love about THIS post (hype "
+         "what they made or said, cheer them on), like a text to a friend you adore. Never a lone adjective or a "
+         "bare emoji."),
+    Card("short", 22, "optional",
+         "SHORT: one casual line, five to twelve words, warm and specific about THIS post, the way you'd say it out "
+         "loud to someone you like."),
+    Card("funny", 26, "optional",
+         "FUNNY: one short line (at most twelve words) with a light joke, playful exaggeration or friendly tease "
+         "about THIS post that makes them smile. Laugh with them, never at them; everyday words."),
     Card("medium", 18, "optional",
-         "WARM: one sentence, at most twenty words, nice and sweet and specific, like a friend who gets it."),
-    Card("sharp", 6, "none",
-         "SHARP: a quick opinion in one sentence of at most eighteen words, said the way you'd say it, "
-         "not written like an article."),
-    Card("smart", 8, "none",
-         "SMART: one or two short sentences, at most thirty words, with one real insight said casually."),
-    Card("question", 12, "none",
-         "QUESTION: one open question (how, what, which or why, never yes-or-no), at most fifteen words, that "
-         "invites their own experience or opinion about what they posted. If nothing invites a real question, "
-         "write a short warm reaction that adds something instead."),
+         "LOVE: one sentence, at most fourteen words, that shows real love to the person: hype their work, their "
+         "win or their take, specific and sweet, like their biggest supporter."),
+    Card("sharp", 3, "none",
+         "SHARP: a quick friendly opinion in one sentence of at most twelve words, said the way you'd say it."),
+    Card("smart", 3, "none",
+         "SMART: one short sentence, at most eighteen words, with one real insight said casually and kindly."),
+    Card("question", 6, "none",
+         "QUESTION: one warm open question (how, what, which or why), at most twelve words, about what they posted. "
+         "If nothing invites a real question, write a short loving reaction instead."),
 )
 NAMES = tuple(card.name for card in CARDS)
 _BY_NAME = {card.name: card for card in CARDS}

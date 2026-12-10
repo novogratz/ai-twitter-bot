@@ -441,6 +441,8 @@ def _reply_harness(monkeypatch, view):
     monkeypatch.setattr(twitter_client, "_submit_or_abort", lambda *a, **k: steps.append("submit") or True)
     monkeypatch.setattr(reply_metrics, "capture", lambda *a, **k: "https://x.com/thesimaximalist/status/2130506040840274299")
     monkeypatch.setattr(twitter_client.time, "sleep", lambda s: None)
+    monkeypatch.setattr(twitter_client, "read_comment", lambda url: {
+        "url": url, "parent_url": "https://x.com/thesimaximalist/status/2130496588015640961"})
     return steps
 
 
@@ -477,7 +479,8 @@ def test_a_coach_line_the_account_rewords_opens_the_same_link_with_the_admitted_
 
 def test_a_coach_reply_reads_no_page_before_its_link(live, monkeypatch, settings_override):
     """2026-12-09: a hidden read of each post before the coach's Reply cost one of X's 100 app loads a quarter of an
-    hour per Reply; Replies sent from the phone come from our Replies tab, read every ten minutes."""
+    hour per Reply; Replies sent from the phone come from our Replies tab, read every ten minutes. (2026-12-10: a
+    comment's own first-level check, `read_comment`, is the one read, in the reader, with no app load.)"""
     settings_override(X_BACKGROUND_READS=True)
     view = {"dialogs": 1, "editor": True, "post_enabled": True, "replying": ["suddenlyjon"], "account": "",
             "words": grok_imagine.words("Good dance moves really do unite everyone.")}
@@ -485,6 +488,33 @@ def test_a_coach_reply_reads_no_page_before_its_link(live, monkeypatch, settings
     monkeypatch.setattr(safari, "background_tab", lambda url: pytest.fail("no hidden read before a coach Reply"))
     assert twitter_client.coach_reply(COMMENT, REPLY_LINK, comment=True) is WriteOutcome.SHIPPED
     assert REPLY_LINK in steps and "submit" in steps
+
+
+@pytest.mark.parametrize("found, why", [({"follow_up": True}, "a reply to one of our Replies"),
+                                        ({"already_replied": True}, "already answered"),
+                                        ({}, "not shown directly under one of our posts")])
+def test_a_coach_comment_that_is_not_first_level_under_our_post_is_never_answered(live, monkeypatch, found, why,
+                                                                                   caplog):
+    """2026-12-10, Benoit: "dont reply on thread where people reply to your reply and we go to infinite loop". The coach
+    lists replies to our Replies in other people's threads; those are liked (before this call) and never answered."""
+    view = {"dialogs": 1, "editor": True, "post_enabled": True, "replying": ["suddenlyjon"], "account": "",
+            "words": grok_imagine.words("Good dance moves really do unite everyone.")}
+    steps = _reply_harness(monkeypatch, view)
+    monkeypatch.setattr(twitter_client, "read_comment", lambda url: found)
+    with caplog.at_level("INFO"):
+        assert twitter_client.coach_reply(COMMENT, REPLY_LINK, comment=True) is WriteOutcome.REFUSED
+    assert steps == [] and why in caplog.text                         # nothing claimed, opened or sent
+
+
+def test_a_coach_reply_to_a_post_needs_no_comment_check(live, monkeypatch):
+    from src.guards import reply_admission
+    view = {"dialogs": 1, "editor": True, "post_enabled": True, "replying": ["suddenlyjon"], "account": "",
+            "words": grok_imagine.words("Good dance moves really do unite everyone.")}
+    steps = _reply_harness(monkeypatch, view)
+    monkeypatch.setattr(reply_admission, "judge_reply", lambda url, text, **kw: reply_admission.Verdict(
+        None, author="suddenlyjon", text=text))
+    monkeypatch.setattr(twitter_client, "read_comment", lambda url: pytest.fail("a post is no comment"))
+    assert twitter_client.coach_reply(COMMENT, REPLY_LINK, comment=False) is WriteOutcome.SHIPPED
 
 
 def test_a_coach_like_passes_the_restricted_replies_gate(live, monkeypatch, settings_override):
