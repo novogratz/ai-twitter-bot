@@ -178,6 +178,7 @@ def reader(tabs, monkeypatch, settings_override):
         page["href"] = url
         return True
     monkeypatch.setattr(safari, "open_background_tab", opened)
+    monkeypatch.setattr(safari, "_applescript_output", lambda script, timeout_s=15: "current 1: 1=https://x.com/home")
     return moves
 
 

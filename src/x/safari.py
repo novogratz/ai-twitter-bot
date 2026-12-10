@@ -253,7 +253,17 @@ def _reader_go(url: str) -> bool:
     go = _READER_GO.replace("__PATH__", json.dumps(url[len("https://x.com"):]))
     moved = _js_in_first_tab(go, here, 10, skip_current=True)
     if moved != '"moved"':
-        log.info("[SAFARI] Reader at %s did not move (%s).", here[:80], str(moved)[:40])
+        # 2026-12-09, 22:32 to 22:37: the reader was gone four times, each right after a Reply or a comment answer
+        # was sent; Safari's tabs at that moment tell what took it.
+        tabs = _applescript_output('''tell application "Safari"
+  if (count of windows) = 0 then return "no window"
+  set out to "current " & (index of current tab of front window) & ":"
+  repeat with t in (tabs of front window)
+    set out to out & " " & (index of t) & "=" & (URL of t)
+  end repeat
+  return out
+end tell''', timeout_s=8)
+        log.info("[SAFARI] Reader at %s did not move (%s); tabs: %s", here[:80], str(moved)[:40], tabs[:600])
         return False
     _READER["url"] = url
     seen = None
