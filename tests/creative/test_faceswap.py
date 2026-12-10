@@ -1365,3 +1365,23 @@ def test_a_step_3_check_that_never_finishes_says_what_the_page_shows(monkeypatch
     monkeypatch.setattr(redothat, "_js", js)
     with pytest.raises(redothat.RedothatError, match="video check did not appear; step 3 shows: Step 3 of 3 Recipe Auto Checking"):
         redothat.submit(CLIP + "#t=6.5", "Trump", max_seconds=30)
+
+
+def test_a_reviewed_remake_posts_with_the_watched_author_s_share_of_x_s_page_budget(clock, monkeypatch, tmp_path):
+    """2026-12-09: at Reply priority X's page budget refused the composer from 75 of 85 loads, and two reviewed
+    remakes (17:21 Tuchel 7/10, 19:45 Messi 8/10) failed "Safari composer could not be opened"."""
+    from src.core import work_priority
+    from src.x import page_loads, twitter_client
+    _ready("41146ed7-4f7d-4de1-8d1f-8e9824ae1cf5", OTHER, "Elon Musk", "We got this moment in 4K (Elon Musk version)", tmp_path)
+    monkeypatch.setattr(faceswap, "finish_video", lambda path: path)
+    monkeypatch.setattr(twitter_client, "faceswap_refusal", lambda path, caption, source: "")
+    monkeypatch.setattr(faceswap.lab_chat, "say", lambda text: True)
+    monkeypatch.setattr(page_loads, "_loads", __import__("collections").deque([__import__("time").time()] * 77))
+    seen = []
+
+    def post(path, caption, source):
+        seen.append((work_priority.current_priority(), page_loads.take("https://x.com/compose/post", "composer")))
+        return twitter_client.WriteOutcome.SHIPPED
+    monkeypatch.setattr(twitter_client, "post_faceswap", post)
+    faceswap.run_faceswap_cycle()
+    assert seen == [(work_priority.WATCH, True)] and faceswap_store.jobs()[0]["state"] == "posted"

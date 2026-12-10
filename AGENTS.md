@@ -1,3 +1,9 @@
+2026-12-09, 19:55, finished posts use the watched author's share of X's page budget — Two reviewed face swaps
+(17:21 Tuchel 7/10, 19:45 Messi 8/10) failed "Safari composer could not be opened": they posted at Reply priority,
+and X's page budget refuses Reply work from 75 of 85 loads (the redothat session read it). A post is one page load
+for a 20 to 60 minute render: a face swap's post, a studio clip's and a coach post idea's now run at the watched
+author's priority (`work_priority.WATCH`), which may use the whole budget.
+
 2026-12-09, 19:30, X's own language tag for someone else's post — From 19:00 the direct cycles refused 11 to 12
 sources each as "English-only account: detected en @ 100%", and the feed sweeps 2 to 3 more as "detected unknown":
 the account's marker count read clear English as French ("Our café in LA now runs on a local LLM": fr @ 60%; an
