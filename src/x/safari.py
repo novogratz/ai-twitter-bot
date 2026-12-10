@@ -233,6 +233,36 @@ def _for_reader(url: str) -> bool:
     return bool(match) and match.group(1).lower() not in _RESERVED
 
 
+def _step_off(url: str) -> bool:
+    """When the front window's current tab is the hidden tab at `url`, make another tab current (an X tab of the
+    bot's that is not a hidden read first, else any other tab); True when it did."""
+    with _in_flight_lock:
+        hidden = sorted(_in_flight | {url})
+    keep = "{" + ", ".join(f'"{_escape_for_applescript(u)}"' for u in hidden) + "}"
+    return _applescript_output(f'''tell application "Safari"
+  if (count of windows) = 0 then return "none"
+  tell front window
+    if (URL of current tab) is not "{_escape_for_applescript(url)}" then return "none"
+    set inflight to {keep}
+    repeat with t in tabs
+      set v to URL of t
+      if v starts with "https://x.com/" and not (inflight contains v) then
+        set current tab to t
+        return "moved"
+      end if
+    end repeat
+    repeat with t in tabs
+      set v to URL of t
+      if not (inflight contains v) then
+        set current tab to t
+        return "moved"
+      end if
+    end repeat
+  end tell
+end tell
+return "none"''', timeout_s=8) == "moved"
+
+
 def _reader_go(url: str) -> bool:
     """Move the reader to `url` inside X's app; True once it shows `url` and nothing of the page before."""
     here = _READER["url"]
@@ -252,6 +282,10 @@ def _reader_go(url: str) -> bool:
         return True
     go = _READER_GO.replace("__PATH__", json.dumps(url[len("https://x.com"):]))
     moved = _js_in_first_tab(go, here, 10, skip_current=True)
+    if moved == "__no_tab__" and _step_off(here):
+        # 2026-12-10, 01:35: Safari showed the reader as the current tab, the only X tab left (a front page closed
+        # around it); it is still the reader, only no longer current.
+        moved = _js_in_first_tab(go, here, 10, skip_current=True)
     if moved != '"moved"':
         # 2026-12-09, 22:32 to 22:37: the reader was gone four times, each right after a Reply or a comment answer
         # was sent; Safari's tabs at that moment tell what took it.

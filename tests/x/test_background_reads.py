@@ -212,6 +212,35 @@ def test_a_reader_that_is_gone_is_replaced(reader, tabs, monkeypatch):
     assert tabs == [("open", STATUS), ("close", "https://x.com/gone/status/1"), ("open", OTHER)]
 
 
+def test_a_reader_safari_shows_as_the_current_tab_is_stepped_off_and_kept(reader, tabs, monkeypatch):
+    """2026-12-10, 01:35: Safari showed the reader as the current tab, the only X tab left; the move skips the
+    current tab and found none, so the reader was closed and opened again (one X app load)."""
+    with safari.background_tab(STATUS):
+        pass
+    current = {"tab": STATUS}
+    finder = safari._js_in_first_tab
+
+    def js(script, prefix, timeout_s, skip_current=True):
+        if current["tab"].startswith(prefix):
+            return "__no_tab__"
+        return finder(script, prefix, timeout_s, skip_current)
+    monkeypatch.setattr(safari, "_js_in_first_tab", js)
+    asked = []
+
+    def step_off_script(script, timeout_s=15):
+        asked.append(script)
+        if "set current tab to t" in script:
+            current["tab"] = "https://grok.com/bot/x"
+            return "moved"
+        return "current 1: 1=https://x.com/home"
+    monkeypatch.setattr(safari, "_applescript_output", step_off_script)
+    with safari.background_tab(OTHER) as opened:
+        assert opened
+    assert tabs == [("open", STATUS)]                     # kept: no close, no second X app load
+    assert reader == ["/maker/status/2130000000000000002"] and current["tab"] == "https://grok.com/bot/x"
+    assert f'if (URL of current tab) is not "{STATUS}" then return "none"' in asked[0]
+
+
 def test_an_old_reader_is_replaced(reader, tabs, monkeypatch):
     with safari.background_tab(STATUS):
         pass
