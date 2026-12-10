@@ -261,3 +261,16 @@ def test_closing_the_front_tab_never_leaves_a_hidden_read_current(monkeypatch):
     script = scripts[0]
     assert '"https://x.com/a/status/1"' in script.split("set inflight to")[1].split("\n")[0]
     assert "if not moved then" in script and script.index("if not moved then") > script.index('starts with "https://x.com/"')
+
+
+def test_the_front_tab_cleanup_never_closes_a_hidden_read(monkeypatch):
+    """2026-12-09, 23:10 and 23:15: a page that closed itself left the reader current, and the cleanup closed it
+    (Safari then held no X tab at all)."""
+    from src.x import safari
+    scripts = []
+    monkeypatch.setattr(safari, "_run_applescript", lambda script, timeout_s=0: scripts.append(script) or True)
+    monkeypatch.setattr(safari, "_READER", {"url": "https://x.com/a/status/1", "uses": 3, "born": 0.0})
+    safari.close_front_tab()
+    script = scripts[0]
+    guard = script.index("if inflight contains here then set allowed to false")
+    assert script.index('set inflight to {"https://x.com/a/status/1"}') < guard < script.index("close current tab")

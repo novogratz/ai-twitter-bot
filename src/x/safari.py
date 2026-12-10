@@ -526,7 +526,9 @@ def close_front_tab(only=X_TABS):
     "x background refresh" bug). When the tab Safari selects is a hidden read still in flight, the bot's own X tab
     nearest the start of the window becomes the current one instead. 2026-12-09, 22:07 to 22:14: with no other X tab
     open, the reader (a hidden read kept between reads) stayed the current tab and was lost three times in seven
-    minutes ("did not move (__no_tab__)"): any other tab becomes current then."""
+    minutes ("did not move (__no_tab__)"): any other tab becomes current then. 2026-12-09, 23:10 and 23:15: the reader
+    was still closed, Safari then holding no X tab at all: a page that closes itself (the coach's X pages) left the
+    reader current, and this closed the current X tab. A hidden read is never closed here; it only stops being current."""
     with _in_flight_lock:
         hidden = sorted(_in_flight | ({_READER["url"]} - {""}))
     keep = "{" + ", ".join(f'"{_escape_for_applescript(url)}"' for url in hidden) + "}"
@@ -539,13 +541,16 @@ def close_front_tab(only=X_TABS):
         if (count of windows) > 0 then
             tell front window
                 set allowed to false
+                set inflight to {keep}
                 set here to URL of current tab
                 repeat with p in {allowed_list}
                     if here starts with (p as text) then set allowed to true
                 end repeat
+                if inflight contains here then set allowed to false
                 if allowed and (count of tabs) > 1 then
                     close current tab
-                    set inflight to {keep}
+                end if
+                if (count of tabs) > 0 then
                     set u to URL of current tab
                     if inflight contains u then
                         set moved to false
