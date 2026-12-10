@@ -1027,7 +1027,7 @@ def test_a_searched_clip_whose_opening_frame_is_a_poor_swap_source_never_reaches
     monkeypatch.setattr(redothat, "submit", lambda url, profile, **k: submitted.append(url) or {
         "id": "25dbf4b4-ae9a-4e8a-8fe6-39671004e222", "faces": 1, "seconds": 12})
     assert faceswap._start(cfg)
-    assert submitted == [leads[1]["url"]]                            # the first never went to redothat
+    assert submitted == [leads[1]["url"] + "/video/1"]               # the first never went to redothat
     assert faceswap_store.tried(leads[0]["url"]) and "revealing clothing" in asked[0]
 
 
@@ -1110,7 +1110,7 @@ def test_every_usable_clip_is_screened_but_at_most_three_reach_redothat(clock, s
         raise redothat.RedothatError("face count did not appear")
     monkeypatch.setattr(redothat, "submit", submit)
     assert not faceswap._start(cfg)
-    assert submitted == [lead["url"] for lead in leads[5:8]]             # three fetches at most
+    assert submitted == [lead["url"] + "/video/1" for lead in leads[5:8]]  # three fetches at most
     assert screened == [lead["url"] for lead in leads[:8]]               # the ninth waits for the next turn
 
 
@@ -1375,7 +1375,7 @@ def test_a_clip_the_download_shows_too_long_never_reaches_redothat(clock, monkey
         if "yt-dlp" in args:
             out = args[args.index("-o") + 1].replace("%(ext)s", "mp4")
             Path(out).write_bytes(b"mp4")
-            run.url = args[-1]
+            run.url = args[-1].removesuffix("/video/1")
             return subprocess.CompletedProcess(args, 0, "", "")
         if "ffprobe" in args[0]:
             return subprocess.CompletedProcess(args, 0, length[run.url] + "\n", "")
@@ -1390,8 +1390,42 @@ def test_a_clip_the_download_shows_too_long_never_reaches_redothat(clock, monkey
     monkeypatch.setattr(redothat, "submit", lambda url, profile, **k: submitted.append(url) or {
         "id": "0d1b2c3d-1111-4222-8333-944455556666", "faces": 1, "seconds": 18.5})
     assert faceswap._start(config.load())
-    assert submitted == [short_clip]
+    assert submitted == [short_clip + "/video/1"]
     assert faceswap_store.tried(long_clip) and not faceswap._LENGTHS
+
+
+def test_an_x_post_goes_to_redothat_and_to_the_measure_as_its_own_first_video(clock, monkeypatch, settings_override):
+    """2026-12-10, 04:11 and 04:22: redothat refused two X posts as "Link to a list: paste the link of a single video"
+    (7 times from December 8): yt-dlp reads a post carrying a second video (the quoted post's) as a playlist.
+    "/video/1" is the post's own first video, and the start mark still follows it."""
+    import subprocess
+    from pathlib import Path
+    from src.x import redothat
+    settings_override(FACESWAP_BEST_START=True, FACESWAP_MAX_SECONDS=30)
+    monkeypatch.setattr("src.core.llm_client._cli_path", lambda name: "/usr/bin/" + name)
+    post = "https://x.com/rosbergvet/status/2128446634832871883"
+    downloaded = []
+    def run(args, **kw):
+        if "yt-dlp" in args:
+            downloaded.append(args[-1])
+            Path(args[args.index("-o") + 1].replace("%(ext)s", "mp4")).write_bytes(b"mp4")
+            return subprocess.CompletedProcess(args, 0, "", "")
+        if "ffprobe" in args[0]:
+            return subprocess.CompletedProcess(args, 0, "20.57\n", "")
+        return subprocess.CompletedProcess(args, 0, '{"start": 2.5, "taille_a_0": 90, "taille_au_depart": 168}\n', "")
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(faceswap, "candidates", lambda cfg, **k: [{"url": post, "text": "", "likes": 9000}])
+    monkeypatch.setattr(faceswap, "_frame_refusal", lambda lead, person: "")
+    monkeypatch.setattr(faceswap.lab_chat, "next_request", lambda: None)
+    monkeypatch.setattr(faceswap.lab_chat, "say", lambda text: True)
+    submitted = []
+    monkeypatch.setattr(redothat, "submit", lambda url, profile, **k: submitted.append(url) or {
+        "id": "0d1b2c3d-1111-4222-8333-944455556666", "faces": 1, "seconds": 20.6})
+    assert faceswap._start(config.load())
+    assert downloaded == [post + "/video/1"] and submitted == [post + "/video/1#t=2.5"]
+    assert [job["source"] for job in faceswap_store.jobs()] == [post]          # the post itself is what was tried
+    assert faceswap.single_video("https://www.tiktok.com/@a/video/123") == "https://www.tiktok.com/@a/video/123"
+    assert faceswap.single_video(post + "/video/1") == post + "/video/1"
 
 
 def test_a_link_to_our_own_post_is_feedback_in_the_lab_answer(monkeypatch):

@@ -1,3 +1,11 @@
+2026-12-10, 04:35, an X post goes to redothat as its own first video — At 04:11 and 04:22 redothat refused two X
+posts as "Link to a list: paste the link of a single video" (7 times from December 8 to 10). Read in redothat's code
+by the redothat session: redothat describes a link with yt-dlp and refuses a playlist, and yt-dlp's X extractor
+returns one whenever a post carries a second video (the quoted post's), `--no-playlist` or not. An X status link now
+goes to redothat, and to the best-start download and its length check, as `<post>/video/1` (`faceswap.single_video`):
+the post's own first video, the same one on a single-video post, with "#t=" after it as before. The stores keep the
+post's own address.
+
 2026-12-10, 03:05, a clip too long is declined before redothat — At 02:51 and 02:54 a clip of 60 s and one of 50 s,
 whose X cards drew no length badge, reached redothat and were declined there after its fetch ("clip is 60 s, longer
 than 30 s"). The best-start step downloads the whole clip with yt-dlp; its length is now read there (ffprobe,
