@@ -252,3 +252,12 @@ def test_a_read_waits_for_a_busy_reader_instead_of_opening_a_tab(reader, tabs, m
         assert not done                                   # waiting for the reader, no tab of its own
     worker.join(5)
     assert done == [True] and tabs == [("open", STATUS)]
+
+
+def test_a_read_of_the_page_the_reader_shows_needs_no_move(reader, tabs):
+    """2026-12-09, 20:40: a move to the same post redrew nothing, and the reader was closed and opened again."""
+    with safari.background_tab(STATUS):
+        pass
+    with safari.background_tab(STATUS) as again:
+        assert again
+    assert tabs == [("open", STATUS)] and reader == [] and safari._READER["uses"] == 1
