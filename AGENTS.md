@@ -1,3 +1,8 @@
+2026-12-10, 10:30, a Telegram message whose connection was reset is sent once more — Twice that day (05:11, 10:06)
+an answer to Benoit in the lab group was lost to "Connection reset by peer". `lab_chat._call` tries a call once more,
+two seconds later, when Telegram reset or refused the connection (nothing was taken); a timeout, which may have
+delivered the message, is never retried, so nothing is posted twice.
+
 2026-12-10, 09:20, the Operator's asks of the morning: face swaps of dances, songs and sport plays; two Grok Imagine
 clips a day; shorter, funnier, loving Replies; no answer inside our own Reply threads; Elon first — Benoit at 09:00:
 "find more dances or very viral clip like dances or songs or sport scenes etc... stop with the interview bullshit in
