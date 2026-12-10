@@ -1,3 +1,8 @@
+2026-12-10, 12:00, the face-swap opening check reads the post's text — At 11:47 a stage clip was rendered for 15
+minutes, then refused by the review (1/10, "not safe to post"): its post told of a woman slapped on stage and
+slut-shamed. The opening-frame check (`faceswap._frame_refusal`) saw only the poster frame; it now also gets the
+post's own text and declines a post that mocks or shames someone, or tells of violence, sex, a tragedy or politics.
+
 2026-12-10, 10:30, a Telegram message whose connection was reset is sent once more — Twice that day (05:11, 10:06)
 an answer to Benoit in the lab group was lost to "Connection reset by peer". `lab_chat._call` tries a call once more,
 two seconds later, when Telegram reset or refused the connection (nothing was taken); a timeout, which may have
