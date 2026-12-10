@@ -25,6 +25,7 @@ def clock(settings_override, monkeypatch):
     faceswap._turn.update(last="", dry_until=None, waited=False)
     monkeypatch.setattr(faceswap, "_LENGTHS", {})
     monkeypatch.setattr(faceswap, "_NO_START", {})
+    monkeypatch.setattr(faceswap, "_resting", {})
     return now
 
 
@@ -1548,6 +1549,40 @@ def test_several_faces_at_the_start_with_no_later_start_never_reaches_redothat(c
     assert not faceswap._start(config.load())
     assert submitted == [later + "/video/1#t=7.5", other + "/video/1"]
     assert faceswap_store.tried(crowded) and crowded + "/video/1" not in faceswap._NO_START
+
+
+def test_a_passing_redothat_problem_rests_the_clip_and_a_second_one_declines_it(clock, monkeypatch, settings_override):
+    """2026-12-10: 248 viral clips were declined for good on a redothat page that never answered ("video check did not
+    appear", "cannot be fetched right now"), which says nothing about the clip."""
+    from src.x import redothat
+    settings_override(FACESWAP_BEST_START=False)
+    clip = "https://x.com/dancer/status/2128000000000000001"
+    monkeypatch.setattr(faceswap, "candidates", lambda cfg, **k: [{"url": clip, "text": "", "likes": 9000}])
+    monkeypatch.setattr(faceswap, "_frame_refusal", lambda lead, person: "")
+    monkeypatch.setattr(faceswap.lab_chat, "next_request", lambda: None)
+    monkeypatch.setattr(faceswap.lab_chat, "say", lambda text: True)
+    monkeypatch.setattr(redothat, "submit", lambda url, profile, **k: (_ for _ in ()).throw(
+        redothat.RedothatError("video check did not appear")))
+    assert not faceswap._start(config.load())
+    assert not faceswap_store.tried(clip) and faceswap._rests(clip)        # resting, not declined
+    assert not faceswap._start(config.load())
+    assert faceswap_store.tried(clip)                                      # the second time it is declined
+
+
+def test_a_resting_clip_is_left_out_of_the_searches(clock, monkeypatch, settings_override):
+    clip = "https://x.com/dancer/status/2128000000000000002"
+    faceswap._resting[clip] = faceswap.time.monotonic()
+    monkeypatch.setattr("src.creative.studio._search", lambda query, **k: [
+        {"url": clip, "text": "a dance", "likes": 9000, "video_poster": ""}])
+    assert faceswap._one_search(config.load(), "dance") == []
+
+
+def test_forgotten_declines_can_be_found_again_and_remakes_never_are(clock):
+    declined, remade = "https://x.com/a/status/2128000000000000003", "https://x.com/b/status/2128000000000000004"
+    faceswap_store.decline(declined, "3 faces found; one or two clearly visible people needed")
+    faceswap_store.add("8d0d1b0e-0000-4000-8000-000000000001", remade, "Elon Musk", "Elon", "")
+    assert faceswap_store.forget([declined + "?s=20", remade]) == 1
+    assert not faceswap_store.tried(declined) and faceswap_store.tried(remade)
 
 
 def test_an_x_post_goes_to_redothat_and_to_the_measure_as_its_own_first_video(clock, monkeypatch, settings_override):

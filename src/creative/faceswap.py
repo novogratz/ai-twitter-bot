@@ -43,6 +43,19 @@ _SEARCH_DAYS = 30
 # days, all of them tried. Each pair of rounds (Top, then Latest) reads one stretch of those days in turn, so every
 # query brings up other clips past the same like floor.
 _WINDOWS = ((0, 7), (7, 14), (14, 21), (21, _SEARCH_DAYS))
+# A redothat page that never answered says nothing about the clip (2026-12-10: 248 clips declined for good on
+# "video check did not appear", "cannot be fetched right now" and the like); the clip rests and is tried once more.
+_PASSING = re.compile(r"did not appear|cannot be fetched right now|did not open|Continue missing|not confirmed|"
+                      r"timed out", re.I)
+_REST = 6 * 3600
+_resting: dict = {}      # clip key -> when its first passing problem happened (monotonic)
+
+
+def _rests(url: str) -> bool:
+    at = _resting.get(x_urls.canonical_status_url(url) or url)
+    return at is not None and time.monotonic() - at < _REST
+
+
 def _first_search() -> int:
     """Where a start begins in the round of searches (queries, tabs and stretches of the 30 days).
 
@@ -488,7 +501,8 @@ def _one_search(cfg, query: str, *, tab: str = "top", window: tuple = (0, _SEARC
                else "own post" if x_urls.author(url) in account.own_handles()
                else "longer than allowed" if (tweet.get("video_seconds") or 0) > settings.get("FACESWAP_MAX_SECONDS")
                else "excluded topic" if cfg.excluded.search(text) or account.current().relevance.off_topic.search(text)
-               else "already tried" if store.tried(url) or creative_store.used(url) else "")
+               else "already tried" if store.tried(url) or creative_store.used(url)
+               else "resting after a redothat problem" if _rests(url) else "")
         if why:
             dropped[why] = dropped.get(why, 0) + 1
             continue
@@ -620,6 +634,12 @@ def _start(cfg) -> bool:
                 link = f"{link}#t={start:g}"
             started = redothat.submit(link, profile, max_seconds=longest)
         except redothat.RedothatError as exc:
+            key = x_urls.canonical_status_url(lead["url"]) or lead["url"]
+            if _PASSING.search(str(exc)) and key not in _resting:
+                _resting[key] = time.monotonic()
+                log.info("[FACESWAP] %s not started (%s): a passing redothat problem; tried again in %d h.",
+                         lead["url"], exc, _REST // 3600)
+                continue
             log.info("[FACESWAP] %s declined (%s).", lead["url"], exc)
             store.decline(lead["url"], str(exc))
             if request:
