@@ -630,7 +630,9 @@ def _frame_refusal(lead: dict, person: str) -> str:
 
     2026-12-07, the Operator: "For ReDoThat we going to need better ones". Of the morning's remakes the review
     turned down a swap that landed on the wrong person, one with a sexual emoji on screen and one on a body in a
-    low-cut mini dress; each had cost a redothat render of 20 to 60 minutes. X's poster frame is read first."""
+    low-cut mini dress; each had cost a redothat render of 20 to 60 minutes. X's poster frame is read first.
+    2026-12-10, 05:12, Benoit: "please stop sports interview when I meant sport I meant a basketball hit or goal score
+    etc. an action": people talking about sport are declined here too."""
     import urllib.request
     poster = str(lead.get("poster") or "")
     if not settings.get("FACESWAP_FRAME_CHECK") or not poster.startswith("https://pbs.twimg.com/"):
@@ -649,8 +651,10 @@ def _frame_refusal(lead: dict, person: str) -> str:
             "person with a face-swap tool, then post the result on an AI parody account. Answer ok=false when that "
             "would make a poor or unsafe post: anyone in revealing clothing, underwear or swimwear, or a sexual pose; "
             "sexual content or a sexual emoji or caption on screen; a child; violence, a tragedy, a protest or "
-            "politics; no person at all; a screenshot, a static image or text filling the frame. Small or distant "
-            "faces and several people are fine. Otherwise ok=true. why: a few plain words.")
+            "politics; no person at all; a screenshot, a static image or text filling the frame; people talking "
+            "about sport instead of playing it (an interview, a press conference, a podcast, a sports talk show or "
+            "studio desk). Small or distant faces and several people are fine. Otherwise ok=true. why: a few plain "
+            "words.")
         verdict = _claude_review(prompt, [path], folder, keys=_SCREEN_KEYS)
     if not isinstance(verdict, dict) or "ok" not in verdict:
         return ""                                    # the check could not run: redothat and the review still judge

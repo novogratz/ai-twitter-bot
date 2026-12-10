@@ -64,8 +64,37 @@ def test_face_swap_searches_ask_for_english_sports_dances_songs_and_speeches():
     cfg = config.load()
     assert cfg.faceswap_queries and all("lang:en" in query for query in cfg.faceswap_queries)
     assert not any("lang:es" in query for query in cfg.faceswap_queries)
-    for word in ("basketball", "soccer", "touchdown", "baseball", "dance", "singing", "speech"):
+    for word in ("basketball", "soccer", "touchdown", "baseball", "dance", "singing", "speech", "lip sync"):
         assert any(word in query for query in cfg.faceswap_queries), word
+
+
+def test_sports_searches_find_the_play_and_dances_take_turns_with_them():
+    """2026-12-10, 05:12, Benoit: "please stop sports interview when I meant sport I meant a basketball hit or goal
+    score etc. an action. Also I want to see more dances. Bro come on"."""
+    import re
+    queries = config.load().faceswap_queries
+    sports = [q for q in queries if re.search(r"\b(basketball|soccer|football|baseball|golf|tennis)\b", q)]
+    assert sports and all('-interview' in q and '-podcast' in q and '-"press conference"' in q for q in sports)
+    assert not any(re.search(r"(?<![-\w])(nfl|mlb)\b", q) for q in queries)        # the bare league brought its talk
+    assert not any("podcast OR" in q or '"this guy"' in q for q in queries)
+    dances = [i for i, q in enumerate(queries) if "danc" in q.split(" filter:")[0]]
+    assert len(dances) >= 5 and dances[0] == 0
+    assert any(i + 1 in dances for i in [queries.index(q) for q in sports])          # a dance comes after a sport
+
+
+def test_the_opening_frame_check_declines_people_talking_about_sport(monkeypatch, settings_override):
+    settings_override(FACESWAP_FRAME_CHECK=True)
+    asked = []
+    class Body:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self, n): return b"jpg"
+    monkeypatch.setattr("urllib.request.urlopen", lambda request, timeout=15: Body())
+    monkeypatch.setattr(faceswap, "_claude_review", lambda prompt, sheets, folder, keys=(), tag="": asked.append(prompt)
+                        or {"ok": False, "why": "a sports press conference"})
+    lead = {"url": CLIP, "poster": "https://pbs.twimg.com/amplify_video_thumb/1/img/a.jpg"}
+    assert faceswap._frame_refusal(lead, "Donald Trump") == "opening frame: a sports press conference"
+    assert "talking about sport instead of playing it" in asked[0] and "press conference" in asked[0]
 
 
 def test_face_swaps_share_the_studio_spacing_and_have_their_own_daily_ceiling(clock, settings_override):

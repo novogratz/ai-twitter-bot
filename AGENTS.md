@@ -1,3 +1,11 @@
+2026-12-10, 05:30, sports plays, not sports talk; more dances — Benoit in the lab group at 05:12: "please stop sports
+interview when I meant sport I meant a basketball hit or goal score etc. an action. Also I want to see more dances.
+Bro come on". The bare "nfl" and "mlb" of the face-swap searches brought sports talk (press conferences, podcasts,
+analysts at a desk), as did the podcast and "this guy" searches. The searches (creative.toml `faceswap_queries`) now
+name the play itself and leave out interviews, press conferences, podcasts, breakdowns and reactions; five dance
+searches take turns with the sports plays, then the singing and close-face clips; the podcast and "this guy"
+searches are gone. The opening-frame check (`faceswap._frame_refusal`) also declines people talking about sport.
+
 2026-12-10, 04:35, an X post goes to redothat as its own first video — At 04:11 and 04:22 redothat refused two X
 posts as "Link to a list: paste the link of a single video" (7 times from December 8 to 10). Read in redothat's code
 by the redothat session: redothat describes a link with yt-dlp and refuses a playlist, and yt-dlp's X extractor
