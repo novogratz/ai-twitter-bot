@@ -1,3 +1,10 @@
+2026-12-10, 07:40, several faces at the start are declined before redothat — When the best-start measure (redothat's
+own script and floor) found several faces at 0 s and no later start where one face holds, redothat refused the clip
+11 times in 11 on December 9 and 10 ("Several faces at the start: this recipe cannot tell which one to replace"),
+about four minutes of its fetch and check each (three in half an hour at 07:00). Such a clip is now declined before
+redothat (`faceswap._NO_START`); a clip whose measure finds a later start goes with "#t=" as before, and one whose
+measure saw another problem still goes to redothat's own check.
+
 2026-12-10, 05:30, sports plays, not sports talk; more dances — Benoit in the lab group at 05:12: "please stop sports
 interview when I meant sport I meant a basketball hit or goal score etc. an action. Also I want to see more dances.
 Bro come on". The bare "nfl" and "mlb" of the face-swap searches brought sports talk (press conferences, podcasts,
