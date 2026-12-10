@@ -1127,7 +1127,8 @@ def test_a_start_redothat_refuses_carries_redothat_s_own_reason(monkeypatch):
                                      "All shots will stay unchanged. There is nothing to render.",
                                      "This shot will stay unchanged: this recipe cannot replace a face in isolation here.",
                                      "Auto cannot confirm a single target in the video.",
-                                     "Auto ne peut pas confirmer une cible unique dans la vidéo."])
+                                     "Auto ne peut pas confirmer une cible unique dans la vidéo.",
+                                     "Auto analysis is temporarily unavailable. Try again or switch to manual selection."])
 def test_a_clip_auto_refuses_starts_on_the_default_viggle_version(monkeypatch, refusal):
     """2026-12-09, 12:28: redothat's Auto recipe refuses, by design, any clip whose start needs "Start anyway" ("No
     Auto version is compatible with this video and these settings"); the default Viggle version takes it."""
