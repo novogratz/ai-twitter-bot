@@ -177,7 +177,7 @@ def test_a_done_remake_is_dropped_when_the_review_refuses(clock, monkeypatch, tm
     clip = tmp_path / "x.mp4"
     clip.write_bytes(b"0")
     monkeypatch.setattr(redothat, "download", lambda ident, folder: clip)
-    monkeypatch.setattr(faceswap, "review", lambda path, person, text: {
+    monkeypatch.setattr(faceswap, "review", lambda path, person, text, **k: {
         "rating": 4, "notes": "face melts at 4 s", "post": False, "why": "rated 4/10, below 7"})
     shown = []
     monkeypatch.setattr(faceswap.lab_chat, "show", lambda path, caption: shown.append(caption) or True)
@@ -194,7 +194,7 @@ def test_a_semi_fail_rated_high_enough_is_posted_with_the_video_shown_to_the_lab
     clip = tmp_path / "x.mp4"
     clip.write_bytes(b"0")
     monkeypatch.setattr(redothat, "download", lambda ident, folder: clip)
-    monkeypatch.setattr(faceswap, "review", lambda *a: {"rating": 8, "notes": "Clean in close-ups.", "post": True, "why": ""})
+    monkeypatch.setattr(faceswap, "review", lambda *a, **k: {"rating": 8, "notes": "Clean in close-ups.", "post": True, "why": ""})
     monkeypatch.setattr(faceswap, "write_caption", lambda person, text: "Iconic 🎬 (Trump version)")
     shown = []
     monkeypatch.setattr(faceswap.lab_chat, "show", lambda path, caption: shown.append((path, caption)) or True)
@@ -410,7 +410,7 @@ def test_a_review_that_cannot_run_keeps_the_remake_for_the_next_check(clock, mon
     clip = tmp_path / "x.mp4"
     clip.write_bytes(b"0")
     monkeypatch.setattr(redothat, "download", lambda ident, folder: clip)
-    monkeypatch.setattr(faceswap, "review", lambda *a: {"rating": 0, "post": False, "retry": True, "why": "review unavailable (ModuleNotFoundError)"})
+    monkeypatch.setattr(faceswap, "review", lambda *a, **k: {"rating": 0, "post": False, "retry": True, "why": "review unavailable (ModuleNotFoundError)"})
     monkeypatch.setattr(faceswap.lab_chat, "show", lambda *a: pytest.fail("reported"))
     faceswap._finish(faceswap_store.jobs()[0])
     assert faceswap_store.jobs()[0]["state"] == "rendering"
@@ -860,7 +860,7 @@ def test_a_reviewed_remake_is_rated_on_redothat_with_why_and_what_to_change(cloc
     clip = tmp_path / "x.mp4"
     clip.write_bytes(b"0")
     monkeypatch.setattr(redothat, "download", lambda ident, folder: clip)
-    monkeypatch.setattr(faceswap, "review", lambda *a: {"rating": 6, "notes": "Face slips at 4 s.", "post": False,
+    monkeypatch.setattr(faceswap, "review", lambda *a, **k: {"rating": 6, "notes": "Face slips at 4 s.", "post": False,
                                                          "why": "rated 6/10, below 7", "suggestion": "Pick a frontal close-up."})
     monkeypatch.setattr(faceswap.lab_chat, "show", lambda path, caption: True)
     rated = []
@@ -1846,3 +1846,61 @@ def test_the_likeness_reads_the_script_s_json_line(monkeypatch, settings_overrid
     line = json.dumps({"sampled": 41, "faced": 35, "median": 0.731, "values": [0.7, None]})
     monkeypatch.setattr(faceswap.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="warning\n" + line, returncode=0))
     assert faceswap.likeness(Path("/tmp/x.mp4"), "Elon Musk")["median"] == 0.731
+
+
+def test_a_remake_that_leaves_its_source_clip_is_not_posted_whatever_its_likeness(monkeypatch, settings_override):
+    """2026-12-11, c31f1f88: a Ref2VA remake of an NBA clip kept the game for 5 s, then showed only Elon's profile
+    portrait as a talking head on a grey studio background. Likeness 0.805 (the portrait against itself); 49% of the
+    remake still showed the source, against 98% to 100% for every remake of December 9 to 11."""
+    settings_override(FACESWAP_LIKENESS_MIN=0.45, FACESWAP_FOLLOW_MIN=0.8)
+    faceswap = _review_harness(monkeypatch, rating=9)
+    monkeypatch.setattr(faceswap, "likeness", lambda path, person: {"sampled": 41, "faced": 33, "median": 0.805, "values": []})
+    monkeypatch.setattr(faceswap, "follows", lambda path, source: {"sampled": 41, "followed": 20, "share": 0.49, "values": []})
+    verdict = faceswap.review(Path("/tmp/x.mp4"), "Elon Musk", "trick shot", source="https://x.com/nba/status/1")
+    assert verdict["post"] is False and verdict["why"].startswith("the remake leaves its source clip (only 49%")
+    assert verdict["follows"] == 0.49
+
+
+def test_a_remake_that_keeps_its_source_scene_is_posted(monkeypatch, settings_override):
+    settings_override(FACESWAP_LIKENESS_MIN=0.45, FACESWAP_FOLLOW_MIN=0.8)
+    faceswap = _review_harness(monkeypatch, rating=8)
+    monkeypatch.setattr(faceswap, "likeness", lambda path, person: {"sampled": 52, "faced": 52, "median": 0.72, "values": []})
+    monkeypatch.setattr(faceswap, "follows", lambda path, source: {"sampled": 52, "followed": 51, "share": 0.98, "values": []})
+    assert faceswap.review(Path("/tmp/x.mp4"), "Elon Musk", "dance", source="https://x.com/a/status/1")["post"] is True
+
+
+@pytest.mark.parametrize("found", [None, {"sampled": 5, "followed": 0, "share": 0.0, "values": []}])
+def test_a_source_measure_that_cannot_judge_never_blocks(monkeypatch, settings_override, found):
+    settings_override(FACESWAP_FOLLOW_MIN=0.8)
+    faceswap = _review_harness(monkeypatch, rating=8)
+    monkeypatch.setattr(faceswap, "follows", lambda path, source: found)
+    assert faceswap.review(Path("/tmp/x.mp4"), "Elon Musk", "dance", source="https://x.com/a/status/1")["post"] is True
+
+
+def test_the_source_is_not_downloaded_when_the_check_is_off(monkeypatch, settings_override):
+    settings_override(FACESWAP_FOLLOW_MIN=0.0)
+    from src.creative import faceswap
+    monkeypatch.setattr(faceswap.subprocess, "run", lambda *a, **k: pytest.fail("nothing runs when the check is off"))
+    assert faceswap.follows(Path("/tmp/x.mp4"), "https://x.com/a/status/1") is None
+
+
+def test_the_source_measure_downloads_the_post_s_own_video_and_reads_the_script_s_line(monkeypatch, settings_override):
+    settings_override(FACESWAP_FOLLOW_MIN=0.8)
+    from types import SimpleNamespace
+    from src.creative import faceswap
+    from src.core import llm_client
+    monkeypatch.setattr(llm_client, "_cli_path", lambda name: "/usr/bin/" + name)
+    monkeypatch.setattr(faceswap.Path, "exists", lambda self: True)
+    calls = []
+
+    def run(args, **kwargs):
+        calls.append(args)
+        if "yt-dlp" in args:
+            Path(args[args.index("-o") + 1].replace("%(ext)s", "mp4")).write_bytes(b"mp4")
+            return SimpleNamespace(stdout="", returncode=0)
+        return SimpleNamespace(stdout="warning\n" + json.dumps({"sampled": 41, "followed": 20, "share": 0.49,
+                                                               "values": [0.95, 0.17]}), returncode=0)
+    monkeypatch.setattr(faceswap.subprocess, "run", run)
+    found = faceswap.follows(Path("/tmp/x.mp4"), "https://x.com/nba/status/2123098916233097623")
+    assert found["share"] == 0.49
+    assert calls[0][-1] == "https://x.com/nba/status/2123098916233097623/video/1"

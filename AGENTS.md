@@ -1,3 +1,16 @@
+2026-12-11, 04:55, a face swap posts only when it still shows its source clip — At 04:36 a Ref2VA remake of the
+NBA trick shot (c31f1f88, "Ref2VA · v3" rendered without a pinned key) kept the game for 5 s, then showed only
+Elon's profile portrait brought to life, a talking head on a grey studio background, to the end (read frame by frame
+by the redothat session). Its likeness measured 0.805, the portrait against itself, and only the review's 4/10 kept
+it off X. With `FACESWAP_FOLLOW_MIN` (0.8 locally, 0 off by default) `faceswap.follows` downloads the source
+(yt-dlp, the post's own video) and runs `bin/faceswap_follow.py` in the video repo's face-swap environment: four
+samples a second, each remake sample's closest hue and saturation histogram among the source's samples at any time
+(a "#t=" start still matches), 0.5 or more following it. Measured on eleven remakes of December 9 to 11 on ten
+sources, posted and turned down alike: 98% to 100% of their samples follow the source; c31f1f88 49%, and the Ref2VA
+test that drifted to the profile's T-shirt (5b3a9fc0) 22%. Under 80% the remake is not posted ("the remake leaves
+its source clip"); under eight samples, without the environment or a downloaded source, it cannot judge and never
+blocks.
+
 2026-12-10, 23:20, the best two Grok Imagine clips of the day, SI-team dances back, solo-dance face swaps — Benoit
 in the lab group at 22:08 and 22:26: "Please use mostly dance vidéos where we clearly see the face of the danser for
 the redo that and use Trump or Elon", "let's do more replies - let's do more grok imagine post - improve the quality
