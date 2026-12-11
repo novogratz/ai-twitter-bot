@@ -3,6 +3,7 @@ reviewed, captioned like the original plus the name, 5 to 10 a day, each source 
 from datetime import datetime, timedelta
 
 import json
+import re
 import time
 
 import pytest
@@ -1708,7 +1709,7 @@ def _recipe_harness(monkeypatch, rows):
     def js(script, timeout=12):
         if "#feuille-recette .ligne-version:not(#choix-auto)" in script:
             want = json.loads(script.split("const want = ", 1)[1].split(".toLowerCase()", 1)[0]).lower()
-            row = next((r for r in rows if r.lower().startswith(want)), None)
+            row = next((r for r in rows if re.sub(r"\s*·\s*v\d+$", "", r).lower() == want), None)
             if row:
                 recipe[0] = row
                 return {"value": "v-1", "name": row, "names": rows}
@@ -1727,6 +1728,17 @@ def test_a_named_recipe_is_picked_on_step_3_before_start(monkeypatch):
     started = redothat.submit(CLIP, "Elon true", max_seconds=30, recipe="Ref2VA")
     assert started["id"] == "af3a0c62-2ee6-888d-a1dd-8607945d9f38" and "Start" in clicks
     assert recipe[0] == "Ref2VA · v1"
+
+
+def test_a_recipe_name_is_matched_whole(monkeypatch):
+    """2026-12-10: step 3 lists six Ref2VA recipes ("Ref2VA 1344 · v1", "Ref2VA 656 · 60 s · v1", ...): "Ref2VA" takes
+    the Ref2VA recipe itself, never one whose name only starts with it."""
+    redothat, clicks, recipe = _recipe_harness(monkeypatch, ["Ref2VA 1344 · v1", "Ref2VA 656 · 60 s · v1", "Ref2VA · v2"])
+    redothat.submit(CLIP, "Elon true", max_seconds=30, recipe="Ref2VA")
+    assert recipe[0] == "Ref2VA · v2"
+    redothat, clicks, recipe = _recipe_harness(monkeypatch, ["Ref2VA · v2", "Ref2VA 656 · 60 s · v1"])
+    redothat.submit(CLIP, "Elon true", max_seconds=30, recipe="Ref2VA 656 · 60 s")
+    assert recipe[0] == "Ref2VA 656 · 60 s · v1"
 
 
 def test_a_missing_recipe_starts_nothing_and_names_what_step_3_shows(monkeypatch):

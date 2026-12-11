@@ -181,7 +181,10 @@ _PICK_VERSION = r"""(() => {
   const want = %s.toLowerCase();
   const rows = [...document.querySelectorAll('#feuille-recette .ligne-version:not(#choix-auto)')];
   const names = rows.map(l => (l.dataset.famille || '') + ':' + ((l.querySelector('.ligne-version-nom') || {}).innerText || '').trim());
-  const row = rows.find(l => ((l.querySelector('.ligne-version-nom') || {}).innerText || '').trim().toLowerCase().startsWith(want));
+  // A row reads "{recipe} · v{n}" (redothat's ecran-remake.js); the recipe's own name is matched whole, so "Ref2VA"
+  // never takes a "Ref2VA 1344 · v1" row (2026-12-10: step 3 lists six Ref2VA recipes). The newest version comes first.
+  const row = rows.find(l => ((l.querySelector('.ligne-version-nom') || {}).innerText || '').trim().toLowerCase()
+    .replace(/\s*·\s*v\d+$/, '') === want);
   const r = row && row.querySelector('input[name="versionDeRecette"]');
   if (!r) return JSON.stringify({names});
   r.checked = true;
@@ -350,7 +353,8 @@ def _silent_source() -> bool:
 
 def submit(link: str, profile: str, max_seconds: float = 0, recipe: str = "") -> dict:
     """Start one remake of `link` with `profile`; returns {"id", "faces", "far", "seconds"}. `recipe` names the
-    version to start on (the start of its name on step 3, e.g. "Ref2VA"); none: Auto, then Viggle on its refusal.
+    recipe to start on (its whole name on step 3, e.g. "Ref2VA 1344"), newest version first; none: Auto, then
+    Viggle on its refusal.
 
     Refuses before Start when the clip shows no face or more than two, or when more than
     `far_share` of it is filmed from far away (the Operator: "it cannot be from far away")."""
