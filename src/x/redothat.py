@@ -173,6 +173,20 @@ _VIGGLE_TAKES = ("no auto version", "nothing to render", "cannot replace a face 
                  "cannot confirm a single target", "ne peut pas confirmer une cible unique",
                  "auto analysis is temporarily unavailable", "switch to manual selection")
 _RECIPE_SHOWN = "JSON.stringify(((document.querySelector('#recette-choisie') || {}).innerText || '').trim())"
+# 2026-12-10, 19:22: Benoit, after the day's Viggle remakes came back unrecognizable, "we use to have something working
+# really well in past": Le Tres Poli Bot's method (MiniMax H3 Ref2VA at 736, measured likeness 0.59 against 0.39 at 480),
+# which redothat seeds as the "Ref2VA" recipe (read in redothat's code by the redothat session). A named version is
+# picked on step 3 the way the page picks one: its radio in #feuille-recette, checked, then a change event.
+_PICK_VERSION = r"""(() => {
+  const want = %s.toLowerCase();
+  const rows = [...document.querySelectorAll('#feuille-recette .ligne-version:not(#choix-auto)')];
+  const names = rows.map(l => (l.dataset.famille || '') + ':' + ((l.querySelector('.ligne-version-nom') || {}).innerText || '').trim());
+  const row = rows.find(l => ((l.querySelector('.ligne-version-nom') || {}).innerText || '').trim().toLowerCase().startsWith(want));
+  const r = row && row.querySelector('input[name="versionDeRecette"]');
+  if (!r) return JSON.stringify({names});
+  r.checked = true;
+  r.dispatchEvent(new Event('change', {bubbles: true}));
+  return JSON.stringify({value: r.value, name: (row.querySelector('.ligne-version-nom') || {}).innerText.trim(), names}); })()"""
 
 
 # What the page says when Start leads nowhere: its alerts and toasts, and any line about a limit or an error.
@@ -334,8 +348,9 @@ def _silent_source() -> bool:
     return False
 
 
-def submit(link: str, profile: str, max_seconds: float = 0) -> dict:
-    """Start one remake of `link` with `profile`; returns {"id", "faces", "far", "seconds"}.
+def submit(link: str, profile: str, max_seconds: float = 0, recipe: str = "") -> dict:
+    """Start one remake of `link` with `profile`; returns {"id", "faces", "far", "seconds"}. `recipe` names the
+    version to start on (the start of its name on step 3, e.g. "Ref2VA"); none: Auto, then Viggle on its refusal.
 
     Refuses before Start when the clip shows no face or more than two, or when more than
     `far_share` of it is filmed from far away (the Operator: "it cannot be from far away")."""
@@ -406,6 +421,19 @@ def submit(link: str, profile: str, max_seconds: float = 0) -> dict:
             raise RedothatError("step 2 Continue missing")
         _wait(lambda: _step().get("step") == "3", 15, "start step")
         state, manual = None, False
+        if recipe:
+            pick = _PICK_VERSION % json.dumps(recipe)
+            try:
+                picked = _wait(lambda: (r := _js(pick)) and isinstance(r, dict) and r.get("value") and r, 20,
+                               f"the {recipe} recipe on step 3")
+            except RedothatError:
+                shown = _js(pick)
+                names = shown.get("names") if isinstance(shown, dict) else None
+                raise RedothatError(f"no {recipe} recipe on step 3 (it shows: {', '.join(names or [])[:200]})") from None
+            _wait(lambda: str(_js(_RECIPE_SHOWN) or "").strip().lower().startswith(recipe.lower()), 20, f"the {recipe} recipe")
+            log.info("[FACESWAP] Recipe picked on step 3: %s.", picked.get("name"))
+            manual = True
+            time.sleep(2)
         while state is None:
             try:
                 state = _wait(lambda: (s := _step()).get("start") and not s.get("checking") and s, 120, "video check")
