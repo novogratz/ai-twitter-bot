@@ -64,20 +64,19 @@ def test_the_live_account_shows_elon_and_trump_in_turn(clock):
     assert list(cfg.faceswap_rotation) == ["Elon Musk", "Donald Trump", "Elon Musk"]
 
 
-def test_face_swap_searches_ask_for_english_sports_dances_songs_and_speeches():
-    """2026-12-08: "focus on American meme not international we don't understand non English languages"; 2026-12-09:
-    "push more content on sports like Trump doing a basketball, a soccer goal, a football americain thing, baseball
-    etc, while they continue to sing or dance", "some nice dances and some nice sports stuff today". 2026-12-10, 22:08:
-    "Please use mostly dance vidéos where we clearly see the face of the danser", "good solo dance like Michael": solo
-    dances first; baseball (out of season in December) is no longer searched."""
+def test_face_swap_searches_ask_for_english_dances_only():
+    """2026-12-08: "focus on American meme not international we don't understand non English languages". 2026-12-10,
+    22:08: "use mostly dance vidéos where we clearly see the face of the danser", "good solo dance like Michael".
+    2026-12-11, 06:37: "Like I said before I only want dance clips I don't want sports stuff for ReDoThat"."""
     cfg = config.load()
     assert cfg.faceswap_queries and all("lang:en" in query for query in cfg.faceswap_queries)
     assert not any("lang:es" in query for query in cfg.faceswap_queries)
-    for word in ("basketball", "soccer", "touchdown", "dance", "singing", "lip sync", "concert", "moonwalk", "solo dance"):
-        assert any(word in query for query in cfg.faceswap_queries), word
     assert "solo dance" in cfg.faceswap_queries[0]
-    dancing = [q for q in cfg.faceswap_queries if re.search(r"danc|moonwalk|sing|sings|lip ?sync|concert|audition|perform", q)]
-    assert len(dancing) * 2 > len(cfg.faceswap_queries)
+    words = [q.split(" filter:")[0] for q in cfg.faceswap_queries]
+    assert all(re.search(r"danc|moonwalk", w) for w in words)
+    for sport in ("basketball", "soccer", "football", "touchdown", "goal", "dunk", "celebration", "baseball"):
+        assert not any(sport in w for w in words), sport
+    assert all(" filter:" in q for q in cfg.faceswap_queries)                      # no bare catch-all search
 
 
 def test_face_swap_searches_find_no_talking_clips():
@@ -87,20 +86,6 @@ def test_face_swap_searches_find_no_talking_clips():
     assert all("-interview" in q and "-podcast" in q for q in queries)
     for talk in ("speech OR", "monologue", "standup", '"talking to the camera"', "freestyle OR", "podcast OR"):
         assert not any(talk in q.split(" filter:")[0] for q in queries), talk
-
-
-def test_sports_searches_find_the_play_and_dances_take_turns_with_them():
-    """2026-12-10, 05:12, Benoit: "please stop sports interview when I meant sport I meant a basketball hit or goal
-    score etc. an action. Also I want to see more dances. Bro come on"."""
-    import re
-    queries = config.load().faceswap_queries
-    sports = [q for q in queries if re.search(r"\b(basketball|soccer|football|baseball|golf|tennis)\b", q)]
-    assert sports and all('-interview' in q and '-podcast' in q and '-"press conference"' in q for q in sports)
-    assert not any(re.search(r"(?<![-\w])(nfl|mlb)\b", q) for q in queries)        # the bare league brought its talk
-    assert not any("podcast OR" in q or '"this guy"' in q for q in queries)
-    dances = [i for i, q in enumerate(queries) if "danc" in q.split(" filter:")[0]]
-    assert len(dances) >= 5 and dances[0] == 0
-    assert any(i + 1 in dances for i in [queries.index(q) for q in sports])          # a dance comes after a sport
 
 
 def test_the_opening_frame_check_declines_people_talking_about_sport(monkeypatch, settings_override):

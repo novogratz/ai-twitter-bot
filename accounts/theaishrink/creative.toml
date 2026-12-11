@@ -186,41 +186,24 @@ caption_frame = ["POV", "Elon and Optimus just", "Elon and Optimus", "in WoW For
 # and a film-news clip both came back with the original face (1/10). No scene, movie or trailer queries, and
 # every search leaves film and TV posts out.
 faceswap_queries = [
-# 2026-12-10, 22:08 and 22:26, Benoit in the lab group: "Please use mostly dance videos where we clearly see the face
-# of the danser", "every day let's find good solo dance like Michael": four solo-dance searches come first, and the
-# hockey, mixed-sports, flash-mob and dance-crew and league-soccer searches are gone; dances and songs are 13 of 20.
-# The Operator, 2026-12-08, 08:52: "focus on American meme not international we don't understand non English
-# languages": English clips (lang:en). 2026-12-09: "push more content on sports like Trump doing a basketball, a soccer
-# goal, a football americain thing, baseball etc, while they continue to sing or dance". 2026-12-10, 05:12: "please
-# stop sports interview when I meant sport I meant a basketball hit or goal score etc. an action. Also I want to see
-# more dances". 2026-12-10, 09:00: "find more dances or very viral clip like dances or songs or sport scenes etc...
-# stop with the interview bullshit in japanese with a face swap or a soccer interview nobody is going to laugh about
-# that": dances, songs and sport plays only, every search leaving out interviews, press conferences and podcasts; the
-# talking clips (speeches, stand-up, talking to the camera, rap freestyles) are gone. 12:55: the baseball and slam-dunk-
-# contest searches came back empty all day (both out of season in December): hockey and NBA plays take their place,
-# and baseball joins the mixed-sports search. 15:00: from 13:00, 16 of 25 searches found no clip not tried before (the
-# same viral clips come back every day): talent-show auditions, street performers, flash mobs and dance crews, and
-# top-league soccer reach new ones.
+# 2026-12-11, 06:37, Benoit in the lab group: "Like I said before I only want dance clips I don't want sports stuff for
+# ReDoThat". Every search is a dance search; the sport plays (basketball, soccer, American football, celebrations),
+# the singing, lip-sync, concert and street-performer searches and the 50K catch-all are gone. Solo dances come first
+# (2026-12-10, 22:08: "use mostly dance vidéos where we clearly see the face of the danser", "good solo dance like
+# Michael"). Every search still leaves out film and TV, interviews, press conferences and podcasts (2026-12-05,
+# 2026-12-10), and asks for English posts (2026-12-08).
   "(\"solo dance\" OR \"dancing alone\" OR \"freestyle dance\" OR \"dance solo\" OR \"one man show\") (dance OR dancing OR dancer) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(\"michael jackson\" OR moonwalk OR \"smooth criminal\" OR \"billie jean\" OR \"beat it\") (dance OR dancing OR dancer OR dances) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(\"bedroom dance\" OR \"kitchen dance\" OR \"living room dance\" OR \"mirror dance\" OR \"dance in my room\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(dance OR dancing) (selfie OR \"front camera\" OR \"close up\" OR \"facing the camera\" OR \"face cam\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(dance OR dancing OR \"dance challenge\" OR choreography OR \"dance battle\" OR breakdance) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "(dunk OR \"buzzer beater\" OR crossover OR \"game winner\" OR \"half court\" OR \"poster dunk\") basketball filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "(singing OR sings OR \"hit the note\" OR vocals OR karaoke OR \"sang it\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(\"dance trend\" OR \"tiktok dance\" OR \"dance moves\" OR \"dance off\" OR shuffle OR \"line dance\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "(goal OR golazo OR \"free kick\" OR \"bicycle kick\" OR \"what a strike\") (soccer OR football) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "(\"lip sync\" OR lipsync OR \"sing along\" OR singalong OR \"mouthing the words\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(\"dancing in public\" OR \"wedding dance\" OR \"dance floor\" OR \"hit the griddy\" OR \"busting a move\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "(touchdown OR \"one handed catch\" OR \"hail mary\" OR \"pick six\" OR \"kick return\" OR hurdle) football filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(\"hip hop dance\" OR krump OR popping OR \"freestyle dance\" OR \"dance cover\" OR moonwalk) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "(concert OR \"live performance\" OR \"on stage\" OR \"crowd sings\" OR encore) (song OR singing OR sings) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "(celebration OR \"celebration dance\" OR \"victory dance\" OR \"end zone\" OR \"goal celebration\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "(\"alley oop\" OR \"windmill dunk\" OR \"tomahawk dunk\" OR \"ankle breaker\" OR \"logo three\") (nba OR \"college basketball\" OR basketball) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(\"dance with\" OR \"dancing with\" OR \"cute dance\" OR \"perfect moves\" OR \"smooth moves\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "(\"got talent\" OR audition OR \"talent show\" OR \"blind audition\" OR \"golden buzzer\") (sings OR singer OR singing OR dance OR dancer) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "(\"street performer\" OR busker OR \"subway singer\" OR \"sang in public\" OR \"piano in public\" OR \"mall singer\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "filter:native_video -filter:replies min_faves:50000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
+  "(\"got talent\" OR audition OR \"talent show\" OR \"golden buzzer\") (dance OR dancer OR dancing) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
+  "(\"viral dance\" OR \"new dance\" OR \"dance video\" OR \"he can dance\" OR \"she can dance\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
+  "(\"dad dance\" OR \"grandpa dancing\" OR \"old man dancing\" OR \"dance moves\" OR \"funny dance\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
 ]
 faceswap_min_likes = 5000
 # Whom each new remake shows, in turn. 2026-12-05: Trump's two posted swaps worked; the Operator deleted the
