@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 import json
 import re
 import time
+from pathlib import Path
 
 import pytest
 
@@ -1781,3 +1782,62 @@ def test_a_description_step_3_does_not_take_starts_nothing(monkeypatch):
     with pytest.raises(redothat.RedothatError, match="launch description not taken"):
         redothat.submit(CLIP, "Elon true", max_seconds=30, recipe="Ref2VA", description="a purple jersey")
     assert "Start" not in clicks
+
+
+def _review_harness(monkeypatch, rating=8):
+    from pathlib import Path
+    from src.creative import faceswap
+    from src.video import codex_session, media, repost_review
+    monkeypatch.setattr(media, "probe", lambda path, cfg: {"duration": 8.0, "width": 720, "height": 1280})
+    monkeypatch.setattr(media, "ffmpeg", lambda args, cfg: Path(args[-1]).write_bytes(b"jpg"))
+    monkeypatch.setattr(repost_review, "_sheets", lambda frames, folder: [])
+    monkeypatch.setattr(codex_session, "call", lambda *a, **k: ({"rating": rating, "swap_visible": True, "one_person": True,
+                                                                 "flattering": True, "safe": True, "notes": "", "suggestion": ""}, None))
+    return faceswap
+
+
+def test_a_remake_whose_face_does_not_look_like_its_person_is_not_posted(monkeypatch, settings_override):
+    """2026-12-10: the review never identifies anyone from a face. A 7/10 Elon remake Benoit called "we don't recognize
+    Elon" measured 0.38, and a Ref2VA test that kept the original player's face was rated 7/10 (likeness -0.03)."""
+    settings_override(FACESWAP_LIKENESS_MIN=0.45)
+    faceswap = _review_harness(monkeypatch, rating=9)
+    monkeypatch.setattr(faceswap, "likeness", lambda path, person: {"sampled": 41, "faced": 17, "median": -0.03, "values": []})
+    verdict = faceswap.review(Path("/tmp/x.mp4"), "Elon Musk", "trick shot")
+    assert verdict["post"] is False and verdict["why"].startswith("the face does not look like Elon Musk (likeness -0.03")
+
+
+def test_a_remake_that_looks_like_its_person_is_posted(monkeypatch, settings_override):
+    settings_override(FACESWAP_LIKENESS_MIN=0.45)
+    faceswap = _review_harness(monkeypatch, rating=8)
+    monkeypatch.setattr(faceswap, "likeness", lambda path, person: {"sampled": 52, "faced": 52, "median": 0.78, "values": []})
+    verdict = faceswap.review(Path("/tmp/x.mp4"), "Elon Musk", "dance")
+    assert verdict["post"] is True and verdict["likeness"] == 0.78
+
+
+@pytest.mark.parametrize("found", [None, {"sampled": 30, "faced": 5, "median": 0.1, "values": []}])
+def test_a_likeness_that_cannot_judge_never_blocks(monkeypatch, settings_override, found):
+    """No portrait, no environment, or under two seconds of faces (the trick shot's wide view): the review decides."""
+    settings_override(FACESWAP_LIKENESS_MIN=0.45)
+    faceswap = _review_harness(monkeypatch, rating=8)
+    monkeypatch.setattr(faceswap, "likeness", lambda path, person: found)
+    assert faceswap.review(Path("/tmp/x.mp4"), "Elon Musk", "dance")["post"] is True
+
+
+def test_the_likeness_is_not_measured_when_the_check_is_off(monkeypatch, settings_override):
+    settings_override(FACESWAP_LIKENESS_MIN=0.0)
+    from src.creative import faceswap
+    monkeypatch.setattr(faceswap.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(AssertionError("measured")))
+    assert faceswap.likeness(Path("/tmp/x.mp4"), "Elon Musk") is None
+
+
+def test_the_likeness_reads_the_script_s_json_line(monkeypatch, settings_override, tmp_path):
+    settings_override(FACESWAP_LIKENESS_MIN=0.45)
+    from types import SimpleNamespace
+    from src.creative import faceswap
+    picture = tmp_path / "Elon Musk.png"
+    picture.write_bytes(b"png")
+    monkeypatch.setattr(faceswap, "portrait", lambda person: picture)
+    monkeypatch.setattr(faceswap.Path, "exists", lambda self: True)
+    line = json.dumps({"sampled": 41, "faced": 35, "median": 0.731, "values": [0.7, None]})
+    monkeypatch.setattr(faceswap.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="warning\n" + line, returncode=0))
+    assert faceswap.likeness(Path("/tmp/x.mp4"), "Elon Musk")["median"] == 0.731

@@ -1,3 +1,14 @@
+2026-12-10, 20:45, a face swap posts only when the face looks like its person — The remake review never identifies
+anyone from a face, so it could not see that a swap missed: at 18:03 a 7/10 Elon remake posted that Benoit called
+"really bad quality… we don't recognize Elon", and at 20:21 a Ref2VA test that kept the original player's face
+throughout was rated 7/10. With `FACESWAP_LIKENESS_MIN` (0.45 locally, 0 off by default) `faceswap.likeness` runs
+`bin/faceswap_likeness.py` in the video repo's face-swap environment (Kaia's Tres Poli ArcFace tools): four samples a
+second, the face closest to the person's portrait among faces of 60 px or more (state/<account>/portraits/<person>.png
+or .jpg, kept out of git), and its median. Measured on the remakes of December 9 and 10: every posted 8/10 between
+0.55 and 0.78, the unrecognized Elon 0.38, a 7/10 Trump 0.42, the failed swaps -0.03 to 0.11. Under 0.45 the remake is
+not posted ("the face does not look like ..."); under eight faced samples, without a portrait or the environment, the
+measure cannot judge and never blocks. Each measure is logged with its per-sample values.
+
 2026-12-10, 19:40, a remake can start on a named redothat recipe — Benoit at 19:22, after the day's Viggle remakes
 came back unrecognizable (2/10, 1/10, and a 7/10 Elon "we don't recognize"): "please help us fix it we use to have
 something working really well in past", "Check also on telegram we had tres poli bot share the zip to our Kaia
