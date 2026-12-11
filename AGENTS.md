@@ -6,7 +6,11 @@ agent". Le Tres Poli Bot's method (in ~/ai-twitter-videos/projects/face-swaps/me
 "Ref2VA" recipe (read in redothat's code by the redothat session), which the bot never picked. `redothat.submit(...,
 recipe=)` picks a recipe's newest version on step 3 by its whole name (`_PICK_VERSION`: "Ref2VA" never takes a "Ref2VA
 1344 · v1" row, step 3 lists six Ref2VA recipes); a recipe step 3 does not list starts nothing and names the ones it
-shows. The job still starts on Auto; Ref2VA is first tried by hand on today's failed
+shows. `description=` (with a named recipe only) fills step 3's launch description (`textarea#description`,
+one line, 1000 code points; on Ref2VA the prompt's "Scene description:" line), for Tres Poli's rules 2 and 3 (the
+outfit word for word, what happens in the shot). On Viggle that field names the person to replace, so the Auto and
+Viggle path never sends it. First Ref2VA test (19:34, NBA clip, Elon): likeness 0.62 mean against Viggle's 0.32 on the
+same clip, but the profile's black T-shirt replaced the jersey and the camera stopped following the source at 6 s. The job still starts on Auto; Ref2VA is first tried by hand on today's failed
 clips under 14.4 s (its v1 takes 345 frames at most).
 
 2026-12-10, 18:30, face swaps post from 8/10 — Benoit at 18:07, on the 7/10 Elon remake of his own TikTok link,

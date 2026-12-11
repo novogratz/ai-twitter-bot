@@ -351,10 +351,28 @@ def _silent_source() -> bool:
     return False
 
 
-def submit(link: str, profile: str, max_seconds: float = 0, recipe: str = "") -> dict:
+# 2026-12-10, 20:00: Le Tres Poli Bot's rules 2 and 3 (exact lyrics, a word-for-word outfit) go in the launch
+# description: step 3's `textarea#description` (1000 code points, sent with the Start request; read in redothat's
+# code by the redothat session). On a Ref2VA recipe it fills the prompt's "Scene description:" line; on Viggle it
+# names the person to replace instead, so it is sent only with a named recipe.
+DESCRIPTION_MAX = 1000
+_DESCRIBE = r"""(() => {
+  const d = document.querySelector('textarea#description');
+  if (!d) return JSON.stringify('missing');
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(d, %s);
+  d.dispatchEvent(new Event('input', {bubbles: true}));
+  return JSON.stringify(d.value === %s ? 'ok' : 'lost'); })()"""
+
+
+def _description(text: str) -> str:
+    """One line, no control characters, at most DESCRIPTION_MAX code points."""
+    return " ".join(str(text or "").split())[:DESCRIPTION_MAX]
+
+
+def submit(link: str, profile: str, max_seconds: float = 0, recipe: str = "", description: str = "") -> dict:
     """Start one remake of `link` with `profile`; returns {"id", "faces", "far", "seconds"}. `recipe` names the
     recipe to start on (its whole name on step 3, e.g. "Ref2VA 1344"), newest version first; none: Auto, then
-    Viggle on its refusal.
+    Viggle on its refusal. `description` (with a named recipe only) goes in step 3's launch description.
 
     Refuses before Start when the clip shows no face or more than two, or when more than
     `far_share` of it is filmed from far away (the Operator: "it cannot be from far away")."""
@@ -437,6 +455,12 @@ def submit(link: str, profile: str, max_seconds: float = 0, recipe: str = "") ->
             _wait(lambda: str(_js(_RECIPE_SHOWN) or "").strip().lower().startswith(recipe.lower()), 20, f"the {recipe} recipe")
             log.info("[FACESWAP] Recipe picked on step 3: %s.", picked.get("name"))
             manual = True
+            text = _description(description)
+            if text:
+                said = _js(_DESCRIBE % (json.dumps(text), json.dumps(text)))
+                if said != "ok":
+                    raise RedothatError(f"launch description not taken ({said})")
+                log.info("[FACESWAP] Launch description: %s", text[:300])
             time.sleep(2)
         while state is None:
             try:
