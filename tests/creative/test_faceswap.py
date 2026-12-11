@@ -1685,3 +1685,52 @@ def test_a_reviewed_remake_posts_with_the_watched_author_s_share_of_x_s_page_bud
     monkeypatch.setattr(twitter_client, "post_faceswap", post)
     faceswap.run_faceswap_cycle()
     assert seen == [(work_priority.WATCH, True)] and faceswap_store.jobs()[0]["state"] == "posted"
+
+
+def _recipe_harness(monkeypatch, rows):
+    from src.x import redothat
+    clicks, clock, recipe = [], [0.0], ["Auto"]
+    monkeypatch.setattr(redothat, "_open", lambda url: True)
+    monkeypatch.setattr(redothat, "_close_tab", lambda prefix: True)
+    monkeypatch.setattr(redothat, "require_active", lambda: None)
+    monkeypatch.setattr(redothat.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + max(s, 1)))
+    monkeypatch.setattr(redothat.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(redothat, "_click", lambda label, tags="button": clicks.append(label) or True)
+    monkeypatch.setattr(redothat, "_pick_profile", lambda p: True)
+    monkeypatch.setattr(redothat, "_started", lambda seconds=12: True)
+    monkeypatch.setattr(redothat, "_silent_source", lambda: False)
+    monkeypatch.setattr(redothat, "_generation_page", lambda seconds=60: "/generation?id=af3a0c62-2ee6-888d-a1dd-8607945d9f38")
+    def step():
+        s = "3" if clicks.count("Continue") >= 2 else "2" if clicks.count("Continue") else "1"
+        return {"step": s, "faces": 1 if s == "1" and "Fetch" in clicks else None, "start": s == "3",
+                "checking": False, "far": 0, "seconds": 12.0, "path": "/remake"}
+    monkeypatch.setattr(redothat, "_step", step)
+    def js(script, timeout=12):
+        if "#feuille-recette .ligne-version:not(#choix-auto)" in script:
+            want = json.loads(script.split("const want = ", 1)[1].split(".toLowerCase()", 1)[0]).lower()
+            row = next((r for r in rows if r.lower().startswith(want)), None)
+            if row:
+                recipe[0] = row
+                return {"value": "v-1", "name": row, "names": rows}
+            return {"names": rows}
+        if script is redothat._RECIPE_SHOWN:
+            return recipe[0]
+        return "ok"
+    monkeypatch.setattr(redothat, "_js", js)
+    return redothat, clicks, recipe
+
+
+def test_a_named_recipe_is_picked_on_step_3_before_start(monkeypatch):
+    """2026-12-10, 19:22: Benoit, "we use to have something working really well in past": Le Tres Poli Bot's Ref2VA
+    method at 736 (likeness 0.59 against 0.39 at 480), seeded in redothat as "Ref2VA". A remake can start on it."""
+    redothat, clicks, recipe = _recipe_harness(monkeypatch, ["Viggle 480 · 60 s · v2", "Ref2VA · v1"])
+    started = redothat.submit(CLIP, "Elon true", max_seconds=30, recipe="Ref2VA")
+    assert started["id"] == "af3a0c62-2ee6-888d-a1dd-8607945d9f38" and "Start" in clicks
+    assert recipe[0] == "Ref2VA · v1"
+
+
+def test_a_missing_recipe_starts_nothing_and_names_what_step_3_shows(monkeypatch):
+    redothat, clicks, recipe = _recipe_harness(monkeypatch, ["Viggle 480 · 60 s · v2"])
+    with pytest.raises(redothat.RedothatError, match="no Ref2VA recipe on step 3 .*Viggle 480"):
+        redothat.submit(CLIP, "Elon true", max_seconds=30, recipe="Ref2VA")
+    assert "Start" not in clicks
