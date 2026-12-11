@@ -4,8 +4,9 @@ something working really well in past", "Check also on telegram we had tres poli
 agent". Le Tres Poli Bot's method (in ~/ai-twitter-videos/projects/face-swaps/methode-tres-poli) measured likeness
 0.59 at 736 against 0.39 at 480, and a better face on MiniMax H3 Ref2VA than on Viggle; redothat seeds it as the
 "Ref2VA" recipe (read in redothat's code by the redothat session), which the bot never picked. `redothat.submit(...,
-recipe=)` picks a version on step 3 by the start of its name (`_PICK_VERSION`); a recipe step 3 does not list starts
-nothing and names the ones it shows. The job still starts on Auto; Ref2VA is first tried by hand on today's failed
+recipe=)` picks a recipe's newest version on step 3 by its whole name (`_PICK_VERSION`: "Ref2VA" never takes a "Ref2VA
+1344 · v1" row, step 3 lists six Ref2VA recipes); a recipe step 3 does not list starts nothing and names the ones it
+shows. The job still starts on Auto; Ref2VA is first tried by hand on today's failed
 clips under 14.4 s (its v1 takes 345 frames at most).
 
 2026-12-10, 18:30, face swaps post from 8/10 — Benoit at 18:07, on the 7/10 Elon remake of his own TikTok link,
