@@ -1188,3 +1188,18 @@ def test_the_best_clip_of_the_day_waits_or_skips(monkeypatch, settings_override,
                                          at="" if case == "off" else "21:45", hour=20 if case == "early" else 22)
     assert studio._best_of_day(now) == 0 and not said
     assert all(r["state"] != "ready" for r in data["renders"] if r["id"] == "a")
+
+
+def test_a_best_clip_of_the_day_never_posts_the_next_day(monkeypatch, settings_override):
+    """2026-12-10, 23:25: the second best clip was made ready inside the 25 minutes after the first and five minutes
+    before bedtime; it would have posted at the next morning's wake, taking one of that day's two."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    rows = [dict(_clip("k", 6), state="ready", reviewed="2026-12-10T12:59:00-05:00", note="best of the day (6/10)")]
+    studio, now, data, said = _best_rows(monkeypatch, settings_override, rows)
+    monkeypatch.setattr(studio.render_store, "get", lambda ident: next(r for r in data["renders"] if r["id"] == ident))
+    posted = []
+    monkeypatch.setattr(studio, "_post_render", lambda row: posted.append(row["id"]) or 1)
+    morning = datetime(2026, 12, 11, 4, 31, tzinfo=ZoneInfo("America/Toronto"))
+    assert studio._advance_renders(morning) == 0 and not posted
+    assert data["renders"][0]["state"] == "rejected"
