@@ -363,7 +363,7 @@ _declare("FACESWAP_REPORT_MINUTES", int, 30, "Minutes between the lab group's re
 _declare("FACESWAP_MIN_RATING", int, 7, "A face-swap remake is posted only when the frame review rates it this high out of 10 (Operator, 2026-12-05: a semi-failed swap \"we may or may not post it, you have to give it a rating on /10 and if you think we should post we post\").", floor=1, ceiling=10)
 _declare("FACESWAP_LIKENESS_MIN", float, 0.0, "A face-swap remake is posted only when the face looks like its person: the median, over samples with a face of 60 px or more, of the best face's ArcFace likeness to the person's portrait (state/<account>/portraits/<person>.png or .jpg; bin/faceswap_likeness.py). 0 turns the check off. Benoit, 2026-12-10, 18:07, on a 7/10 Elon remake: \"we don't recognize Elon\" (it measured 0.38; the posted 8/10 remakes 0.55 to 0.78, failed swaps near 0).", floor=0.0, ceiling=1.0)
 _declare("FACESWAP_FOLLOW_MIN", float, 0.0, "Share of a face-swap remake's samples that must still show its "
-         "source clip's scene (colour histogram 0.5 or more against some moment of the source) for it to post; 0 off. "
+         "source clip's scene (colour or shape match of 0.5 or more against some moment of the source) for it to post; 0 off. "
          "2026-12-11: every remake of December 9 to 11 kept 98% to 100%, a Ref2VA render that left the clip for the "
          "profile's portrait kept 49%.", floor=0.0, ceiling=1.0)
 _declare("TELEGRAM_FACESWAP_TOKEN", str, "", "Bot token of the face-swap lab's Telegram bot (Operator, 2026-12-05): it reports every remake to the Operator and Pierre's group, with the video, its rating and the review, and takes their links and notes. Empty: no Telegram.")

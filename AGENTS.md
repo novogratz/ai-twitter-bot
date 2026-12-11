@@ -1,3 +1,13 @@
+2026-12-11, 05:40, a scene kept in other colours still follows its source; Trump's own likeness floor — At 05:19 an
+8/10 Trump remake of a Leverkusen celebration (4b35d9bd) kept the pitch, the staff and every move, and was refused
+twice: the source check of 04:55 read 22% (Viggle shifted its colours; colour match 0.40 to 0.60), and its likeness
+measured 0.41, under 0.45. `bin/faceswap_follow.py` now counts a sample as following its source when its colour or its
+shape (a 32x32 grey thumbnail's correlation) matches some source sample at 0.5: seventeen remakes of December 9 to
+11, this one included, keep 100%, and the three that turned into the profile's portrait 49%, 22% and 22%. Trump's
+portrait is a painted face, not a photo: his good remakes measure 0.41 to 0.59 and his failed swaps 0.05 to 0.11.
+creative.toml `faceswap_likeness_floors` gives him 0.35 (`faceswap._floor`); Elon keeps `FACESWAP_LIKENESS_MIN`
+(0.45 locally: his unrecognized remake of December 10 measured 0.38). The 05:19 remake is reviewed again.
+
 2026-12-11, 04:55, a face swap posts only when it still shows its source clip — At 04:36 a Ref2VA remake of the
 NBA trick shot (c31f1f88, "Ref2VA · v3" rendered without a pinned key) kept the game for 5 s, then showed only
 Elon's profile portrait brought to life, a talking head on a grey studio background, to the end (read frame by frame

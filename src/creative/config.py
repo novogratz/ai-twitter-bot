@@ -10,6 +10,7 @@ KINDS = ("imagine", "news", "dance", "life", "saga")
 _KEYS = {"prompt_file", "news_prompt_file", "slots", "slot_grace_minutes", "slot_jitter_minutes",
          "news_queries", "news_min_likes", "news_max_age_hours", "trend_queries", "excluded",
          "dance_brief", "credit", "unrecognizable", "faceswap_queries", "faceswap_profiles", "faceswap_rotation",
+         "faceswap_likeness_floors",
          "faceswap_min_likes", "life_prompt_file", "saga_brief", "music_folder", "dance_tracks", "caption_frame",
          "series", "lab_repos"}
 _SERIES_KEYS = {"title", "brief", "note", "seconds", "quote", "queries", "min_likes"}
@@ -66,6 +67,7 @@ class CreativeConfig:
     faceswap_queries: tuple = ()
     faceswap_profiles: tuple = ()  # (person's name for the caption, redothat profile label)
     faceswap_rotation: tuple = ()  # names of faceswap_profiles, whom each new remake shows in turn
+    faceswap_likeness_floors: tuple = ()  # (person, likeness floor) replacing FACESWAP_LIKENESS_MIN for that person
     lab_repos: tuple = ()          # GitHub "owner/name" repos whose PRs merged today the lab group's answers know
     faceswap_min_likes: int = 20000
     life_prompt: str = ""  # 2026-12-05: short funny everyday-life posts of the persona
@@ -153,6 +155,11 @@ def parse(folder: Path, raw: dict) -> CreativeConfig:
     if not isinstance(rotation, list) or not all(
             isinstance(name, str) and name.strip() in {k.strip() for k in profiles} for name in rotation):
         raise CreativeConfigError("faceswap_rotation must list names of faceswap_profiles")
+    floors = raw.get("faceswap_likeness_floors", {})
+    if not isinstance(floors, dict) or not all(
+            isinstance(k, str) and k.strip() in {p.strip() for p in profiles} and isinstance(v, (int, float))
+            and not isinstance(v, bool) and 0 <= v <= 1 for k, v in floors.items()):
+        raise CreativeConfigError("faceswap_likeness_floors must map names of faceswap_profiles to a likeness from 0 to 1")
     return CreativeConfig(
         prompt=_text(folder, raw.get("prompt_file"), "prompt_file"),
         news_prompt=_text(folder, raw.get("news_prompt_file"), "news_prompt_file"),
@@ -170,6 +177,7 @@ def parse(folder: Path, raw: dict) -> CreativeConfig:
         faceswap_queries=_queries(raw, "faceswap_queries"),
         faceswap_profiles=tuple((k.strip(), v.strip()) for k, v in profiles.items()),
         faceswap_rotation=tuple(name.strip() for name in rotation),
+        faceswap_likeness_floors=tuple((k.strip(), float(v)) for k, v in floors.items()),
         lab_repos=tuple(r.strip() for r in repos),
         caption_frame=tuple(str(word).strip() for word in raw.get("caption_frame", []) if str(word).strip()),
         faceswap_min_likes=_int(raw, "faceswap_min_likes", 0, 10_000_000) if "faceswap_min_likes" in raw else 20000,

@@ -6,6 +6,7 @@ import json
 import re
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -1904,3 +1905,53 @@ def test_the_source_measure_downloads_the_post_s_own_video_and_reads_the_script_
     found = faceswap.follows(Path("/tmp/x.mp4"), "https://x.com/nba/status/2123098916233097623")
     assert found["share"] == 0.49
     assert calls[0][-1] == "https://x.com/nba/status/2123098916233097623/video/1"
+
+
+def _follow_script():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("faceswap_follow", Path(__file__).resolve().parents[2] / "bin" / "faceswap_follow.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_a_scene_kept_with_shifted_colours_still_follows_its_source():
+    """2026-12-11, 05:19: an 8/10 Trump remake of a Leverkusen celebration kept the pitch, the staff and every move, but
+    Viggle shifted its colours: colour match 0.40 to 0.60, shape match 0.5 or more. Counted on colour alone it showed
+    22% of its source and was refused."""
+    found = _follow_script().decide([0.44, 0.42, 0.40, 0.58, 0.60, 0.33, 0.28], [0.71, 0.66, 0.62, 0.80, 0.74, 0.55, 0.52])
+    assert found["followed"] == 7 and found["share"] == 1.0
+
+
+def test_a_remake_that_turned_into_the_profile_s_portrait_does_not_follow_its_source():
+    """c31f1f88 and ef2a8f9f: the game, then Elon's portrait as a talking head on a grey background."""
+    found = _follow_script().decide([0.84, 0.82, 0.17, 0.16, 0.15, 0.16], [0.86, 0.84, 0.18, 0.17, 0.19, 0.18])
+    assert found["followed"] == 2 and found["share"] == 0.33
+
+
+def test_a_person_s_own_likeness_floor_replaces_the_general_one(monkeypatch, settings_override):
+    """2026-12-11: Trump's portrait is a painted face; his good remakes measure 0.41 to 0.59, his failed swaps 0.05 to
+    0.11. The 05:19 remake (8/10, 0.41) passes his floor of 0.35; the same 0.41 is still refused for Elon (0.45: his
+    unrecognized remake of December 10 measured 0.38)."""
+    settings_override(FACESWAP_LIKENESS_MIN=0.45)
+    faceswap = _review_harness(monkeypatch, rating=8)
+    monkeypatch.setattr(faceswap.config, "load", lambda: SimpleNamespace(faceswap_likeness_floors=(("Donald Trump", 0.35),)))
+    monkeypatch.setattr(faceswap, "likeness", lambda path, person: {"sampled": 18, "faced": 13, "median": 0.41, "values": []})
+    assert faceswap.review(Path("/tmp/x.mp4"), "Donald Trump", "celebration")["post"] is True
+    verdict = faceswap.review(Path("/tmp/x.mp4"), "Elon Musk", "celebration")
+    assert verdict["post"] is False and "below 0.45" in verdict["why"]
+
+
+def test_the_live_account_s_likeness_floors_name_its_own_profiles():
+    from src.creative import config
+    cfg = config.load()
+    assert dict(cfg.faceswap_likeness_floors) == {"Donald Trump": 0.35}
+    assert all(person in dict(cfg.faceswap_profiles) for person, _ in cfg.faceswap_likeness_floors)
+
+
+def test_a_likeness_floor_for_someone_without_a_profile_is_refused(tmp_path):
+    from src.creative import config
+    text = (Path(config.__file__).resolve().parents[2] / "accounts/theaishrink/creative.toml").read_text()
+    text = text.replace('faceswap_likeness_floors = { "Donald Trump" = 0.35 }', 'faceswap_likeness_floors = { "Nobody" = 0.35 }')
+    with pytest.raises(config.CreativeConfigError, match="faceswap_likeness_floors"):
+        config.parse(Path(config.__file__).resolve().parents[2] / "accounts/theaishrink", __import__("tomllib").loads(text))
