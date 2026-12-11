@@ -1746,3 +1746,38 @@ def test_a_missing_recipe_starts_nothing_and_names_what_step_3_shows(monkeypatch
     with pytest.raises(redothat.RedothatError, match="no Ref2VA recipe on step 3 .*Viggle 480"):
         redothat.submit(CLIP, "Elon true", max_seconds=30, recipe="Ref2VA")
     assert "Start" not in clicks
+
+
+def test_a_launch_description_goes_with_a_named_recipe(monkeypatch):
+    """2026-12-10: Tres Poli's rules 2 and 3 (a word-for-word outfit, what happens in the shot) go in step 3's launch
+    description, which fills a Ref2VA prompt's "Scene description:" line. One line, at most 1000 code points."""
+    redothat, clicks, recipe = _recipe_harness(monkeypatch, ["Ref2VA · v2"])
+    seen, base = [], redothat._js
+    def js(script, timeout=12):
+        if "textarea#description" in script:
+            seen.append(json.loads(script.split(".call(d, ", 1)[1].split(");", 1)[0]))
+            return "ok"
+        return base(script, timeout)
+    monkeypatch.setattr(redothat, "_js", js)
+    redothat.submit(CLIP, "Elon true", max_seconds=30, recipe="Ref2VA",
+                    description="He wears a purple #77 jersey,\n  never a T-shirt. " + "x" * 2000)
+    assert seen and seen[0].startswith("He wears a purple #77 jersey, never a T-shirt. ")
+    assert "\n" not in seen[0] and len(seen[0]) == 1000 and "Start" in clicks
+
+
+def test_no_description_goes_on_the_viggle_fallback(monkeypatch):
+    """On Viggle the description names the person to replace, so a scene text is never sent without a named recipe."""
+    redothat, clicks, recipe = _recipe_harness(monkeypatch, ["Ref2VA · v2"])
+    seen, base = [], redothat._js
+    monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: seen.append(script) or base(script, timeout))
+    redothat.submit(CLIP, "Elon true", max_seconds=30, description="a purple jersey")
+    assert not any("textarea#description" in s for s in seen)
+
+
+def test_a_description_step_3_does_not_take_starts_nothing(monkeypatch):
+    redothat, clicks, recipe = _recipe_harness(monkeypatch, ["Ref2VA · v2"])
+    base = redothat._js
+    monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: "missing" if "textarea#description" in script else base(script, timeout))
+    with pytest.raises(redothat.RedothatError, match="launch description not taken"):
+        redothat.submit(CLIP, "Elon true", max_seconds=30, recipe="Ref2VA", description="a purple jersey")
+    assert "Start" not in clicks
