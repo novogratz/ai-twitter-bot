@@ -234,6 +234,11 @@ faceswap_min_likes = 5000
 faceswap_rotation = ["Elon Musk", "Donald Trump", "Elon Musk"]
 # 2026-12-09: the lab group's answers know the PRs merged today in these repos (this bot and redothat.ai).
 lab_repos = ["novogratz/ai-twitter-bot", "iLc0/redothat"]
+# 2026-12-11: the likeness floor for a person whose portrait scores lower. Trump's portrait is a painted face (the
+# Klein face of the White House series), not a photo: his good remakes measure 0.41 to 0.59 (an 8/10 at 05:19 that
+# day measured 0.41) and his failed swaps 0.05 to 0.11. Elon keeps FACESWAP_LIKENESS_MIN (0.45 locally): his
+# unrecognized remake of December 10 measured 0.38.
+faceswap_likeness_floors = { "Donald Trump" = 0.35 }
 # The person named in the caption, and the profile label on redothat.ai.
 faceswap_profiles = { "Elon Musk" = "Elon true", "Donald Trump" = "Trump", "Jensen Huang" = "Jensen Huang", "Dario Amodei" = "Dario" }
 

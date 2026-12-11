@@ -409,9 +409,20 @@ def likeness(path, person: str):
     return found
 
 
+def _floor(person: str) -> float:
+    """The likeness `person` needs: the Account's own floor for that person, else FACESWAP_LIKENESS_MIN."""
+    least = settings.get("FACESWAP_LIKENESS_MIN")
+    if not least:
+        return 0.0
+    try:
+        return dict(config.load().faceswap_likeness_floors).get(person, least)
+    except config.CreativeConfigError:
+        return least
+
+
 def _unlike(alike, person: str) -> str:
     """Why the face does not pass as `person`; "" when it does or the measure cannot judge."""
-    least = settings.get("FACESWAP_LIKENESS_MIN")
+    least = _floor(person)
     if not least or not alike or (alike.get("faced") or 0) < _LIKENESS_SAMPLES or alike.get("median") is None:
         return ""
     if alike["median"] < least:
