@@ -169,7 +169,7 @@ def _finish(job: dict) -> None:
         log.info("[FACESWAP] Download of %s failed (%s); retried at the next check.", job["id"], exc)
         return
     store.update(job["id"], path=str(path))
-    verdict = review(path, job["person"], job["source_text"])
+    verdict = review(path, job["person"], job["source_text"], source=job["source"])
     if verdict.get("retry"):
         # The review itself could not run (2026-12-05: a missing module): read again next check.
         log.info("[FACESWAP] Review of %s could not run (%s); retried at the next check.", job["id"], verdict["why"])
@@ -236,7 +236,7 @@ def unrated() -> list:
             and int(job.get("site_tries") or 0) < 3]
 
 
-def review(path, person: str, source_text: str) -> dict:
+def review(path, person: str, source_text: str, source: str = "") -> dict:
     """{"rating", "notes", "suggestion", "post", "why"} from sampled frames, seen by a fresh Codex
     session. The Operator, 2026-12-05: a semi-failed swap "we may or may not post it, you have to give
     it a rating on /10 and if you think we should post we post". Posted from FACESWAP_MIN_RATING up,
@@ -305,16 +305,71 @@ def review(path, person: str, source_text: str) -> dict:
                 return {"rating": 0, "post": False, "retry": True, "why": f"review unavailable ({type(exc).__name__})"}
     rating = int(verdict.get("rating") or 0)
     alike = likeness(path, person)
+    follow = follows(path, source) if source else None
     why = ("the remake has no sound: redothat returned the video without its audio track" if silent
            else "not safe to post" if verdict.get("safe") is not True
            else "the person does not come across well" if verdict.get("flattering") is not True
            else "the swap is not visible" if verdict.get("swap_visible") is not True
            else "the new face lands on a second person" if verdict.get("one_person") is False
-           else _unlike(alike, person)
+           else _left(follow) or _unlike(alike, person)
            or (f"rated {rating}/10, below {settings.get('FACESWAP_MIN_RATING')}"
                if rating < settings.get("FACESWAP_MIN_RATING") else ""))
     return {"rating": rating, "notes": str(verdict.get("notes") or ""), "suggestion": str(verdict.get("suggestion") or ""),
-            "post": not why, "why": why, "likeness": (alike or {}).get("median")}
+            "post": not why, "why": why, "likeness": (alike or {}).get("median"), "follows": (follow or {}).get("share")}
+
+
+# 2026-12-11: a Ref2VA remake of an NBA clip (c31f1f88) kept the game for 5 s, then showed only Elon's profile
+# portrait as a talking head on a grey studio background to the end. The likeness measured 0.805 (the portrait
+# against itself) and only the review's 4/10 kept it off X. Every remake of December 9 to 11 keeps 98% to 100% of
+# its samples close to some moment of its source; that one kept 49%, and a Ref2VA test that drifted to the
+# profile's T-shirt and stopped following the camera (5b3a9fc0) kept 22%.
+_FOLLOW_SAMPLES = 8     # under two seconds of remake the measure cannot judge, and never blocks
+
+
+def follows(path, source: str):
+    """{"sampled", "followed", "share", "values"}: how much of the remake still shows its source; None when it cannot run."""
+    if not settings.get("FACESWAP_FOLLOW_MIN"):
+        return None
+    import tempfile
+    from ..core.llm_client import _cli_path
+    python = Path.home() / "ai-twitter-videos/.runtime/face-swap/venv/bin/python"
+    script = Path(__file__).resolve().parents[2] / "bin" / "faceswap_follow.py"
+    uv = _cli_path("uv")
+    if not uv or not python.exists():
+        log.info("[FACESWAP] Source following not measured: no yt-dlp or no face-swap environment.")
+        return None
+    with tempfile.TemporaryDirectory(prefix="redothat-follow-") as tmp:
+        try:
+            subprocess.run([uv, "tool", "run", "yt-dlp", "-q", "--no-playlist", "-f", "b[height<=720]/bv*[height<=720]+ba/b",
+                            "--merge-output-format", "mp4", "-o", f"{tmp}/source.%(ext)s", single_video(source)],
+                           capture_output=True, text=True, timeout=300)
+            original = next(Path(tmp).glob("source.*"), None)
+            if original is None:
+                log.info("[FACESWAP] Source following not measured: the source did not download (%s).", source)
+                return None
+            done = subprocess.run([str(python), "-I", str(script), str(path), str(original)], capture_output=True,
+                                  text=True, timeout=600)
+            found = json.loads((done.stdout or "").strip().splitlines()[-1])
+        except Exception as exc:
+            log.info("[FACESWAP] Source following not measured (%s).", type(exc).__name__)
+            return None
+    if found.get("error"):
+        log.info("[FACESWAP] Source following not measured (%s).", found["error"])
+        return None
+    log.info("[FACESWAP] Follows its source: %s of %s samples (%s); per sample: %s", found.get("followed"),
+             found.get("sampled"), found.get("share"), found.get("values"))
+    return found
+
+
+def _left(follow) -> str:
+    """Why the remake no longer shows its source clip; "" when it does or the measure cannot judge."""
+    least = settings.get("FACESWAP_FOLLOW_MIN")
+    if not least or not follow or (follow.get("sampled") or 0) < _FOLLOW_SAMPLES or follow.get("share") is None:
+        return ""
+    if follow["share"] < least:
+        return (f"the remake leaves its source clip (only {follow['share']:.0%} of it shows the source scene, "
+                f"below {least:.0%})")
+    return ""
 
 
 # 2026-12-10: the frame review never identifies anyone from a face, so it cannot tell whether the new face is the
