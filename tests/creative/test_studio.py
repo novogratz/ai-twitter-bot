@@ -36,8 +36,9 @@ def test_the_live_account_has_its_daily_series_dances_episodes_gags_and_news_tak
     kinds = [slot.kind for slot in cfg.slots]
     # 2026-12-10, 09:00: "2 grok imagine per day with Elon or Trump ... Trump do a big basketball smash dunk", then
     # "majestuous scenes like [October 6] ... where people go on their knees and praise him": a sports highlight at
-    # 12:45 and the Elon & Optimus fantasy episode at 20:15; the dances and the other series off, their briefs kept.
-    assert (kinds.count("imagine"), kinds.count("dance"), kinds.count("saga"), kinds.count("news")) == (0, 0, 1, 8)
+    # 12:45 and the Elon & Optimus fantasy episode at 20:15; the other series off, their briefs kept. 22:26: "let's do
+    # more grok imagine post ... ideally a dance with the si team": two SI-team dances, 10:15 and 17:15.
+    assert (kinds.count("imagine"), kinds.count("dance"), kinds.count("saga"), kinds.count("news")) == (0, 2, 1, 8)
     assert [(slot.clock, slot.kind) for slot in cfg.slots if slot.kind in ("sport", "saga")] == [
         ("12:45", "sport"), ("20:15", "saga")]
     assert {name: kinds.count(name) for name in ("couple", "gta", "cinematic", "remake")} == {
@@ -1133,3 +1134,57 @@ def test_a_ready_clip_waits_out_the_coach_s_hold_instead_of_being_dropped(clock,
         assert next(r for r in render_store.renders() if r["id"] == ident)["state"] == "ready"
     finally:
         coach_picks.hold_originals(None)
+
+
+def _best_rows(monkeypatch, settings_override, rows, posted=0, at="21:45", hour=22):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from src.creative import studio
+    from src.guards import active_hours, creative_store, render_store
+    settings_override(CREATIVE_BEST_OF_DAY_AT=at, CREATIVE_BEST_OF_DAY_MIN=6, CREATIVE_IMAGINE_PER_DAY=2)
+    now = datetime(2026, 12, 10, hour, 0, tzinfo=ZoneInfo("America/Toronto"))
+    data = {"renders": [dict(row) for row in rows]}
+    monkeypatch.setattr(render_store, "renders", lambda: data["renders"])
+    monkeypatch.setattr(render_store, "open_renders", lambda: [r for r in data["renders"] if r.get("state") in render_store.OPEN])
+    def update(ident, **fields):
+        row = next(r for r in data["renders"] if r["id"] == ident)
+        row.update(fields)
+        return row
+    monkeypatch.setattr(render_store, "update", update)
+    monkeypatch.setattr(creative_store, "count_today", lambda kind="", now=None: posted)
+    monkeypatch.setattr(creative_store, "slots_done", lambda now=None: set())
+    said = []
+    from src.creative import lab_chat
+    monkeypatch.setattr(lab_chat, "say", lambda text, *a, **k: said.append(text) or True)
+    return studio, now, data, said
+
+
+def _clip(ident, rating, review=None, slot="2026-12-10/20:15/saga", state="rejected"):
+    return {"id": ident, "kind": "imagine", "state": state, "started": "2026-12-10T20:19:48-05:00", "slot": slot,
+            "rating": rating, "review": review or f"rated {rating}/10, below 8. notes", "post": "https://grok.com/imagine/post/" + ident,
+            "caption": "POV: Elon " + ident, "url": "https://grok.com/imagine/post/" + ident}
+
+
+def test_the_best_clip_of_the_day_posts_when_none_reached_the_bar(monkeypatch, settings_override):
+    """2026-12-10, 22:26, Benoit: "let's post the Best 2 grok imagine you have per Day": every clip that day came
+    under 8 (sport 6 and 5, the Elon episode 6 twice) and none posted."""
+    rows = [_clip("a", 6, slot="2026-12-10/12:45/sport", state="redone"), _clip("b", 5, slot="2026-12-10/12:45/sport"),
+            _clip("c", 7, state="redone"), _clip("d", 6)]
+    studio, now, data, said = _best_rows(monkeypatch, settings_override, rows)
+    assert studio._best_of_day(now) == 1
+    assert [r["id"] for r in data["renders"] if r["state"] == "ready"] == ["c"] and said
+
+
+@pytest.mark.parametrize("case", ["early", "two posted", "rendering", "unsafe", "below the floor", "off"])
+def test_the_best_clip_of_the_day_waits_or_skips(monkeypatch, settings_override, case):
+    rows = [_clip("a", 7)]
+    if case == "rendering":
+        rows.append(dict(_clip("r", 0), state="rendering"))
+    if case == "unsafe":
+        rows = [_clip("a", 7, review="not safe to post. notes")]
+    if case == "below the floor":
+        rows = [_clip("a", 5)]
+    studio, now, data, said = _best_rows(monkeypatch, settings_override, rows, posted=2 if case == "two posted" else 0,
+                                         at="" if case == "off" else "21:45", hour=20 if case == "early" else 22)
+    assert studio._best_of_day(now) == 0 and not said
+    assert all(r["state"] != "ready" for r in data["renders"] if r["id"] == "a")

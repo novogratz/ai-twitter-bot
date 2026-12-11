@@ -33,15 +33,21 @@ life_prompt_file = "creative_life_prompt.md"
 # Trump or Jensen with their real voices" (19:07), after "crazy motions ... based on recent events in the world
 # around AI stuff" (11:35): two Grok Imagine slots a day, lunch and evening, each a clip on the day's AI news. The
 # dance, WoW Forever and daily series slots are off; their briefs and [series.*] tables stay for later.
+# 2026-12-10, 22:26, Benoit: "let's do more grok imagine post ... let's post the Best 2 grok imagine you have per Day,
+# ideally a dance with the si team": two SI-team dances on his songs (10:15, 17:15) join the sport play (12:45) and
+# the Elon fantasy episode (20:15); CREATIVE_IMAGINE_PER_DAY (2) still caps the posts, and from
+# CREATIVE_BEST_OF_DAY_AT the day's best clip turned down for its rating posts when fewer than two did.
 slots = [
   { clock = "05:00", kind = "news" },
   { clock = "06:50", kind = "life" },
   { clock = "07:40", kind = "news" },
   { clock = "09:05", kind = "news" },
+  { clock = "10:15", kind = "dance" },
   { clock = "10:45", kind = "news" },
   { clock = "12:45", kind = "sport" },
   { clock = "13:45", kind = "life" },
   { clock = "14:45", kind = "news" },
+  { clock = "17:15", kind = "dance" },
   { clock = "17:45", kind = "news" },
   { clock = "19:30", kind = "life" },
   { clock = "20:00", kind = "news" },
@@ -180,6 +186,9 @@ caption_frame = ["POV", "Elon and Optimus just", "Elon and Optimus", "in WoW For
 # and a film-news clip both came back with the original face (1/10). No scene, movie or trailer queries, and
 # every search leaves film and TV posts out.
 faceswap_queries = [
+# 2026-12-10, 22:08 and 22:26, Benoit in the lab group: "Please use mostly dance videos where we clearly see the face
+# of the danser", "every day let's find good solo dance like Michael": four solo-dance searches come first, and the
+# hockey, mixed-sports, flash-mob and dance-crew and league-soccer searches are gone; dances and songs are 13 of 20.
 # The Operator, 2026-12-08, 08:52: "focus on American meme not international we don't understand non English
 # languages": English clips (lang:en). 2026-12-09: "push more content on sports like Trump doing a basketball, a soccer
 # goal, a football americain thing, baseball etc, while they continue to sing or dance". 2026-12-10, 05:12: "please
@@ -192,6 +201,10 @@ faceswap_queries = [
 # and baseball joins the mixed-sports search. 15:00: from 13:00, 16 of 25 searches found no clip not tried before (the
 # same viral clips come back every day): talent-show auditions, street performers, flash mobs and dance crews, and
 # top-league soccer reach new ones.
+  "(\"solo dance\" OR \"dancing alone\" OR \"freestyle dance\" OR \"dance solo\" OR \"one man show\") (dance OR dancing OR dancer) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
+  "(\"michael jackson\" OR moonwalk OR \"smooth criminal\" OR \"billie jean\" OR \"beat it\") (dance OR dancing OR dancer OR dances) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
+  "(\"bedroom dance\" OR \"kitchen dance\" OR \"living room dance\" OR \"mirror dance\" OR \"dance in my room\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
+  "(dance OR dancing) (selfie OR \"front camera\" OR \"close up\" OR \"facing the camera\" OR \"face cam\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(dance OR dancing OR \"dance challenge\" OR choreography OR \"dance battle\" OR breakdance) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(dunk OR \"buzzer beater\" OR crossover OR \"game winner\" OR \"half court\" OR \"poster dunk\") basketball filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(singing OR sings OR \"hit the note\" OR vocals OR karaoke OR \"sang it\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
@@ -202,15 +215,11 @@ faceswap_queries = [
   "(touchdown OR \"one handed catch\" OR \"hail mary\" OR \"pick six\" OR \"kick return\" OR hurdle) football filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(\"hip hop dance\" OR krump OR popping OR \"freestyle dance\" OR \"dance cover\" OR moonwalk) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(concert OR \"live performance\" OR \"on stage\" OR \"crowd sings\" OR encore) (song OR singing OR sings) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "(goal OR \"what a goal\" OR \"between the legs\" OR lacrosse OR \"top shelf\" OR snipe OR \"game winner\") (hockey OR nhl) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(celebration OR \"celebration dance\" OR \"victory dance\" OR \"end zone\" OR \"goal celebration\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(\"alley oop\" OR \"windmill dunk\" OR \"tomahawk dunk\" OR \"ankle breaker\" OR \"logo three\") (nba OR \"college basketball\" OR basketball) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "(golf OR \"hole in one\" OR tennis OR \"trick shot\" OR skateboard OR \"parkour\" OR \"home run\" OR baseball) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(\"dance with\" OR \"dancing with\" OR \"cute dance\" OR \"perfect moves\" OR \"smooth moves\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(\"got talent\" OR audition OR \"talent show\" OR \"blind audition\" OR \"golden buzzer\") (sings OR singer OR singing OR dance OR dancer) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(\"street performer\" OR busker OR \"subway singer\" OR \"sang in public\" OR \"piano in public\" OR \"mall singer\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "(\"flash mob\" OR \"dance crew\" OR \"street dance\" OR \"dance battle\" OR \"halftime show\") filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
-  "(\"premier league\" OR \"champions league\" OR laliga OR \"serie a\" OR bundesliga OR mls) (goal OR skills OR nutmeg OR \"solo goal\" OR rabona) filter:native_video -filter:replies min_faves:5000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "filter:native_video -filter:replies min_faves:50000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
 ]
 faceswap_min_likes = 5000

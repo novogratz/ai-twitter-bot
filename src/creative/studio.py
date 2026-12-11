@@ -1082,7 +1082,7 @@ def run_studio_cycle():
     now = active_hours.now_local()
     # 0. Agent clips on Grok's side (CREATIVE_60FPS): post a ready one, or look at one due a check.
     if settings.get("CREATIVE_60FPS"):
-        done = _advance_renders(now)
+        done = _advance_renders(now) or _best_of_day(now)
         if done:
             return done
     # 1. A watched author's new original: answer it fast with a clip.
@@ -1161,6 +1161,39 @@ def run_studio_cycle():
         # A standalone clip carries the Grok credit line, as in the Operator's hits.
         return int(_make("imagine", idea, key, credit="" if idea.get("quote") else cfg.credit, track=track,
                          label=slot.kind))
+
+
+def _best_of_day(now) -> int:
+    """Benoit, 2026-12-10, 22:26: "let's post the Best 2 grok imagine you have per Day": that day every clip came under
+    the bar of 8 (sport 6 and 5, the Elon fantasy episode 6 twice) and none posted. From CREATIVE_BEST_OF_DAY_AT, while
+    fewer clips posted today than the day's ceiling and none renders, the day's best clip turned down only for its
+    rating (never one judged unsafe, with a narrator or a repeated line) is made ready again and posts as usual."""
+    at = settings.get("CREATIVE_BEST_OF_DAY_AT").strip()
+    try:
+        hour, minute = (int(part) for part in at.split(":"))
+    except ValueError:
+        return 0
+    if now.hour * 60 + now.minute < hour * 60 + minute:
+        return 0
+    if store.count_today("imagine", now) >= store.cap("imagine", now) or render_store.open_renders():
+        return 0
+    day, done, least = now.date().isoformat(), store.slots_done(now), settings.get("CREATIVE_BEST_OF_DAY_MIN")
+    pool = [row for row in render_store.renders()
+            if row.get("kind") == "imagine" and row.get("state") in ("rejected", "redone")
+            and str(row.get("started", ""))[:10] == day and row.get("slot") not in done
+            and str(row.get("review", "")).startswith("rated ") and int(row.get("rating") or 0) >= least
+            and (row.get("upscale_post") or row.get("post"))]
+    if not pool:
+        return 0
+    best = max(pool, key=lambda row: (int(row.get("rating") or 0), str(row.get("started", ""))))
+    render_store.update(best["id"], state="ready", note=f"best of the day ({best.get('rating')}/10)")
+    log.info("[STUDIO] Best clip of the day, %s/10, posts: %s | %r", best.get("rating"), best.get("url"),
+             best.get("caption"))
+    _event(f"best clip of the day ({best.get('rating')}/10) posts: {best.get('caption', '')}")
+    from . import lab_chat
+    lab_chat.say(f"🎬 Best Grok Imagine clip of the day ({best.get('rating')}/10) goes out, as Benoit asked (\"post the "
+                 f"best 2 per day\"): {best.get('caption', '')}\n{best.get('url', '')}")
+    return 1
 
 
 def _passing(why: str) -> bool:
