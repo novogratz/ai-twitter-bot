@@ -789,7 +789,8 @@ def _frame_refusal(lead: dict, person: str) -> str:
     etc. an action"; 09:00: "stop with the interview bullshit in japanese with a face swap or a soccer interview
     nobody is going to laugh about that": anyone just talking, and text in another language, are declined here.
     2026-12-10, 11:47: a stage clip whose post told of a woman slapped on stage and slut-shamed was rendered, then
-    refused by the review for its caption (1/10): the post's own text is read here too."""
+    refused by the review for its caption (1/10): the post's own text is read here too. 2026-12-11, 06:37: "I only want
+    dance clips I don't want sports stuff for ReDoThat": a clip that is not someone dancing is declined here."""
     import urllib.request
     poster = str(lead.get("poster") or "")
     if not settings.get("FACESWAP_FRAME_CHECK") or not poster.startswith("https://pbs.twimg.com/"):
@@ -810,8 +811,9 @@ def _frame_refusal(lead: dict, person: str) -> str:
             "sexual content or a sexual emoji or caption on screen; a child; violence, a tragedy, a protest or "
             "politics; no person at all; a screenshot, a static image or text filling the frame; someone just "
             "talking (an interview, a press conference, a podcast, a speech, a talk show or studio desk, someone "
-            "talking to the camera); on-screen text or captions in a language other than English. We want a "
-            "dance, a song or a sports play in action. Small or distant faces and several people are fine. "
+            "talking to the camera); on-screen text or captions in a language other than English; anything that is "
+            "not someone dancing (a sports play, a game, a goal, singing without dancing). We want a dance. Small or "
+            "distant faces and several people are fine. "
             "The post's own text is below; answer ok=false too when it mocks or shames someone, or tells of "
             "violence, sex, a tragedy or politics. Otherwise ok=true. why: a few plain words.\n"
             f"Post text: {' '.join(str(lead.get('text') or '').split())[:500] or '(none)'}")

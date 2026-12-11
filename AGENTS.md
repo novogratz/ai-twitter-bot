@@ -1,3 +1,13 @@
+2026-12-11, 07:05, face swaps of dances only; nothing posts under 9/10 — Benoit in the lab group at 06:37: "Like I said
+before I only want dance clips I don't want sports stuff for ReDoThat Also only post if it's a 9/10 same for grok
+imagine". creative.toml `faceswap_queries` holds twelve dance searches, solo dances first (the sport plays,
+celebrations, singing, lip-sync, concert, street-performer and 50K catch-all searches are gone), and the opening-frame
+check (`faceswap._frame_refusal`) declines a clip that is not someone dancing. Locally `FACESWAP_MIN_RATING=9` and
+`CREATIVE_MIN_RATING=9` (8), and `CREATIVE_BEST_OF_DAY_AT` is blank: the best clip of the day under the bar (December
+10, 23:20) no longer posts. His other asks of 06:39 to 06:50 (the painted face 20% smaller, on redothat's server; one
+automatic recipe for any video, two people and distant faces; "it feels like it's working much better with ref 2
+va") are redothat's, passed to the redothat session.
+
 2026-12-11, 05:40, a scene kept in other colours still follows its source; Trump's own likeness floor — At 05:19 an
 8/10 Trump remake of a Leverkusen celebration (4b35d9bd) kept the pitch, the staff and every move, and was refused
 twice: the source check of 04:55 read 22% (Viggle shifted its colours; colour match 0.40 to 0.60), and its likeness
