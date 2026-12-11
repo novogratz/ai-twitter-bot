@@ -20,6 +20,7 @@ A source is tried once for ever (faceswap_store) and posted once for ever (creat
 import json
 import random
 import re
+import subprocess
 import tempfile
 import time
 from datetime import datetime, timedelta
@@ -303,15 +304,64 @@ def review(path, person: str, source_text: str) -> dict:
             if not verdict:
                 return {"rating": 0, "post": False, "retry": True, "why": f"review unavailable ({type(exc).__name__})"}
     rating = int(verdict.get("rating") or 0)
+    alike = likeness(path, person)
     why = ("the remake has no sound: redothat returned the video without its audio track" if silent
            else "not safe to post" if verdict.get("safe") is not True
            else "the person does not come across well" if verdict.get("flattering") is not True
            else "the swap is not visible" if verdict.get("swap_visible") is not True
            else "the new face lands on a second person" if verdict.get("one_person") is False
-           else f"rated {rating}/10, below {settings.get('FACESWAP_MIN_RATING')}"
-           if rating < settings.get("FACESWAP_MIN_RATING") else "")
+           else _unlike(alike, person)
+           or (f"rated {rating}/10, below {settings.get('FACESWAP_MIN_RATING')}"
+               if rating < settings.get("FACESWAP_MIN_RATING") else ""))
     return {"rating": rating, "notes": str(verdict.get("notes") or ""), "suggestion": str(verdict.get("suggestion") or ""),
-            "post": not why, "why": why}
+            "post": not why, "why": why, "likeness": (alike or {}).get("median")}
+
+
+# 2026-12-10: the frame review never identifies anyone from a face, so it cannot tell whether the new face is the
+# person's. At 18:03 a 7/10 Elon remake posted that Benoit called "really bad quality… we don't recognize Elon"
+# (likeness 0.38), and at 20:21 a Ref2VA test kept the original player's face throughout and was still rated 7/10
+# (likeness -0.03). The likeness is measured with Kaia's ArcFace tools against the person's portrait.
+_LIKENESS_SAMPLES = 8     # under two seconds of faces the measure cannot judge, and never blocks
+
+
+def portrait(person: str):
+    folder = Path(state_store.root()) / "portraits"
+    return next((p for p in (folder / f"{person}.png", folder / f"{person}.jpg") if p.exists()), None)
+
+
+def likeness(path, person: str):
+    """{"sampled", "faced", "median", "values"} of the remake against `person`'s portrait; None when it cannot run."""
+    if not settings.get("FACESWAP_LIKENESS_MIN"):
+        return None
+    picture = portrait(person)
+    python = Path.home() / "ai-twitter-videos/.runtime/face-swap/venv/bin/python"
+    script = Path(__file__).resolve().parents[2] / "bin" / "faceswap_likeness.py"
+    if not picture or not python.exists():
+        log.info("[FACESWAP] Likeness not measured: no portrait of %s or no face-swap environment.", person)
+        return None
+    try:
+        done = subprocess.run([str(python), str(script), str(picture), str(path)], capture_output=True, text=True,
+                              timeout=600)
+        found = json.loads((done.stdout or "").strip().splitlines()[-1])
+    except Exception as exc:
+        log.info("[FACESWAP] Likeness not measured (%s).", type(exc).__name__)
+        return None
+    if found.get("error"):
+        log.info("[FACESWAP] Likeness not measured (%s).", found["error"])
+        return None
+    log.info("[FACESWAP] Likeness to %s: median %s over %s of %s samples; per sample: %s", person, found.get("median"),
+             found.get("faced"), found.get("sampled"), found.get("values"))
+    return found
+
+
+def _unlike(alike, person: str) -> str:
+    """Why the face does not pass as `person`; "" when it does or the measure cannot judge."""
+    least = settings.get("FACESWAP_LIKENESS_MIN")
+    if not least or not alike or (alike.get("faced") or 0) < _LIKENESS_SAMPLES or alike.get("median") is None:
+        return ""
+    if alike["median"] < least:
+        return f"the face does not look like {person} (likeness {alike['median']:.2f}, below {least:.2f})"
+    return ""
 
 
 def _video_only(path) -> dict:
