@@ -1,3 +1,17 @@
+2026-12-10, 23:20, the best two Grok Imagine clips of the day, SI-team dances back, solo-dance face swaps — Benoit
+in the lab group at 22:08 and 22:26: "Please use mostly dance vidéos where we clearly see the face of the danser for
+the redo that and use Trump or Elon", "let's do more replies - let's do more grok imagine post - improve the quality
+of it let's go let's post the Best 2 grok imagine you have per Day, ideally a dance with the si team - let's do more
+ReDoThat ... let's find good solo dance like Michael". That day no Grok Imagine clip posted: every one came under the
+bar of 8 (the sport play 6 and 5, the Elon fantasy episode 6 twice). creative.toml adds two SI-team dances on his songs
+(10:15, 17:15) beside the sport play and the episode; `CREATIVE_IMAGINE_PER_DAY` (2) still caps the posts. From
+`CREATIVE_BEST_OF_DAY_AT` (21:45 locally, blank off), while fewer clips posted today than that cap and none renders,
+`studio._best_of_day` makes the day's best clip turned down only for its rating (`CREATIVE_BEST_OF_DAY_MIN`, 6, never
+one judged unsafe, with a narrator or a repeated line, never a slot already posted) ready again, and it posts as usual.
+`faceswap_queries` opens with four solo-dance searches (solo and freestyle dances, Michael Jackson and the moonwalk,
+bedroom and kitchen dances, dances facing the camera); the hockey, mixed-sports (baseball, out of season), flash-mob and
+league-soccer searches are gone, and dances and songs are 13 of the 20.
+
 2026-12-10, 20:45, a face swap posts only when the face looks like its person — The remake review never identifies
 anyone from a face, so it could not see that a swap missed: at 18:03 a 7/10 Elon remake posted that Benoit called
 "really bad quality… we don't recognize Elon", and at 20:21 a Ref2VA test that kept the original player's face
