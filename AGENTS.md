@@ -7,7 +7,9 @@ bar of 8 (the sport play 6 and 5, the Elon fantasy episode 6 twice). creative.to
 (10:15, 17:15) beside the sport play and the episode; `CREATIVE_IMAGINE_PER_DAY` (2) still caps the posts. From
 `CREATIVE_BEST_OF_DAY_AT` (21:45 locally, blank off), while fewer clips posted today than that cap and none renders,
 `studio._best_of_day` makes the day's best clip turned down only for its rating (`CREATIVE_BEST_OF_DAY_MIN`, 6, never
-one judged unsafe, with a narrator or a repeated line, never a slot already posted) ready again, and it posts as usual.
+one judged unsafe, with a narrator or a repeated line, never a slot already posted) ready again, and it posts as usual;
+one not posted on its own day goes back to the turned-down clips (that night the second was made ready at 23:25,
+inside the 25 minutes after the first and five minutes before bedtime, and would have posted at the next wake).
 `faceswap_queries` opens with four solo-dance searches (solo and freestyle dances, Michael Jackson and the moonwalk,
 bedroom and kitchen dances, dances facing the camera); the hockey, mixed-sports (baseball, out of season), flash-mob and
 league-soccer searches are gone, and dances and songs are 13 of the 20.

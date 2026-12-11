@@ -694,6 +694,16 @@ _FIRST_LOOK_MINUTES = 12
 def _advance_renders(now) -> int:
     """Post a ready clip when the studio may post, else look at one clip that is due a check."""
     rows = render_store.open_renders()
+    # 2026-12-10, 23:25: the second best clip of the day was made ready at 23:25, inside the 25 minutes after the first
+    # (23:24) and five minutes before bedtime: it would have posted at the next morning's wake, one of that day's two.
+    # A best clip of the day posts on its own day or goes back to the turned-down clips.
+    for row in rows:
+        if (row.get("state") == "ready" and str(row.get("note", "")).startswith("best of the day")
+                and str(row.get("started", ""))[:10] != now.date().isoformat()):
+            render_store.update(row["id"], state="rejected", note="best of the day, not posted that day")
+            log.info("[STUDIO] Best clip of %s not posted that day; back with the turned-down clips: %s",
+                     str(row.get("started", ""))[:10], row.get("url"))
+    rows = [row for row in rows if render_store.get(row["id"]).get("state") in render_store.OPEN]
     for row in rows:
         if row.get("state") != "ready":
             continue
