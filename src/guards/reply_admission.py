@@ -186,6 +186,9 @@ def judge_thanks(url: str, draft: str, recent: tuple = (), *, coach: bool = Fals
     if not text or len(text) > chars or len(text.split()) > words or re.search(r"https?://|[@#]", text):
         return Verdict(Refusal.TEXT, f"a thank-you stays within {words} words and "
                                      f"{chars} characters, without links, mentions or hashtags", author)
+    if content_guard.wordless(text):
+        # 2026-12-12, Benoit: "Emoji-only comments Like them instead".
+        return Verdict(Refusal.TEXT, "an emoji alone is never sent as an answer; the comment is liked instead", author)
     fold = lambda value: re.sub(r"[^\w]", "", value.casefold())
     # "Dont spam": the same line never goes out twice in a row.
     if fold(text) and any(fold(text) == fold(previous) for previous in recent[:3]):

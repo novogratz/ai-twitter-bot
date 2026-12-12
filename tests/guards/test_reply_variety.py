@@ -48,9 +48,10 @@ def test_one_thumbs_up_in_four_sends_at_most(monkeypatch):
 
 def test_the_same_opening_as_two_of_the_last_ten_refuses(monkeypatch):
     draft = "That laptop part is the real headline here."
-    recent(monkeypatch, ["That pipeline is clean 🔥", "Wild timing", "THAT LAPTOP demo again!"])
+    recent(monkeypatch, ["That pipeline is clean 🔥", "THAT LAPTOP demo again!", "Wild timing", "Other one", "Third one"])
     assert reply_selection.structure_refusal(draft) == ""
-    recent(monkeypatch, ["That pipeline is clean 🔥", "Wild timing", "THAT LAPTOP demo again!", "that, laptop: yes"])
+    recent(monkeypatch, ["That pipeline is clean 🔥", "THAT LAPTOP demo again!", "that, laptop: yes", "Wild timing",
+                         "Other one", "Third one"])
     assert "opens like 2 of the last ten" in reply_selection.structure_refusal(draft)
     assert not admitted(draft)
     old = ["that laptop one", "That laptop two"] + [f"Different start number {n}" for n in range(10)]
@@ -100,3 +101,12 @@ def test_a_reply_that_restates_their_post_is_refused():
     assert "restates" in reply_selection.recap_refusal("Thirteen years of silence and then a clothing brand, somehow 😂", source)
     assert reply_selection.recap_refusal("ok I would still buy the hoodie 😂", source) == ""
     assert reply_selection.recap_refusal("lol same", source) == ""
+
+
+def test_the_same_first_word_as_one_of_the_last_three_refuses(monkeypatch):
+    """2026-12-12, Benoit: "Vary the language hard — Different openings, lengths, and structures"."""
+    draft = "Honestly that render is clean"
+    recent(monkeypatch, ["Honestly wild", "Another one", "Third one"])
+    assert "same word" in reply_selection.structure_refusal(draft)
+    recent(monkeypatch, ["Honestly wild", "Another one", "Third one", "Fourth one"])
+    assert reply_selection.structure_refusal(draft) == ""

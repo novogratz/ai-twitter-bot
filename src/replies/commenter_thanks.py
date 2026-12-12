@@ -17,10 +17,11 @@ from ..core import account, engagement_log, settings, work_priority
 from ..core.llm_client import Surface
 from ..core.logger import log
 from ..core.state_errors import StateUnreadable
-from ..guards import active_hours, growth_store, reply_admission
+from ..guards import active_hours, content_guard, growth_store, replied_store, reply_admission
 from ..guards.reply_admission import Refusal
 from ..guards.active_hours import OutsideActiveHours, require_active
 from ..x import growth_pages, scraper, search_budget, twitter_client, x_urls
+from ..x.twitter_client import LikeOutcome
 from . import reply_generator, reply_pipeline
 from .reply_generator import LanguageRule, Outcome, ReplyCall
 
@@ -41,8 +42,8 @@ Their comment (from @{author}): "{tweet_text}"
 - Your last answers were: {recent}. Vary them the way a person does.
 - No link, no @mention, no hashtag, no question that asks for engagement, no invented personal detail
   (where you live, family, plans), no claim about anything you cannot see in the two texts above.
-- Answer every friendly or neutral comment, even "lol", one emoji or a fan wishing the clip were real. A comment
-  that mentions politics in passing without taking a side gets a warm answer that stays off politics.
+- Answer every friendly or neutral comment, even "lol" or a fan wishing the clip were real. A comment that
+  mentions politics in passing without taking a side gets a warm answer that stays off politics.
 - Our posts are fun AI parody clips starring public figures (Elon, Trump, Obama, other leaders): a fan's friendly
   comment about the clip is not politics, even though the clip shows politicians. Answer it warmly.
 - If the comment itself is hostile, an insult, spam, sexual, takes a political side or attacks a politician or a
@@ -270,6 +271,16 @@ def run_thanks_cycle():
         if not page:
             skipped["not under our post or not loaded"] += 1
             continue  # a plain mention, a deeper thread, or a page that did not load
+        if content_guard.wordless(page["text"]):
+            # 2026-12-12, Benoit in the lab group: "Emoji-only comments Like them instead". Liked, never answered,
+            # and closed for good (the Replied store) once the like shows.
+            _done[url] = time.monotonic()
+            liked = twitter_client.heart_follow_up(url)
+            if liked or liked is LikeOutcome.ALREADY_LIKED:
+                replied_store.claim(url)
+                hearts += 1
+            skipped["emoji-only comment, liked"] += 1
+            continue
         previous = recent()
         fields = {
             "thanks_style": ("The Operator's style for these replies: " + profile.thanks_style) if profile.thanks_style else "",

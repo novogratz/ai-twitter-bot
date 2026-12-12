@@ -492,7 +492,10 @@ def test_a_coach_reply_reads_no_page_before_its_link(live, monkeypatch, settings
 
 @pytest.mark.parametrize("found, why", [({"follow_up": True}, "a reply to one of our Replies"),
                                         ({"already_replied": True}, "already answered"),
-                                        ({}, "not shown directly under one of our posts")])
+                                        ({}, "not shown directly under one of our posts"),
+                                        # 2026-12-12, Benoit: "Emoji-only comments Like them instead".
+                                        ({"url": COMMENT, "parent_url": "https://x.com/thesimaximalist/status/1",
+                                          "text": "😂😂🔥"}, "a comment of emoji alone")])
 def test_a_coach_comment_that_is_not_first_level_under_our_post_is_never_answered(live, monkeypatch, found, why,
                                                                                    caplog):
     """2026-12-10, Benoit: "dont reply on thread where people reply to your reply and we go to infinite loop". The coach

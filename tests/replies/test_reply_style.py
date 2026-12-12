@@ -57,12 +57,12 @@ def test_the_share_mix_follows_the_target_weights_and_uses_every_card():
 def test_every_card_asks_for_a_short_line_and_the_warm_ones_for_love():
     """2026-12-10, the Operator: "make the responses shorter and funnier, and responses need to show love"."""
     import re
-    numbers = {"nine": 9, "twelve": 12, "fourteen": 14, "eighteen": 18}
+    numbers = {"nine": 9, "ten": 10, "twelve": 12, "fourteen": 14, "eighteen": 18}
     for card in reply_style.CARDS:
         limits = [numbers[word] for word in re.findall(r"(?:at most|to) (\w+)(?: words)?", card.direction)
                   if word in numbers]
         assert limits and max(limits) <= 18, card.name
-    assert "love" in reply_style._BY_NAME["tiny"].direction and "love" in reply_style._BY_NAME["medium"].direction
+    assert "love" in reply_style._BY_NAME["medium"].direction
 
 
 def test_the_same_card_never_comes_twice_in_a_row():
@@ -110,7 +110,8 @@ def test_a_recent_thumbs_up_is_avoided_even_outside_the_emoji_window(monkeypatch
 def test_every_card_states_its_emoji_rule(name):
     text = reply_style.render(reply_style.card(name))
     assert text.startswith("STYLE FOR THIS REPLY") and "Emoji:" in text and "never SKIP just" in text
-    assert ("Exactly one emoji" in text) is (name == "tiny")
+    # 2026-12-12, Benoit: "Make every reply specific": no card asks for an emoji, every card names one concrete thing.
+    assert "Exactly one emoji" not in text and "BE SPECIFIC" in text and "love this" in text
 
 
 def test_watched_and_non_broad_drafts_get_no_card(monkeypatch, settings_override):

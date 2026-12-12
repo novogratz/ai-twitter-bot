@@ -279,12 +279,15 @@ def _words(text):
 
 
 def structure_refusal(text, recent=None):
-    """Same opening as two of the last ten confirmed Replies, or the same three-word
-    ending as any of the last thirty: the shapes that made the account read as a bot."""
+    """Same opening as two of the last ten confirmed Replies, the same first word as one of the last three, or the same
+    three-word ending as any of the last thirty: the shapes that made the account read as a bot. 2026-12-12, Benoit:
+    "Vary the language hard — Different openings, lengths, and structures. No repeating patterns"."""
     words = _words(text)
     if recent is None:
         recent = engagement_log.recent_replies(30)
     recent = list(recent)[-30:]
+    if words and any(_words(prior)[:1] == words[:1] for prior in recent[-3:]):
+        return f"starts with the same word as one of the three most recent Replies ({words[0]!r}); start differently"
     if len(words) >= 2:
         same = sum(_words(prior)[:2] == words[:2] for prior in recent[-10:])
         if same >= 2:
@@ -329,6 +332,23 @@ _STOP = set("a an and are as at be been but by can could did do does for from ha
             "what when will with would you your yours really very still somehow honestly ok okay lol".split())
 
 
+# Praise that fits any post (2026-12-12, Benoit: "Generic "love this / fire / banger" style replies get filtered more
+# easily"). A Reply made only of these words, the stop words and emoji names nothing of the post it answers.
+_GENERIC = set("love loving loved this that it fire banger bangers amazing awesome great cool nice insane wild incredible "
+               "beautiful gorgeous stunning wow omg yes yess yesss sick crazy lit legendary legend epic perfect perfection "
+               "absolutely totally vibe vibes energy damn goat w huge massive best ever iconic masterpiece chef kiss "
+               "clean fantastic brilliant stellar solid dope hype hyped obsessed need needed want more here for us "
+               "good so such one post work job content keep going up all time literally simply truly".split())
+
+
+def generic_refusal(text: str) -> str:
+    """A Reply that names nothing of its post: only generic praise words, stop words and emoji."""
+    words = [w for w in _words(text) if w not in _STOP]
+    if words and all(w in _GENERIC for w in words):
+        return "generic praise that fits any post; name one concrete thing of THIS post"
+    return ""
+
+
 def recap_refusal(text: str, source: str) -> str:
     """A Reply that mostly restates the author's own post (2026-12-04: "Thirteen years of silence and
     then a clothing brand, somehow 😂" on a post about exactly that)."""
@@ -345,6 +365,10 @@ def text_refusal(author, text, *, url="", coach=False):
     if normalized and any(row.get("status") == "pending" and
             re.findall(r"\w+", row.get("text", "").casefold()) == normalized for row in recent_sends()[:100]):
         return "same wording as a recent unresolved Reply submission"
+    from . import content_guard
+    if content_guard.wordless(text):
+        # 2026-12-12, Benoit: "Emoji-only comments Like them instead": an emoji alone is a like, never a Reply.
+        return "an emoji alone is never sent as a Reply; the post is liked instead"
     if coach:
         # 2026-12-09: the coach's exact line ("follow everything the coach says"): the style rules written for our
         # own drafts (analyst shapes, hearts, thumbs, sentences) refused three of its lines that morning. It keeps
@@ -369,6 +393,8 @@ def text_refusal(author, text, *, url="", coach=False):
             return why
         if not watched and ROBOTIC.search(text):
             return "sounds like an analyst or a press release, not a person"
+        if not watched and (why := generic_refusal(text)):
+            return why
         if not watched and url and (why := recap_refusal(text, _sources.get(url, {}).get("text", ""))):
             return why
     else:

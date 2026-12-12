@@ -33,11 +33,14 @@ class Card:
 # 3. Be consistent with your community". Every card adds something.
 # 2026-12-10, 09:00, the Operator: "reply more per day and sound more human, make the responses shorter and funnier,
 # and responses need to show love to the other people". Short, funny and loving lead; the analysis cards are rare.
+# 2026-12-12, 15:29, Benoit in the lab group: "Make every reply specific — Reference something concrete from the
+# video/post (a detail, line, visual, or reaction only that content would prompt). Generic "love this / fire /
+# banger" style replies get filtered more easily", "Vary the language hard — Different openings, lengths, and
+# structures". No card asks for an emoji any more, and every card names one concrete thing of THIS post (`SPECIFIC`).
 CARDS = (
-    Card("tiny", 22, "one",
-         "QUICK: one casual line of four to nine words plus one emoji that shows them love about THIS post (hype "
-         "what they made or said, cheer them on), like a text to a friend you adore. Never a lone adjective or a "
-         "bare emoji."),
+    Card("tiny", 22, "optional",
+         "QUICK: one casual line of five to ten words about one concrete thing in THIS post, like a text to a friend "
+         "you adore. Never a lone adjective or a bare emoji."),
     Card("short", 22, "optional",
          "SHORT: one casual line, five to twelve words, warm and specific about THIS post, the way you'd say it out "
          "loud to someone you like."),
@@ -151,6 +154,12 @@ def styled(fields: dict, url: str, *, exclude=()) -> dict:
     return {**fields, "style": chosen.name, "style_card": render(chosen, avoid=avoid)}
 
 
+SPECIFIC = ("BE SPECIFIC: name one concrete thing only THIS post has (a detail, a line they wrote, something in the "
+            "picture or the clip, a number, the reaction it gives you) so the reply could not sit under any other post. "
+            "Never generic praise: no \"love this\", \"fire\", \"banger\", \"so good\", \"amazing\", \"W\". Start "
+            "differently from your last replies and change the length and the shape (a joke, a question, a reaction, an "
+            "opinion).")
+
 HUMAN = ("SOUND HUMAN: write it the way a real person types on X, fast and casual. Contractions, fragments "
          "and plain words are good; starting with something like \"ok\", \"wait\", \"lol\", \"honestly\" or \"omg\" "
          "is fine now and then, never the same one twice in a row. Never sound like an analyst, a press "
@@ -179,6 +188,7 @@ def render(chosen: Card, *, avoid=(), heart_note: str = "") -> str:
         "STYLE FOR THIS REPLY (you vary like a real person; the post's intent still decides): "
         + chosen.direction,
         "Emoji: " + emoji + ".",
+        SPECIFIC,
         HUMAN,
     ]
     if avoided:
