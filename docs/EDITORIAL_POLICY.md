@@ -1,5 +1,12 @@
 # Editorial policy — November 20, 2026
 
+2026-12-12, 18:55, more Replies, still specific — Benoit in the lab group at 18:53: "Can you push harder and do more
+replies on X just be smarter in how you reply". From 18:25 to 18:55 the bot sent 6 ordinary Replies and 8 coach Replies,
+one every two minutes: the spacing of 15:50 was the limit, and 748 had gone out by 18:54 against the cap of 900.
+Locally `MIN_SECONDS_BETWEEN_REPLIES=45` and `REPLY_JITTER_SECONDS=45` (75 and 75), about 50 an hour,
+`MAX_REPLIES_PER_DAY=1200` (900), targets 700 to 1,000 (400 to 600). Every rule of 15:50 on what a Reply says stays:
+one concrete thing only that post has, no generic praise, no repeated opening, no emoji alone, emoji-only comments liked.
+
 2026-12-12, 15:50, fewer, specific Replies; an emoji-only comment gets a like — Benoit in the lab group at 15:29 and
 15:33, passing on advice after one of our comments was filtered: "Slow the pace — Avoid commenting on many posts in a
 short window. Space them out", "Make every reply specific — Reference something concrete from the video/post ...

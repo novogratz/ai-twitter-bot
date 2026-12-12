@@ -1,3 +1,10 @@
+2026-12-12, 18:55, more Replies, still specific — Benoit in the lab group at 18:53: "Can you push harder and do more
+replies on X just be smarter in how you reply". From 18:25 to 18:55 the bot sent 6 ordinary Replies and 8 coach Replies,
+one every two minutes: the spacing of 15:50 was the limit, and 748 had gone out by 18:54 against the cap of 900.
+Locally `MIN_SECONDS_BETWEEN_REPLIES=45` and `REPLY_JITTER_SECONDS=45` (75 and 75), about 50 an hour,
+`MAX_REPLIES_PER_DAY=1200` (900), targets 700 to 1,000 (400 to 600). Every rule of 15:50 on what a Reply says stays:
+one concrete thing only that post has, no generic praise, no repeated opening, no emoji alone, emoji-only comments liked.
+
 2026-12-12, 18:10, files sent in the lab group are kept — At 17:43-17:44 Benoit sent Kaia's two guides for the agent
 ("give it the whole file", "Guide: replacing a person in a video") as documents without a caption, and the poller kept
 only messages with text: both files were dropped and the update offset moved past them for good. A document now goes
