@@ -232,6 +232,28 @@ def test_replies_under_our_most_commented_post_are_answered_before_the_mentions_
     assert len(searched) == 1 and len(listed) == 2                       # search kept half an hour, lists read every 15 min
 
 
+def test_a_search_x_refuses_keeps_the_last_list_and_is_tried_again(monkeypatch, settings_override):
+    """2026-12-12, 05:01 and 05:33: X's search limit refused the search for our commented posts and its empty answer
+    was kept half an hour as "0 post(s) of ours with comments": no comment under our posts was read for two hours."""
+    from src.x import search_budget
+    clock = [10_000.0]
+    monkeypatch.setattr(commenter_thanks.time, "monotonic", lambda: clock[0])
+    commenter_thanks._POSTS.update(urls=[POST], at=clock[0])
+    searched = []
+    monkeypatch.setattr(commenter_thanks.scraper, "scrape_x_search", lambda query, **k: searched.append(query) or [])
+    clock[0] += commenter_thanks._POSTS_SECONDS + 1
+    waits = ["33 of 44 searches used in the last 15 minutes"]
+    purposes = []
+    monkeypatch.setattr(search_budget, "refusal", lambda cost=1: purposes.append(search_budget.replying()) or waits[0])
+    assert commenter_thanks.commented_posts() == [POST] and searched == []      # refused: the last list is kept
+    assert purposes == [True]                                                     # and it waits as a Reply search
+    waits[0] = ""
+    assert commenter_thanks.commented_posts() == [POST] and len(searched) == 1  # tried at the next pass; an empty
+    assert commenter_thanks._POSTS["at"] < clock[0]                              # answer is not kept for half an hour
+    monkeypatch.setattr(commenter_thanks.scraper, "scrape_x_search", lambda query, **k: [{"url": POST, "replies": 9}])
+    assert commenter_thanks.commented_posts() == [POST] and commenter_thanks._POSTS["at"] == clock[0]
+
+
 def test_the_mentions_tab_is_not_read_when_our_posts_fill_the_pass(thanking, monkeypatch, settings_override):
     settings_override(THANKS_PER_CYCLE=1)
     under = "https://x.com/fan/status/2129066796330426811"
