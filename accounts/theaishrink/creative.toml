@@ -208,7 +208,9 @@ faceswap_queries = [
   "(\"viral dance\" OR \"new dance\" OR \"dance video\" OR \"he can dance\" OR \"she can dance\") filter:native_video -filter:replies min_faves:2000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(\"dad dance\" OR \"grandpa dancing\" OR \"old man dancing\" OR \"dance moves\" OR \"funny dance\") filter:native_video -filter:replies min_faves:2000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
 ]
-faceswap_min_likes = 5000
+# 2026-12-12, 09:25: the searches ask for 2,000 likes since 09:00 (#614), and this floor still dropped them
+# ("under the like floor" 8 in one search); it follows them.
+faceswap_min_likes = 2000
 # Whom each new remake shows, in turn. 2026-12-05: Trump's two posted swaps worked; the Operator deleted the
 # Jensen one ("this is shit Jensen doesn't look like Jensen"), and Elon's and Dario's did not pass the review
 # (0 of 3, 0 of 2): Trump three times in six, each of the others once.
