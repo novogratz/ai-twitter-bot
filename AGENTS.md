@@ -1,3 +1,11 @@
+2026-12-12, 12:10, a redothat sign-out holds face swaps instead of declining clips — Safari's redothat session
+ended about 07:11: every redothat page went to auth.redothat.ai's "Se connecter" form. The steps read only redothat.ai,
+so each start ended "remake page did not open", a passing problem: seven clips rested six hours, btsdaily77's dance
+met it twice and was declined for good, and eight sign-in tabs piled up. `redothat._open` now looks for a page on
+the sign-in form when its page never loads, closes those tabs and raises `SignedOut`; the face-swap job then holds a
+quarter of an hour (`faceswap_hold.json`, "redothat signed out in Safari"), keeps the clip in hand, and tells the lab
+group once an hour. Nobody types the password but the Operator or Pierre.
+
 2026-12-12, 09:45, a coach pick that is a comment is answered as one — The coach's "Still open from earlier, checked
 live" list tags comments with their own words ("worm's-eye view comment", a quote of the comment, nothing) instead of
 "comment", so four of them (three under our posts, one deeper) were read as posts: the source reader reads no reply,

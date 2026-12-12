@@ -89,6 +89,30 @@ def held() -> str:
 
 
 def run_faceswap_cycle() -> None:
+    from ..x import redothat
+    try:
+        _cycle()
+    except redothat.SignedOut as exc:
+        _signed_out(exc)
+
+
+_SIGNED_OUT_WAIT = 15 * 60
+_signed_out_told = {"at": 0.0}
+
+
+def _signed_out(exc) -> None:
+    """redothat's session in Safari ended: nothing starts, checks or posts for a quarter of an hour, and the lab group
+    hears it once an hour. The clip in hand is neither rested nor declined (2026-12-12: a logout from about 07:11
+    ended every start as "remake page did not open", and a clip that met it twice was declined for good)."""
+    HOLD.write({"until": time.time() + _SIGNED_OUT_WAIT, "by": "redothat signed out in Safari"})
+    log.warning("[FACESWAP] %s; face swaps wait %d min.", exc, _SIGNED_OUT_WAIT // 60)
+    if time.time() - _signed_out_told["at"] >= 3600:
+        _signed_out_told["at"] = time.time()
+        lab_chat.say("⚠️ redothat.ai is signed out in Safari: face swaps wait until someone logs in again "
+                     "(I never type the password).")
+
+
+def _cycle() -> None:
     if not settings.get("FACESWAP_ENABLED") or not active_hours.may_act():
         return
     if who := held():
@@ -165,6 +189,8 @@ def _finish(job: dict) -> None:
     folder = Path(CLIPS)
     try:
         path = redothat.download(job["id"], folder)
+    except redothat.SignedOut:
+        raise
     except redothat.RedothatError as exc:
         log.info("[FACESWAP] Download of %s failed (%s); retried at the next check.", job["id"], exc)
         return
@@ -221,6 +247,8 @@ def _rate_on_site(job: dict) -> bool:
     from ..x import redothat
     try:
         ok = redothat.rate(job["id"], job["rating"], _site_comment(job))
+    except redothat.SignedOut:
+        raise
     except Exception as exc:
         log.info("[FACESWAP] Rating %s on redothat failed (%s).", job["id"], exc)
         ok = False
@@ -749,6 +777,8 @@ def _start(cfg) -> bool:
             if start is not None:
                 link = f"{link}#t={start:g}"
             started = redothat.submit(link, profile, max_seconds=longest)
+        except redothat.SignedOut:
+            raise
         except redothat.RedothatError as exc:
             key = x_urls.canonical_status_url(lead["url"]) or lead["url"]
             if _PASSING.search(str(exc)) and key not in _resting:

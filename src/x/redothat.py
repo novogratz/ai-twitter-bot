@@ -32,6 +32,27 @@ class RedothatError(Exception):
     """The remake was not started, or its result is not available: nothing to post."""
 
 
+class SignedOut(RedothatError):
+    """redothat sent its page to its sign-in form: Safari's session ended and someone must log in again. Not a
+    problem of the clip: the face-swap job waits instead of declining it."""
+
+
+AUTH = "https://auth.redothat.ai"
+
+
+def _signed_out() -> bool:
+    """True when a redothat page landed on its sign-in form; those tabs are closed. 2026-12-12: Safari's redothat
+    session ended about 07:11, every page went to auth.redothat.ai's "Se connecter" form, the steps read only
+    redothat.ai and saw a page that "did not open", eight sign-in tabs piled up, and clips were declined for it."""
+    raw = safari._run_js("JSON.stringify('ok')", 8, log_prefix="[FACESWAP]", target_prefix=AUTH)
+    if not raw or raw == "__no_tab__":
+        return False
+    for _ in range(12):
+        if not safari.close_background_tab(AUTH + "/"):
+            break
+    return True
+
+
 def _js(script: str, timeout: int = 12):
     raw = safari._run_js(script, timeout, log_prefix="[FACESWAP]", target_prefix=HOST)
     if raw == "__no_tab__":
@@ -70,6 +91,8 @@ def _open(url: str) -> bool:
         if isinstance(here, list) and len(here) == 2 and str(here[0]).startswith(url) and here[1] == "complete":
             return True
     _close_tab(url)      # a page that never loaded is not left open for the next step to wait on
+    if _signed_out():
+        raise SignedOut("redothat is signed out in Safari: someone must log in again")
     return False
 
 
