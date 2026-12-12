@@ -6,8 +6,10 @@ short window. Space them out", "Make every reply specific — Reference somethin
 Generic "love this / fire / banger" style replies get filtered more easily", "Vary the language hard — Different
 openings, lengths, and structures", "Prioritize original posts over heavy commenting", then "Also Emoji-only comments
 Like them instead" and "Implement all changed then restart bot". This reverses the push for 1,000+ Replies a day.
-- Pace: locally `MIN_SECONDS_BETWEEN_REPLIES=75` and `REPLY_JITTER_SECONDS=75` (12 and 10), `MAX_REPLIES_PER_DAY=600`
-  (1,400), targets 400 to 600 (1,000 to 1,400). Comment answers and the coach keep their place first in the queue.
+- Pace: locally `MIN_SECONDS_BETWEEN_REPLIES=75` and `REPLY_JITTER_SECONDS=75` (12 and 10), about 30 an hour,
+  `MAX_REPLIES_PER_DAY=900` (1,400), targets 400 to 600 (1,000 to 1,400). Comment answers and the coach keep their place
+  first in the queue. (A cap of 600, loaded at 15:55, refused every Reply and comment answer: 685 had gone out that
+  day already. The spacing does the slowing; the cap stays above a day at that pace.)
 - Specific: every style card names one concrete thing only that post has (`reply_style.SPECIFIC`), and no card asks for
   an emoji any more; an ordinary Reply made only of generic praise, stop words and emoji is refused
   (`reply_selection.generic_refusal`, one rewrite as for any text refusal).
