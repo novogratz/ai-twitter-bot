@@ -174,7 +174,12 @@ def _post_comments(now) -> list:
             continue
         growth_store.mark_list_read(key)
         read += 1
-        found = growth_pages.comments(post)
+        # 2026-12-12, 13:55-15:25: no comment answered in 90 minutes. This list read ran at routine priority, which X's
+        # page budget refuses from 55 of 85 loads; the Reply lanes kept the count above that ("X page waits (61 of
+        # 85)", then "The page of <our post> did not open" five times). Comments on our posts come first (Benoit,
+        # 2026-12-06): the list is read as the comment pages already are, at Reply priority.
+        with work_priority.scope(work_priority.REPLY):
+            found = growth_pages.comments(post)
         young = [url for url in found if (age := x_urls.age(url)) is not None and timedelta(0) <= age <= maximum_age]
         if not young:
             _QUIET[key] = time.monotonic() + _QUIET_SECONDS
@@ -189,7 +194,9 @@ def _candidates(now):
     """Replies under our commented posts first, then the mentions tab, read only when the pass still has room."""
     yield from _post_comments(now)
     yield ""  # the pass checks its room here, before the generator reads the mentions tab
-    for tweet in scraper.scrape_mentions(max_tweets=60):  # a viral post's first-level comments sit among many nested ones
+    with work_priority.scope(work_priority.REPLY):  # read at Reply priority too (2026-12-12, see `_post_comments`)
+        mentions = scraper.scrape_mentions(max_tweets=60)  # a viral post's first-level comments sit among many nested ones
+    for tweet in mentions:
         yield tweet.get("url", "")
 
 
