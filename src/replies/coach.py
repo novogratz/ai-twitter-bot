@@ -518,6 +518,14 @@ def _answer(action, budget) -> str:
         with work_priority.scope(PRIORITY):
             page = twitter_client.read_reply_source(url)
         if not page or not page.get("text"):
+            # 2026-12-12, 09:29-09:35: four rows of the coach's "Still open from earlier, checked live" list were
+            # comments (three under our posts, one deeper), tagged with their own words instead of "comment"; the
+            # source reader refuses a reply, so each was read twice as a post and dropped, report after report.
+            # A pick unreadable a second time goes the comment way: answered when it is a first-level comment under
+            # a post of ours, liked only otherwise.
+            if _tries.get(_key(action), 0) >= 1:
+                log.info("[COACH] Picked post unreadable again; taken as a comment: %s", url)
+                return _comment(action, budget)
             log.info("[COACH] Picked post unreadable: %s", url)
             return _failed(action)
         if why := reply_selection.source_refusal(url, page["text"]):

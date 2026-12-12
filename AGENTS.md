@@ -1,3 +1,10 @@
+2026-12-12, 09:45, a coach pick that is a comment is answered as one — The coach's "Still open from earlier, checked
+live" list tags comments with their own words ("worm's-eye view comment", a quote of the comment, nothing) instead of
+"comment", so four of them (three under our posts, one deeper) were read as posts: the source reader reads no reply,
+each was refused twice and dropped, report after report (29 "Picked post unreadable" by 09:35). A pick unreadable a
+second time now goes the comment way (`coach._comment`): answered when it is a first-level comment under a post of
+ours, liked only otherwise.
+
 2026-12-12, 09:00, dance searches from 2,000 likes — From 04:30 to 08:55, 92 of 101 face-swap searches found no
 usable clip (the same viral dances, all tried before, and clips past 30 s) and one remake started. creative.toml
 `faceswap_queries` asks for 2,000 likes instead of 5,000: more new dances reach the opening-frame check, and only a

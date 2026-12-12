@@ -717,3 +717,21 @@ def test_an_older_comment_row_is_a_comment():
     found = {a["url"]: a for a in coach.actions(report)}
     assert found["https://x.com/jeffxmemes/status/2130684452099571988"]["kind"] == "comment"
     assert found["https://x.com/sama/status/2130684452099571999"]["kind"] == "post"
+
+
+def test_a_pick_unreadable_twice_as_a_post_is_taken_as_a_comment(following, monkeypatch):
+    """2026-12-12, 09:29-09:35: the coach's "Still open from earlier" rows tagged four comments with their own words
+    ("worm's-eye view comment", a quote of the comment), so they were read as posts, refused by the source reader
+    (it reads no reply) twice each and dropped, report after report. The second refusal now takes the comment way."""
+    monkeypatch.setattr(coach.twitter_client, "read_reply_source", lambda url: {})
+    comments = []
+    monkeypatch.setattr(coach.twitter_client, "coach_reply",
+                        lambda url, href, **kw: comments.append(kw["comment"]) or _Done("shipped"))
+    url = "https://x.com/vibequirklabs/status/2131742064304140530"
+    action = {"kind": "post", "url": url, "reply": "Shoot from the ground and anyone looks ten feet tall",
+              "reply_href": "https://x.com/intent/post?text=Shoot&in_reply_to=2131742064304140530",
+              "like": True, "like_href": "https://x.com/intent/like?tweet_id=2131742064304140530"}
+    budget = {"replies": 5, "likes": 5, "sent": 0, "liked": 0}
+    assert coach._answer(action, budget) == "retry" and comments == []       # first refusal: tried once more
+    assert coach._answer(action, budget) == "done" and comments == [True]    # second: the comment way, answered
+    assert following == [("like", url)]                                        # liked first, as every coach Reply
