@@ -2866,9 +2866,12 @@ def coach_reply(status_url: str, reply_href: str, *, comment: bool, recent: tupl
         if not comment:
             return None
         found = read_comment(target)
-        if found.get("url") and found.get("parent_url"):
+        from ..guards import content_guard
+        if found.get("url") and found.get("parent_url") and not content_guard.wordless(found.get("text", "x")):
             return None
-        why = ("a reply to one of our Replies or a deeper turn" if found.get("follow_up")
+        # 2026-12-12, Benoit: "Emoji-only comments Like them instead": a comment of emoji alone is liked only.
+        why = ("a comment of emoji alone" if found.get("url") and found.get("parent_url")
+               else "a reply to one of our Replies or a deeper turn" if found.get("follow_up")
                else "already answered" if found.get("already_replied")
                else "not shown directly under one of our posts")
         log.info("[COACH] Comment not answered (%s); liked only: %s", why, target)

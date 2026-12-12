@@ -89,7 +89,7 @@ def test_expanded_source_is_readmitted_before_model(monkeypatch, suffix, likes):
         assert review_store.opted_out("artist")
 
 
-@pytest.mark.parametrize("text", ["❤️", "Love it", "Love this idea", "Lovely concept"])
+@pytest.mark.parametrize("text", ["Love this idea", "Lovely concept"])
 def test_fresh_ordinary_art_allows_brief_warmth_without_borrowing_it_for_help(text):
     reply_selection.remember(url(), TEXT, "artist", {"has_video": True})
     assert reply_admission.judge_text("artist", text, manual_review=True, source_url=url())
@@ -97,6 +97,16 @@ def test_fresh_ordinary_art_allows_brief_warmth_without_borrowing_it_for_help(te
     assert not reply_selection.simple_reaction(url(), text)
     assert not reply_admission.judge_text("artist", "❤️", manual_review=True, source_url=url())
     assert not reply_admission.judge_text("artist", "❤️", manual_review=True)
+
+
+@pytest.mark.parametrize("text", ["❤️", "🔥🔥", "Love it", "This is fire 🔥", "Banger", "So good"])
+def test_an_emoji_alone_or_generic_praise_is_never_a_reply(text):
+    """2026-12-12, Benoit in the lab group: "Make every reply specific ... Generic "love this / fire / banger" style
+    replies get filtered more easily", "Emoji-only comments Like them instead"."""
+    reply_selection.remember(url(), TEXT, "artist", {"has_video": True})
+    verdict = reply_admission.judge_text("artist", text, manual_review=True, source_url=url())
+    assert not verdict and ("emoji alone" in verdict.reason or "generic praise" in verdict.reason)
+    assert reply_admission.judge_text("artist", "That neon city at 0:04 is unreal 🔥", manual_review=True, source_url=url())
 
 
 @pytest.mark.parametrize("text", ["Great job", "Beautiful", "Facts", "Amazing", "Cool"])

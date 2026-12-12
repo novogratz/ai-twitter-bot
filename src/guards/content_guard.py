@@ -433,6 +433,14 @@ _LAZY_REPLIES = {
 }
 
 
+_EMOJI_OR_FACE = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF]|(?<!\\w)[:;]-?[)(dDpP](?!\\w)")
+
+
+def wordless(text: str) -> bool:
+    """Only emoji, faces or punctuation, no word at all (2026-12-12, Benoit: "Emoji-only comments Like them instead")."""
+    return not re.search(r"\w", _EMOJI_OR_FACE.sub("", text or ""))
+
+
 def _is_lazy_reply(text: str) -> bool:
     stripped = _ASCII_FACE.sub(" ", text or "").strip()
     if len(stripped) < settings.get("REPLY_MIN_CHARS"):

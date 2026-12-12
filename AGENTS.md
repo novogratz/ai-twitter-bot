@@ -1,3 +1,20 @@
+2026-12-12, 15:50, fewer, specific Replies; an emoji-only comment gets a like — Benoit in the lab group at 15:29 and
+15:33, passing on advice after one of our comments was filtered: "Slow the pace — Avoid commenting on many posts in a
+short window. Space them out", "Make every reply specific — Reference something concrete from the video/post ...
+Generic "love this / fire / banger" style replies get filtered more easily", "Vary the language hard — Different
+openings, lengths, and structures", "Prioritize original posts over heavy commenting", then "Also Emoji-only comments
+Like them instead" and "Implement all changed then restart bot". This reverses the push for 1,000+ Replies a day.
+- Pace: locally `MIN_SECONDS_BETWEEN_REPLIES=75` and `REPLY_JITTER_SECONDS=75` (12 and 10), `MAX_REPLIES_PER_DAY=600`
+  (1,400), targets 400 to 600 (1,000 to 1,400). Comment answers and the coach keep their place first in the queue.
+- Specific: every style card names one concrete thing only that post has (`reply_style.SPECIFIC`), and no card asks for
+  an emoji any more; an ordinary Reply made only of generic praise, stop words and emoji is refused
+  (`reply_selection.generic_refusal`, one rewrite as for any text refusal).
+- Openings: a Reply may not start with the first word of one of the last three (`structure_refusal`).
+- Emoji alone: no Reply or comment answer, the coach's lines included, is ever only emoji (`reply_style.wordless`); a
+  comment under our post that is only emoji is liked and closed in the Replied store, never answered, and the coach's
+  emoji-only comments are liked only (`twitter_client.coach_reply`).
+- Benoit's "check your account status" (x.com/i/under_the_hood) is his to read while logged in.
+
 2026-12-12, 15:30, the comments under our posts are read at Reply priority — From 13:55 to 15:25 no comment was
 answered: the list of comments under our post (`growth_pages.comments`) and the mentions tab were read at routine
 priority, which X's page budget refuses from 55 of 85 loads, and the Reply lanes kept the count above that ("X page
