@@ -1950,3 +1950,53 @@ def test_the_live_like_floor_never_drops_what_its_own_searches_ask_for():
     cfg = config.load()
     asked = [int(m) for q in cfg.faceswap_queries for m in re.findall(r"min_faves:(\d+)", q)]
     assert asked and cfg.faceswap_min_likes <= min(asked)
+
+
+def test_a_page_sent_to_the_sign_in_form_is_a_sign_out_and_its_tabs_are_closed(monkeypatch):
+    """2026-12-12: Safari's redothat session ended about 07:11; every page went to auth.redothat.ai's "Se connecter"
+    form, the steps read only redothat.ai and saw "remake page did not open", and eight sign-in tabs piled up."""
+    from src.x import redothat
+    signin = ["https://auth.redothat.ai/if/flow/redothat-authentification/?next=a"] * 3
+    calls, closed = [], []
+
+    def run_js(script, timeout=15, **kw):
+        calls.append(kw.get("target_prefix"))
+        if kw.get("target_prefix") == redothat.AUTH:
+            return '"ok"' if signin else "__no_tab__"
+        return "__no_tab__"                                    # no redothat.ai tab: the new one went to the sign-in form
+    monkeypatch.setattr(redothat.safari, "_run_js", run_js)
+    monkeypatch.setattr(redothat.safari, "open_background_tab", lambda url: True)
+    monkeypatch.setattr(redothat.safari, "close_background_tab",
+                        lambda prefix: (closed.append(prefix), signin.pop()) and True if prefix.startswith(redothat.AUTH) and signin else False)
+    clock = [0.0]
+    monkeypatch.setattr(redothat.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(redothat.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s))
+    with pytest.raises(redothat.SignedOut):
+        redothat._open("https://redothat.ai/remake")
+    assert signin == [] and len([p for p in closed if p.startswith(redothat.AUTH)]) == 3
+    from src.creative import faceswap
+    assert not faceswap._PASSING.search("redothat is signed out in Safari: someone must log in again")
+
+
+def test_a_sign_out_holds_face_swaps_tells_the_lab_and_keeps_the_clip(clock, monkeypatch):
+    """The clip that met the sign-out is neither rested nor declined (2026-12-12: btsdaily77's dance met it at 09:35
+    and 10:03 and was declined for good); the job holds a quarter of an hour and the lab hears it once an hour."""
+    from src.creative import faceswap, lab_chat
+    from src.x import redothat
+    said = []
+    monkeypatch.setattr(lab_chat, "say", lambda text, **k: said.append(text) or True)
+    lead = {"url": CLIP, "likes": 9000, "text": "dance"}
+    monkeypatch.setattr(faceswap, "candidates", lambda *a, **k: [lead])
+    monkeypatch.setattr(faceswap, "_frame_refusal", lambda *a, **k: "")
+    monkeypatch.setattr(faceswap, "_best_start", lambda link: None)
+    monkeypatch.setattr(redothat, "submit", lambda *a, **k: (_ for _ in ()).throw(redothat.SignedOut("signed out")))
+    faceswap._signed_out_told["at"] = 0.0
+    faceswap._resting.clear()
+    faceswap.HOLD.write({"until": 0, "by": ""})
+    faceswap.run_faceswap_cycle()
+    assert "signed out" in faceswap.held() and len(said) == 1 and "signed out" in said[0]
+    assert not faceswap_store.tried(CLIP) and not faceswap._resting      # the clip is kept for later
+    faceswap.HOLD.write({"until": 0, "by": ""})
+    faceswap.run_faceswap_cycle()
+    assert len(said) == 1                                   # told once an hour, not at every turn
+    faceswap.HOLD.write({"until": 0, "by": ""})
