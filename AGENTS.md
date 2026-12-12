@@ -1,3 +1,8 @@
+2026-12-12, 09:00, dance searches from 2,000 likes — From 04:30 to 08:55, 92 of 101 face-swap searches found no
+usable clip (the same viral dances, all tried before, and clips past 30 s) and one remake started. creative.toml
+`faceswap_queries` asks for 2,000 likes instead of 5,000: more new dances reach the opening-frame check, and only a
+9/10 remake posts (`FACESWAP_MIN_RATING`).
+
 2026-12-12, 07:40, the search for our commented posts waits instead of finding nothing — At 05:01 and 05:33 X's
 search limit refused that search ("Search waits (33 of 44 searches used in the last 15 minutes)": as routine work it
 stopped at 24) and `commenter_thanks.commented_posts` kept its empty answer half an hour as "0 post(s) of ours with
