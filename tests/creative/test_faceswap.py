@@ -1940,3 +1940,13 @@ def test_a_likeness_floor_for_someone_without_a_profile_is_refused(tmp_path):
     text = text.replace('faceswap_likeness_floors = { "Donald Trump" = 0.35 }', 'faceswap_likeness_floors = { "Nobody" = 0.35 }')
     with pytest.raises(config.CreativeConfigError, match="faceswap_likeness_floors"):
         config.parse(Path(config.__file__).resolve().parents[2] / "accounts/theaishrink", __import__("tomllib").loads(text))
+
+
+def test_the_live_like_floor_never_drops_what_its_own_searches_ask_for():
+    """2026-12-12, 09:25: the dance searches asked for 2,000 likes (#614) while `faceswap_min_likes` stayed at 5,000,
+    and every clip between the two was found, then dropped "under the like floor" (8 in one search)."""
+    import re
+    from src.creative import config
+    cfg = config.load()
+    asked = [int(m) for q in cfg.faceswap_queries for m in re.findall(r"min_faves:(\d+)", q)]
+    assert asked and cfg.faceswap_min_likes <= min(asked)
