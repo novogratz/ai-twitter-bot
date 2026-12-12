@@ -20,7 +20,7 @@ from ..core.state_errors import StateUnreadable
 from ..guards import active_hours, growth_store, reply_admission
 from ..guards.reply_admission import Refusal
 from ..guards.active_hours import OutsideActiveHours, require_active
-from ..x import growth_pages, scraper, twitter_client, x_urls
+from ..x import growth_pages, scraper, search_budget, twitter_client, x_urls
 from . import reply_generator, reply_pipeline
 from .reply_generator import LanguageRule, Outcome, ReplyCall
 
@@ -118,15 +118,29 @@ def commented_posts() -> list:
     day's comment pages were refused as not first-level), and a viral post's comments fall out of it."""
     if _POSTS["at"] and time.monotonic() - _POSTS["at"] < _POSTS_SECONDS:
         return list(_POSTS["urls"])
-    since = (active_hours.now_local() - timedelta(days=2)).date().isoformat()
-    try:
-        found = scraper.scrape_x_search(f"from:{account.current().handle} -filter:replies min_replies:3 since:{since}",
-                                        max_tweets=20, tab="top") or []
-    except OutsideActiveHours:
-        raise
-    except Exception:
-        log.exception("[THANKS] The search for our commented posts failed")
-        found = []
+    # 2026-12-12, 05:01 and 05:33: X's search limit refused this search ("Search waits (33 of 44 searches used")
+    # and its empty answer was kept half an hour as "0 post(s) of ours with comments": no comment under our posts
+    # was read from 04:55 to 07:25. A search that cannot run now keeps the last list and is tried at the next
+    # pass, and it counts as a Reply search (answering our commenters comes first).
+    with search_budget.for_replies():
+        why = search_budget.refusal(2)
+        if why:
+            log.info("[THANKS] The search for our commented posts waits (%s); kept the last %d post(s).",
+                     why, len(_POSTS["urls"]))
+            return list(_POSTS["urls"])
+        since = (active_hours.now_local() - timedelta(days=2)).date().isoformat()
+        try:
+            found = scraper.scrape_x_search(f"from:{account.current().handle} -filter:replies min_replies:3 "
+                                            f"since:{since}", max_tweets=20, tab="top") or []
+        except OutsideActiveHours:
+            raise
+        except Exception:
+            log.exception("[THANKS] The search for our commented posts failed")
+            found = []
+    if not found and _POSTS["urls"]:
+        log.info("[THANKS] The search for our commented posts found nothing; kept the last %d post(s), "
+                 "tried again at the next pass.", len(_POSTS["urls"]))
+        return list(_POSTS["urls"])
     own, rows = account.own_handles(), {}
     for tweet in found:
         url = x_urls.canonical_status_url(tweet.get("url", ""))

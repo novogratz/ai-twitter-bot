@@ -1,3 +1,10 @@
+2026-12-12, 07:40, the search for our commented posts waits instead of finding nothing — At 05:01 and 05:33 X's
+search limit refused that search ("Search waits (33 of 44 searches used in the last 15 minutes)": as routine work it
+stopped at 24) and `commenter_thanks.commented_posts` kept its empty answer half an hour as "0 post(s) of ours with
+comments": from 04:55 to 07:25 no comment under our posts was read, only the mentions tab, and one comment was
+answered. The search now counts as a Reply search (`search_budget.for_replies`); one that must wait, or that comes
+back empty, keeps the last list and is tried at the next pass.
+
 2026-12-11, 20:40, many Replies to one author, still one per post — Benoit: "i want to be able to do more than 1 post
 reply per day per account ... why did you do that? what i dont want is you to reply 2 times on same posts or do
 replies on a thread unlimited .... but you can absolutely reply to all posts of a big account if you want .... fix
