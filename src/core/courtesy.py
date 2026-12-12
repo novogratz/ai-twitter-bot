@@ -7,7 +7,7 @@ post and we like a random post relevant in their home page".
 
 A pinned post is often older than a day and away from the AI topic. An allowance lifts, for that exact
 status only, the 24-hour source age, the AI-topic evidence, the parent-like floor, the author follower
-floor and the one Reply per author a day. Excluded topics, opt-outs, no-bot requests, one Reply per post
+floor (the one Reply per author a day is gone for every Reply since 2026-12-11). Excluded topics, opt-outs, no-bot requests, one Reply per post
 for ever, Reply spacing, the daily Reply ceiling and the final text rules still apply. Never a
 publication claim.
 """

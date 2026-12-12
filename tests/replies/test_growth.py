@@ -161,11 +161,8 @@ def test_a_pinned_post_may_be_old_and_its_author_answered_twice_a_day(clock, set
     monkeypatch.setattr(reply_budget, "used_today", lambda author="": 1 if author else 0)
     monkeypatch.setattr(reply_budget, "ceiling", lambda: 1400)
     other = "https://x.com/bigaicreator/status/2129000000000000009"
-    assert "already received a Reply" in reply_budget.refusal(other)
+    assert reply_budget.refusal(other) == ""            # 2026-12-11: an author is answered on every post
     assert reply_budget.refusal(old) == ""
-    coach_picks.pick(other)
-    assert reply_budget.refusal(other) == ""
-    coach_picks.clear()
 
 
 QUOTE = "https://x.com/smallfan/status/2129300000000000077"
