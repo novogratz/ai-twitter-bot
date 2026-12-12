@@ -1,3 +1,9 @@
+2026-12-12, 18:10, files sent in the lab group are kept — At 17:43-17:44 Benoit sent Kaia's two guides for the agent
+("give it the whole file", "Guide: replacing a person in a video") as documents without a caption, and the poller kept
+only messages with text: both files were dropped and the update offset moved past them for good. A document now goes
+into the inbox with its name, and one of 5 MB at most is saved under `state/<account>/lab_files/<message id>-<name>`
+(`lab_chat._save_document`, Telegram's getFile); a bigger one keeps its file id only.
+
 2026-12-12, 15:50, fewer, specific Replies; an emoji-only comment gets a like — Benoit in the lab group at 15:29 and
 15:33, passing on advice after one of our comments was filtered: "Slow the pace — Avoid commenting on many posts in a
 short window. Space them out", "Make every reply specific — Reference something concrete from the video/post ...

@@ -24,12 +24,18 @@ from pathlib import Path
 
 from ..core import account, settings
 from ..core.logger import log
-from ..core.state_store import DISPOSABLE, StateFile
+from ..core.state_store import DISPOSABLE, StateFile, StatePath
 from ..guards import active_hours
 
 STATE = StateFile("faceswap_lab_chat.json", {"chat": None, "offset": 0, "inbox": [], "requests": [], "ideas": []},
                   DISPOSABLE)
 API = "https://api.telegram.org/bot{token}/{method}"
+FILE_API = "https://api.telegram.org/file/bot{token}/{path}"
+# 2026-12-12, 17:44: Benoit sent Kaia's two guides ("give it the whole file") as documents with no caption, and the
+# poller kept only messages with text: both were dropped, and the update offset moved past them for good. A document
+# is now kept in the inbox, and one of at most FILE_MAX_BYTES is saved under FILES for the agent session to read.
+FILES = StatePath("lab_files")
+FILE_MAX_BYTES = 5_000_000
 LINK = re.compile(r"https?://(?:www\.|m\.|vm\.|vt\.)?(?:x\.com|twitter\.com|tiktok\.com|instagram\.com)/\S+", re.I)
 PEOPLE = {"elon": "Elon Musk", "musk": "Elon Musk", "trump": "Donald Trump", "jensen": "Jensen Huang",
           "huang": "Jensen Huang", "dario": "Dario Amodei", "amodei": "Dario Amodei"}
@@ -131,11 +137,14 @@ def poll() -> list:
                 continue
             message = update["message"]
             text = (message.get("text") or message.get("caption") or "").strip()
-            if not text:
+            document = message.get("document") or {}
+            if not text and not document:
                 continue
             sender = message.get("from") or {}
             row = {"id": message.get("message_id"), "from": sender.get("first_name") or sender.get("username") or "?",
                    "from_id": sender.get("id"), "text": text[:2000], "at": message.get("date")}
+            if document:
+                row["file"] = _save_document(document, message.get("message_id"))
             data["inbox"] = (data.get("inbox", []) + [row])[-300:]
             # 2026-12-05, 20:20: Benoit sent our own post with "This is shit please delete": it was queued as a
             # face swap and the bot answered "your clip is next in line". A link to one of our posts, or any link
@@ -150,6 +159,32 @@ def poll() -> list:
             fresh.append(row)
         STATE.write(data)
     return fresh
+
+
+def _save_document(document: dict, message_id) -> dict:
+    """The document's name, and where it was saved (`path`) when it fits FILE_MAX_BYTES and Telegram served it."""
+    name = re.sub(r"[^\w.-]+", "_", document.get("file_name") or "file")[:80]
+    kept = {"name": document.get("file_name") or name, "size": document.get("file_size"), "file_id": document.get("file_id")}
+    if not document.get("file_id") or (document.get("file_size") or 0) > FILE_MAX_BYTES:
+        return kept
+    try:
+        found = _call("getFile", {"file_id": document["file_id"]}) or {}
+        if not found.get("file_path"):
+            return kept
+        url = FILE_API.format(token=_token(), path=found["file_path"])
+        with urllib.request.urlopen(url, timeout=60) as response:
+            content = response.read(FILE_MAX_BYTES + 1)
+        if len(content) > FILE_MAX_BYTES:
+            return kept
+        folder = Path(FILES)
+        folder.mkdir(parents=True, exist_ok=True)
+        target = folder / f"{message_id}-{name}"
+        target.write_bytes(content)
+        log.info("[LAB] File from the group saved: %s", target)
+        return {**kept, "path": str(target)}
+    except Exception as exc:
+        log.info("[LAB] File from the group not saved (%s): %s", type(exc).__name__, kept["name"])
+        return kept
 
 
 DELETE = re.compile(r"\b(delete|remove|take (?:it |this )?down|supprime|efface)\b", re.I)

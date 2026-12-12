@@ -609,6 +609,7 @@ Safari restart, and nothing writes over the file:
 | `x_page_loads.json` | X's 100 app loads a quarter of an hour: the times of the X pages opened in the last 15 minutes, kept across a restart; disposable |
 | `x_search_budget.json` | X's 50 searches a quarter of an hour: the times of the searches sent in the last 15 minutes and any pause, kept across a restart; disposable |
 | `faceswap_lab_chat.json` | The Telegram lab group: its chat id, update offset, the group's messages and the links it sent |
+| `lab_files/` | Documents sent in the lab group (5 MB at most each), saved as `<message id>-<file name>` for the agent session; disposable |
 | `post_cleanup.json` | The 16-hour view rule: when it started and, per new post, its views and whether it was kept or deleted |
 | `growth_follows.json` | The growth routine's picks (relevant or engaged), the steps done for each, handles passed over, when each of our posts' likes and quotes lists was read, and the quotes of our posts with their like and Reply; disposable |
 | `priority_quotes.json` | Watched quote delivery and video admission that reads quote spacing |
