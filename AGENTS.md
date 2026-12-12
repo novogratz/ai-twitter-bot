@@ -1,3 +1,11 @@
+2026-12-11, 20:40, many Replies to one author, still one per post — Benoit: "i want to be able to do more than 1 post
+reply per day per account ... why did you do that? what i dont want is you to reply 2 times on same posts or do
+replies on a thread unlimited .... but you can absolutely reply to all posts of a big account if you want .... fix
+it". The one Reply per author a day (`reply_budget.refusal`, from the invited mode of 2026-11-20) dropped 208 Reply
+candidates that morning, four times any other rule; it is gone. One Reply per post for ever (`reply_budget.begin`,
+the Replied store), standalone posts only, first-level comment answers with the per-person turn cap
+(`DEBATE_MAX_TURNS_PER_AUTHOR_PER_DAY`), the coach's no-deeper-turn rule, the daily ceiling and spacing hold.
+
 2026-12-11, 07:05, face swaps of dances only; nothing posts under 9/10 — Benoit in the lab group at 06:37: "Like I said
 before I only want dance clips I don't want sports stuff for ReDoThat Also only post if it's a 9/10 same for grok
 imagine". creative.toml `faceswap_queries` holds twelve dance searches, solo dances first (the sport plays,

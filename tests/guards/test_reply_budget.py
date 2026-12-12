@@ -26,18 +26,21 @@ def test_invited_mode_honors_lower_limits_and_never_exceeds_two_hundred_fifty(mo
     assert reply_budget.begin(numbered_url(999, "newauthor"))
 
 
-def test_invited_author_budget_and_four_minute_gap_include_uncertain_sends(monkeypatch, memory_ledger, settings_override):
+def test_an_author_is_answered_on_every_post_but_each_post_once_and_spacing_holds(monkeypatch, memory_ledger, settings_override):
     clock(monkeypatch, NOW)
     settings_override(REPLY_INVITED_ONLY=True, MAX_REPLIES_PER_DAY=250,
                       MIN_SECONDS_BETWEEN_REPLIES=8, REPLY_JITTER_SECONDS=0)
     assert reply_budget.begin(numbered_url(501, "builder")) == ""
     assert guard.seconds_until_allowed(guard.REPLY) == 240
     clock(monkeypatch, NOW + timedelta(minutes=5))
-    assert "author" in reply_budget.begin(numbered_url(502, "builder"))
+    # 2026-12-11, Benoit: "i want to be able to do more than 1 post reply per day per account ... what i dont want is
+    # you to reply 2 times on same posts": a second post of the same author is answered, the same post never again.
+    assert reply_budget.begin(numbered_url(502, "builder")) == ""
+    assert reply_budget.begin(numbered_url(502, "builder")) == "Reply already submitted"
+    clock(monkeypatch, NOW + timedelta(minutes=10))
+    assert reply_budget.begin(numbered_url(501, "builder")) == "Reply already submitted"
     assert reply_budget.begin(numbered_url(503, "someoneelse")) == ""
-    assert reply_budget.used_today() == 2
-    clock(monkeypatch, NOW + timedelta(days=1))
-    assert reply_budget.begin(numbered_url(504, "builder")) == ""
+    assert reply_budget.used_today() == 3
     assert reply_budget.begin(numbered_url(501, "builder")) == "Reply already submitted"
 
 

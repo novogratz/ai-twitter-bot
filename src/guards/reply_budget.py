@@ -95,10 +95,14 @@ def ceiling() -> int:
 
 def refusal(url: str = "", *, comment: bool = False) -> str:
     """Why a Reply to `url` may not go out now, or "". `comment`: an answer to a first-level comment on our own
-    post, which the one-Reply-per-author-a-day rule does not stop (2026-12-05, Benoit: "Make sure you do reply
-    to each and every person"; five of eight comments in the 21:21 pass were refused on it). The daily
-    ceiling still applies, and the per-person turn cap (DEBATE_MAX_TURNS_PER_AUTHOR_PER_DAY) still limits how
-    many comments of one person are answered a day."""
+    post (the per-person turn cap, DEBATE_MAX_TURNS_PER_AUTHOR_PER_DAY, still limits how many comments of one person
+    are answered a day). The daily ceiling applies to every Reply.
+
+    2026-12-11, Benoit: "i want to be able to do more than 1 post reply per day per account ... what i dont want is
+    you to reply 2 times on same posts or do replies on a thread unlimited .... but you can absolutely reply to all
+    posts of a big account if you want". The one Reply per author a day (from the invited mode of 2026-11-20) is gone:
+    it dropped 208 candidates on the morning of December 11, four times any other rule. One Reply per post for
+    ever (the Replied store, `begin`) and standalone posts only (no Reply inside a Reply thread) still hold."""
     used, cap = used_today(), ceiling()
     if used >= cap:
         return f"daily Reply cap reached including submissions ({used}/{cap})"
@@ -118,12 +122,6 @@ def refusal(url: str = "", *, comment: bool = False) -> str:
             spacing = "six-hour" if gap == 21600 else f"{gap}-second"
             return f"watched-author Replies require {spacing} spacing"
         return ""
-    if settings.get("REPLY_INVITED_ONLY") and url and not comment and used_today(x_urls.author(url)):
-        from ..core import coach_picks, courtesy
-        # 2026-12-05: "Bring what he suggest as new ... reply": a coach pick, and the pinned post of an
-        # account the growth routine follows, are answered even when the author got a Reply today.
-        if not (coach_picks.picked(url) or courtesy.allowed(url, "reply")):
-            return "author already received a Reply or has an unresolved submission today"
     return ""
 
 

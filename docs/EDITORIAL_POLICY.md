@@ -1,5 +1,13 @@
 # Editorial policy — November 20, 2026
 
+2026-12-11, many Replies to one author, still one per post — Benoit: "i want to be able to do more than 1 post
+reply per day per account ... what i dont want is you to reply 2 times on same posts or do replies on a thread
+unlimited .... but you can absolutely reply to all posts of a big account if you want". The one Reply per author a
+day (invited mode, 2026-11-20) no longer applies to ordinary Replies: an author may be answered on each of their
+posts. One Reply per post for ever, standalone posts only (never inside a Reply thread), first-level comment answers
+with the per-person turn cap, the daily ceiling, spacing and every content rule are unchanged. This supersedes the
+"one per author a day" / "one ordinary author/day" lines below.
+
 2026-12-05, clips people get at once; fresher Replies to real accounts — The Operator, on the Sam
 Altman "chalkboard" clip: "i never understand anything lol ... we can do up to 4000 characters for the
 prompt", "your chinese guy doesnt look like Jensen Huang you need to say Jensen Huang from Nvidia" and

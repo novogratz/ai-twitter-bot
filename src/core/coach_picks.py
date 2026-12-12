@@ -4,7 +4,7 @@ Operator, 2026-12-04: "there is a SI maximalist coach ... please follow what the
 do the things bot says we should do on top of your flow". The coach (a Grok bot in X chat) names
 big posts to answer, some outside the AI niche (tech, space, a good joke). A pick lifts only the
 AI-topic requirement and the parent-like floor for that exact status; every other check (excluded
-topics, opt-outs, no-bot requests, one Reply per post for ever, one per author a day, spacing, the
+topics, opt-outs, no-bot requests, one Reply per post for ever, spacing, the
 daily ceiling, the final text rules) still applies. Never a publication claim.
 """
 import threading

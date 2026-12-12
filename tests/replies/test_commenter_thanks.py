@@ -310,7 +310,7 @@ def test_a_commenter_we_replied_to_elsewhere_today_is_still_answered(thanking, m
     monkeypatch.setattr(reply_budget, "used_today", lambda author="": 1 if author else 0)
     monkeypatch.setattr(reply_budget, "ceiling", lambda: 1400)
     assert reply_admission.judge_comment(COMMENT)
-    assert "already received a Reply" in reply_budget.refusal(COMMENT)          # ordinary Replies: unchanged
+    assert reply_budget.refusal(COMMENT) == ""          # 2026-12-11: ordinary Replies no longer one per author a day
     monkeypatch.setattr(reply_budget, "ceiling", lambda: 0)
     assert reply_admission.judge_comment(COMMENT).refusal is reply_admission.Refusal.DAILY_CAP   # the ceiling holds
     monkeypatch.setattr(reply_budget, "ceiling", lambda: 1400)
