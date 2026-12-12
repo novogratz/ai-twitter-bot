@@ -1,3 +1,10 @@
+2026-12-12, 15:30, the comments under our posts are read at Reply priority — From 13:55 to 15:25 no comment was
+answered: the list of comments under our post (`growth_pages.comments`) and the mentions tab were read at routine
+priority, which X's page budget refuses from 55 of 85 loads, and the Reply lanes kept the count above that ("X page
+waits (61 of 85 X page loads used ...)", then "The page of <our post> did not open" five times in six minutes). Both
+reads now run at Reply priority, as each comment page already did (2026-12-05); comments on our posts come first
+(Benoit, 2026-12-06).
+
 2026-12-12, 12:10, a redothat sign-out holds face swaps instead of declining clips — Safari's redothat session
 ended about 07:11: every redothat page went to auth.redothat.ai's "Se connecter" form. The steps read only redothat.ai,
 so each start ended "remake page did not open", a passing problem: seven clips rested six hours, btsdaily77's dance

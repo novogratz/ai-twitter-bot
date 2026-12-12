@@ -436,3 +436,23 @@ def test_the_coachs_comment_answers_pass_the_four_a_person_limit_the_bots_own_do
     assert reply_admission.judge_comment(COMMENT).refusal is reply_admission.Refusal.DEBATE_TURN_CAP
     assert reply_admission.judge_comment(COMMENT, coach=True)
     assert reply_admission.judge_thanks(COMMENT, "Glad it made you laugh this hard.", coach=True)
+
+
+def test_our_posts_comment_lists_and_the_mentions_tab_are_read_at_reply_priority(thanking, monkeypatch):
+    """2026-12-12, 13:55-15:25: no comment answered in 90 minutes. The list of comments under our post was read at
+    routine priority, which X's page budget refuses from 55 of 85 loads, and the Reply lanes kept it above that: "X
+    page waits (61 of 85 X page loads used ...)", then "The page of <our post> did not open". Comments on our posts
+    come first (Benoit, 2026-12-06)."""
+    from src.core import work_priority
+    seen = {}
+    under = ["https://x.com/fan1/status/2129066796330426801"]
+    mention = "https://x.com/other/status/2129066796330426899"
+    sent = _cycle(monkeypatch, {url: {"text": "so good", "parent_text": "post"} for url in under + [mention]})
+    monkeypatch.setattr(commenter_thanks, "commented_posts", lambda: [POST])
+    monkeypatch.setattr(commenter_thanks.growth_pages, "comments",
+                        lambda post: seen.setdefault("list", work_priority.current_priority()) and under)
+    monkeypatch.setattr(commenter_thanks.scraper, "scrape_mentions",
+                        lambda max_tweets=30: seen.setdefault("mentions", work_priority.current_priority()) and [{"url": mention}])
+    commenter_thanks.run_thanks_cycle()
+    assert seen == {"list": work_priority.REPLY, "mentions": work_priority.REPLY}
+    assert [url for url, *_ in sent] == under + [mention]
