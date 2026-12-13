@@ -1,3 +1,13 @@
+2026-12-13, 12:30, a face swap that loses its person for seconds is not posted — A Ref2VA remake of our pizza post
+(a4c92372, the mission of cd67958b) lost Trump in three of its 3-second parts, where a generic dark-haired face took
+his place (seen one frame a second), and still measured a likeness median of 0.48 against his floor of 0.35: the
+median gate would have posted it. With the likeness check on, `faceswap._unlike` also refuses a remake whose samples
+run under the person's floor for `FACESWAP_LIKENESS_LOST_SECONDS` (2) in a row, samples without a face neither
+counting nor breaking the run ("the face stops looking like ... for 2.5 s in a row"). Over the 26 measures the bot
+logged since December 10 it changes one verdict: the December 11 remake that turned into the profile's portrait
+(c31f1f88, median 0.81, 3 s; the review's 4/10 had kept it off X). Kaia's Trump on the same clip (8e683575) dips
+1.2 s at most, the posted Leverkusen remake (4b35d9bd) 0.5 s; both still pass.
+
 2026-12-13, 11:00, Replies 20 s apart plus up to 20 s — Benoit in the lab group at 10:25: "Yeah I want to push harder
 and do more reply". After 10:32 (the comment pass no longer opens mentions deeper in a thread) Safari was 26% free, and
 the Reply lanes waited 30 to 57 s with drafts ready: the spacing of 09:20 was the limit (about 35 sends an hour, coach

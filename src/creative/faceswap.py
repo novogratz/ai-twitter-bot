@@ -405,6 +405,26 @@ def _left(follow) -> str:
 # (likeness 0.38), and at 20:21 a Ref2VA test kept the original player's face throughout and was still rated 7/10
 # (likeness -0.03). The likeness is measured with Kaia's ArcFace tools against the person's portrait.
 _LIKENESS_SAMPLES = 8     # under two seconds of faces the measure cannot judge, and never blocks
+_LIKENESS_PER_SECOND = 4  # bin/faceswap_likeness.py samples four frames a second
+
+
+def _lost_stretch(values, least: float) -> tuple:
+    """The longest run of faced samples under `least` and the sample it starts at. A sample without a face of 60 px
+    neither counts nor breaks the run (the person turned away or left the frame)."""
+    best = cur = 0
+    start = best_start = 0
+    for i, value in enumerate(values or []):
+        if value is None:
+            continue
+        if value < least:
+            if not cur:
+                start = i
+            cur += 1
+            if cur > best:
+                best, best_start = cur, start
+        else:
+            cur = 0
+    return best, best_start
 
 
 def portrait(person: str):
@@ -455,6 +475,16 @@ def _unlike(alike, person: str) -> str:
         return ""
     if alike["median"] < least:
         return f"the face does not look like {person} (likeness {alike['median']:.2f}, below {least:.2f})"
+    # 2026-12-13: a Ref2VA remake of our pizza post (a4c92372) lost Trump in three of its 3-second parts, where a
+    # generic face took his place, and still measured a median of 0.48 against his floor of 0.35. The run of
+    # samples in a row under the floor tells it: 2.5 s there, 3 s for the December 11 remake that turned into the
+    # profile's portrait (c31f1f88, median 0.81), against 1.2 s at most for a remake that is Trump all along and
+    # 0.5 s for every remake posted since December 10 (a player's face when Trump's is hidden).
+    lost = settings.get("FACESWAP_LIKENESS_LOST_SECONDS")
+    run, start = _lost_stretch(alike.get("values"), least)
+    if lost and run >= lost * _LIKENESS_PER_SECOND:
+        return (f"the face stops looking like {person} for {run / _LIKENESS_PER_SECOND:.1f} s in a row "
+                f"(from {start / _LIKENESS_PER_SECOND:.1f} s, under {least:.2f})")
     return ""
 
 

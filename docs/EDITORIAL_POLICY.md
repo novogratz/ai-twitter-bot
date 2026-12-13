@@ -1,5 +1,11 @@
 # Editorial policy — November 20, 2026
 
+2026-12-13, 12:30, a face swap that loses its person for seconds is not posted — A remake of our pizza post lost
+Trump in three 3-second parts (a generic face in his place) and still measured a likeness median of 0.48 over his
+floor of 0.35. With the likeness check on, a remake whose samples run under the person's floor for
+`FACESWAP_LIKENESS_LOST_SECONDS` (2) in a row is not posted. A tightening: over the 26 measures logged since
+December 10 it changes one verdict, a remake the review had already rated 4/10.
+
 2026-12-13, 11:00, Replies 20 s apart plus up to 20 s — Benoit at 10:25: "Yeah I want to push harder and do more
 reply". The Reply lanes waited out the spacing with drafts ready. Locally `MIN_SECONDS_BETWEEN_REPLIES=20` and
 `REPLY_JITTER_SECONDS=20` (30 and 30); the daily ceiling (1,500), X's page budget and every rule on what a Reply says

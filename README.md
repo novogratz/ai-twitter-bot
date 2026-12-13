@@ -33,6 +33,8 @@
   once first), so it never holds the others; the duplicate check reads a caption without its
   "(Name version)" tag, the name and the credit line. Captions name the person inside the sentence and
   differ from our last twelve. Each reviewed remake gets our 0-10 rating and a comment on its redothat page.
+  With the likeness check on (`FACESWAP_LIKENESS_MIN`), a remake whose face stops looking like its person for
+  `FACESWAP_LIKENESS_LOST_SECONDS` (2) in a row is not posted, whatever its median (2026-12-13).
   Every caption is checked before it posts (2026-12-07): no innuendo, no women the person picks or lists, no
   lists, files, islands, scandals, crimes, courts or jail, nothing that mocks him; a refused caption gets one
   rewrite, and a second refusal leaves the remake unposted.
