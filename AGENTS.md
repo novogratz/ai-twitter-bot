@@ -1,3 +1,10 @@
+2026-12-13, 17:30, our Replies tab read at Reply priority — From 13:00 to 17:20 the read of our Replies tab
+(`manual_replies_job`, every ten minutes) came back "Replies tab unreadable" 25 times in 27: it ran as routine work,
+which X's page budget refuses from 55 of 85 loads, and the Reply lanes kept the count above that ("X page waits (60 of
+85 ...)"). A post Benoit answered from his phone stayed open to the bot (the page check at the Reply click still
+caught it). `manual_replies.sync_manual_replies` now reads at Reply priority, as the comment pass reads its pages
+(2026-12-12, 15:30): one page load every ten minutes.
+
 2026-12-13, 16:05, a comment of emoji alone is answered with emoji — Benoit in the lab group at 16:00: "when people
 reply to our post with smileys or emoticons let's reply also with smileys or emoticons please create pr merge it push
 it restart twitter bot". This reverses the like-only rule of 2026-12-12, 15:50 for comments under our posts. The comment
