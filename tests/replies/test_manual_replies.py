@@ -74,3 +74,23 @@ def test_the_replies_tab_opens_past_the_routine_reserve_of_x_s_page_budget(monke
     with work_priority.scope(work_priority.BACKGROUND):  # the job itself runs as routine work
         manual_replies.sync_manual_replies()
     assert opened == [1]
+
+
+def test_a_full_page_budget_is_waited_out_before_the_read(monkeypatch):
+    """2026-12-13, 17:55: at 75 of 85 loads the read was refused at once; it now waits for room, as a Reply send does."""
+    rooms = iter([12.0, 4.0, 0.0])
+    slept, read = [], []
+    monkeypatch.setattr(manual_replies.page_loads, "seconds_until_room", lambda *a: next(rooms, 0.0))
+    monkeypatch.setattr(manual_replies.time, "sleep", slept.append)
+    monkeypatch.setattr(scraper, "scrape_own_reply_parents", lambda: read.append(1) or [])
+    manual_replies.sync_manual_replies()
+    assert slept == [5.0, 4.0] and read == [1]
+
+
+def test_the_wait_for_room_is_bounded(monkeypatch):
+    clock = iter(range(0, 10_000, 60))
+    monkeypatch.setattr(manual_replies.page_loads, "seconds_until_room", lambda *a: 300.0)
+    monkeypatch.setattr(manual_replies.time, "monotonic", lambda: next(clock))
+    monkeypatch.setattr(manual_replies.time, "sleep", lambda s: None)
+    monkeypatch.setattr(scraper, "scrape_own_reply_parents", lambda: None)
+    assert manual_replies.sync_manual_replies() == 0

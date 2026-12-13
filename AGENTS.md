@@ -3,7 +3,8 @@
 which X's page budget refuses from 55 of 85 loads, and the Reply lanes kept the count above that ("X page waits (60 of
 85 ...)"). A post Benoit answered from his phone stayed open to the bot (the page check at the Reply click still
 caught it). `manual_replies.sync_manual_replies` now reads at Reply priority, as the comment pass reads its pages
-(2026-12-12, 15:30): one page load every ten minutes.
+(2026-12-12, 15:30): one page load every ten minutes. At 17:55 it met the whole Reply share in use (75 of 85, the coach
+21 and the Elon watch 14): it now waits up to 150 s for room (`PAGE_BUDGET_WAIT_SECONDS`), as a Reply send does.
 
 2026-12-13, 16:05, a comment of emoji alone is answered with emoji — Benoit in the lab group at 16:00: "when people
 reply to our post with smileys or emoticons let's reply also with smileys or emoticons please create pr merge it push
