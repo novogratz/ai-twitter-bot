@@ -198,8 +198,8 @@ and conversational/specialist Voice are restored.
 
 **2026-11-29:** a human pace: Replies two to five minutes apart, 200 a day, 80% of parents liked first
 (`REPLY_PARENT_LIKE_SHARE`); Elon's Replies keep their 8-second gap. `manual_replies_job` reads our Replies tab
-every ten minutes, at Reply priority (2026-12-13), so a post answered by hand (phone) is never answered again by the
-bot.
+every ten minutes, at Reply priority, waiting up to 150 s for X's page budget (2026-12-13), so a post answered by
+hand (phone) is never answered again by the bot.
 
 **2026-11-25:** our own uploads carry no watermark at all (`stamp_watermark = false`); thank-yous go only to the
 first reply under a thread we started.
