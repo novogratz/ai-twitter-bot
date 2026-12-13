@@ -2048,3 +2048,41 @@ def test_the_lost_stretch_rule_is_off_at_zero(monkeypatch, settings_override):
     monkeypatch.setattr(faceswap.config, "load", lambda: SimpleNamespace(faceswap_likeness_floors=(("Donald Trump", 0.35),)))
     monkeypatch.setattr(faceswap, "likeness", lambda path, person: _trump(LOST_TRUMP))
     assert faceswap.review(Path("/tmp/x.mp4"), "Donald Trump", "pizza")["post"] is True
+
+
+def test_a_seed_is_set_on_step_3_before_start(monkeypatch):
+    """2026-12-13: a second take of Kaia's Trump on the same version came back nearly the same as the first (the
+    version's default seed): a redo needs its own seed, set in step 3's `input#graine` before Start."""
+    redothat, clicks, recipe = _recipe_harness(monkeypatch, ["Ref2VA · v14"])
+    seen, base = [], redothat._js
+    monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: seen.append(script) or base(script, timeout))
+    redothat.submit(CLIP, "Donald Trump", max_seconds=30, recipe="Ref2VA", seed=4242)
+    seeds = [s for s in seen if "input#graine" in s]
+    assert len(seeds) == 1 and '"4242"' in seeds[0] and "Start" in clicks
+
+
+def test_without_a_seed_the_version_s_default_stays(monkeypatch):
+    redothat, clicks, recipe = _recipe_harness(monkeypatch, ["Ref2VA · v14"])
+    seen, base = [], redothat._js
+    monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: seen.append(script) or base(script, timeout))
+    redothat.submit(CLIP, "Donald Trump", max_seconds=30, recipe="Ref2VA")
+    assert not any("input#graine" in s for s in seen) and "Start" in clicks
+
+
+def test_a_seed_step_3_does_not_take_starts_nothing(monkeypatch):
+    redothat, clicks, recipe = _recipe_harness(monkeypatch, ["Ref2VA · v14"])
+    base = redothat._js
+    monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: "missing" if "input#graine" in script else base(script, timeout))
+    with pytest.raises(redothat.RedothatError, match="seed not taken"):
+        redothat.submit(CLIP, "Donald Trump", max_seconds=30, recipe="Ref2VA", seed=7)
+    assert "Start" not in clicks
+
+
+@pytest.mark.parametrize("seed", [-1, 2 ** 31, 1.5, "3"])
+def test_a_seed_out_of_redothat_s_range_opens_nothing(monkeypatch, seed):
+    redothat, clicks, recipe = _recipe_harness(monkeypatch, ["Ref2VA · v14"])
+    opened = []
+    monkeypatch.setattr(redothat, "_open", lambda url: opened.append(url) or True)
+    with pytest.raises(ValueError, match="seed must be a whole number"):
+        redothat.submit(CLIP, "Donald Trump", max_seconds=30, recipe="Ref2VA", seed=seed)
+    assert not opened and not clicks
