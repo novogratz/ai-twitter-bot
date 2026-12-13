@@ -37,6 +37,8 @@
   `FACESWAP_LIKENESS_LOST_SECONDS` (2) in a row is not posted, whatever its median (2026-12-13).
   A remake can start on a named redothat recipe with its own seed (`redothat.submit(recipe=, seed=)`), so a
   redo is a new take rather than the version's default seed again (2026-12-13).
+  On step 2 the profile is ticked by name or id over every page of the grid; of several of one name, the
+  Account's own wins over redothat's Characters and Examples (2026-12-13).
   Every caption is checked before it posts (2026-12-07): no innuendo, no women the person picks or lists, no
   lists, files, islands, scandals, crimes, courts or jail, nothing that mocks him; a refused caption gets one
   rewrite, and a second refusal leaves the remake unposted.

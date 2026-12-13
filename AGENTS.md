@@ -1,3 +1,13 @@
+2026-12-13, 13:45, step 2's new profile tiles — From release 2026.12.13.9 redothat's step 2 asks "Who plays? Tap
+profiles in order" (two people at most): each profile is a checkbox in a `label.carte-fiche-flux`, the name in
+`.carte-fiche-flux-nom`, redothat's own profiles badged "Character" or "Example", 24 a page (35 that afternoon) under
+the list's "Load more". The bot looked for a profile radio, found none and ended every start "profile ... not found"
+("the page lists []"); the Account's own Trump profile ("Trump") sat on the second page, and a Character named Donald
+Trump and one named Jensen Huang had joined the grid beside the Account's own. `redothat._pick_profile` loads every
+page, reads the tiles (id, name, badge), ticks the one asked for alone (by name or by id), and of several tiles of one
+name takes the Account's own (no badge), else none. Checked live without starting: "Donald Trump" ticked the
+Account's own (ac118ba2), "Trump" by id on page two.
+
 2026-12-13, 13:25, a remake can start on its own seed — Benoit at 11:44: "get Trump delivering the pizza perfectly
 redo it multiple time until you are satisfied". Every launch on a redothat version takes the version's default seed
 ("Seed 2" on the generation page): a second take of Kaia's Trump on the same settings (e9a5c87d) came back nearly the

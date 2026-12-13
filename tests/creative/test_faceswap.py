@@ -334,15 +334,92 @@ def test_renders_keep_running_until_the_daily_start_ceiling(clock, settings_over
     assert len(started) == 1                          # two started today: the ceiling holds
 
 
-def test_the_profile_is_picked_by_its_label_line_and_a_miss_is_logged(monkeypatch):
-    """First live run, 2026-12-05: an exact label match never found "Elon true" on step 2."""
+# Step 2's tiles as the live page drew them on 2026-12-13 at 13:26 (one person found).
+TILES = [
+    {"id": "cdb9e3bb-4834-4f0e-8c1c-a3bc0d98c122", "name": "Alice", "badge": "", "checked": False, "lines": ["Alice"]},
+    {"id": "8a0b312f-02a3-40db-827c-dd3abf4680f4", "name": "Donald J Trump", "badge": "", "checked": False, "lines": ["Donald J Trump"]},
+    {"id": "0f24bf6e-2fa3-4df5-a49f-628ed19801a0", "name": "Donald Trump", "badge": "Character", "checked": False,
+     "lines": ["Donald Trump", "Character"]},
+    {"id": "ac118ba2-eb4f-4560-a4cd-4b73c78080ce", "name": "Donald Trump", "badge": "", "checked": False, "lines": ["Donald Trump"]},
+    {"id": "1132a404-a9fd-484f-a42d-b65d2cc5da59", "name": "Trump", "badge": "", "checked": False, "lines": ["Trump"]},
+]
+
+
+def _tiles_page(monkeypatch, tiles, empty_reads=0, page=100):
     from src.x import redothat
-    sent = []
-    monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: sent.append(script) or "ok")
-    assert redothat._pick_profile("Elon true")
-    assert 'name=\\"fiche\\"' not in sent[0] and 'name="fiche"' in sent[0] and '"Elon true"' in sent[0]
-    monkeypatch.setattr(redothat, "_js", lambda script, timeout=12: ["Trump", "Dario"])
-    assert not redothat._pick_profile("Elon true")
+    ticked, reads, shown = [], [0], [page]
+    def js(script, timeout=12):
+        if script is redothat._PROFILES:
+            reads[0] += 1
+            return [] if reads[0] <= empty_reads else tiles[:shown[0]]
+        if script is redothat._MORE:
+            if shown[0] >= len(tiles):
+                return "none"
+            shown[0] += page
+            return "more"
+        if "const want = all.find" in script:
+            ticked.append(json.loads(script.split("i.value === ", 1)[1].split(");", 1)[0]))
+            return "ok"
+        return "ok"
+    monkeypatch.setattr(redothat, "_js", js)
+    monkeypatch.setattr(redothat.time, "sleep", lambda s: None)
+    return redothat, ticked, reads
+
+
+def test_the_profile_is_ticked_on_step_2_s_checkbox_tiles(monkeypatch):
+    """2026-12-13, 13:26: step 2's profiles became checkboxes ("Tap profiles in order"); the radio the bot looked for
+    was gone and every start ended "profile ... not found"."""
+    redothat, ticked, _ = _tiles_page(monkeypatch, TILES)
+    assert redothat._pick_profile("Trump")
+    assert ticked == ["1132a404-a9fd-484f-a42d-b65d2cc5da59"]
+
+
+def test_of_two_profiles_with_one_name_the_account_s_own_is_ticked(monkeypatch):
+    """A redothat "Character" named Donald Trump joined the grid beside the Account's own Donald Trump."""
+    redothat, ticked, _ = _tiles_page(monkeypatch, TILES)
+    assert redothat._pick_profile("Donald Trump")
+    assert ticked == ["ac118ba2-eb4f-4560-a4cd-4b73c78080ce"]
+
+
+def test_a_profile_can_be_named_by_its_id(monkeypatch):
+    redothat, ticked, _ = _tiles_page(monkeypatch, TILES)
+    assert redothat._pick_profile("0f24bf6e-2fa3-4df5-a49f-628ed19801a0")
+    assert ticked == ["0f24bf6e-2fa3-4df5-a49f-628ed19801a0"]
+
+
+def test_two_own_profiles_with_one_name_tick_nothing(monkeypatch):
+    twins = TILES + [{"id": "aaaaaaaa-0000-0000-0000-000000000000", "name": "Trump", "badge": "", "checked": False, "lines": ["Trump"]}]
+    redothat, ticked, _ = _tiles_page(monkeypatch, twins)
+    assert not redothat._pick_profile("Trump") and ticked == []
+
+
+def test_the_picker_waits_for_the_tiles_to_load(monkeypatch):
+    redothat, ticked, reads = _tiles_page(monkeypatch, TILES, empty_reads=3)
+    assert redothat._pick_profile("Trump") and reads[0] == 4
+
+
+def test_a_profile_missing_from_step_2_is_logged_and_ticks_nothing(monkeypatch):
+    redothat, ticked, _ = _tiles_page(monkeypatch, TILES)
+    assert not redothat._pick_profile("Elon true") and ticked == []
+
+
+def test_a_profile_past_the_first_page_is_found_by_loading_more(monkeypatch):
+    """2026-12-13: the grid shows 24 profiles a page, alphabetically; "Trump" sat on the second page."""
+    redothat, ticked, _ = _tiles_page(monkeypatch, TILES, page=2)
+    assert redothat._pick_profile("Trump") and ticked == ["1132a404-a9fd-484f-a42d-b65d2cc5da59"]
+
+
+def test_namesakes_across_a_page_break_still_pick_the_account_s_own(monkeypatch):
+    """The Character named Donald Trump is the last tile of page 1 and the Account's own the first of page 2."""
+    redothat, ticked, _ = _tiles_page(monkeypatch, TILES, page=3)
+    assert redothat._pick_profile("Donald Trump") and ticked == ["ac118ba2-eb4f-4560-a4cd-4b73c78080ce"]
+
+
+def test_the_older_radio_tiles_are_still_read_by_their_label_line(monkeypatch):
+    """First live run, 2026-12-05: the name sat on its own line of the radio's label, beside other text."""
+    old = [{"id": "5cc97ec9-3bd7-4218-94bc-f2d2d9e8b69f", "name": "", "badge": "", "checked": False, "lines": ["Elon true", "Ready"]}]
+    redothat, ticked, _ = _tiles_page(monkeypatch, old)
+    assert redothat._pick_profile("Elon true") and ticked == ["5cc97ec9-3bd7-4218-94bc-f2d2d9e8b69f"]
 
 
 def test_a_clip_with_no_face_is_declined_before_any_click(monkeypatch):
