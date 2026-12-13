@@ -317,18 +317,87 @@ def _click(label: str, *, tags: str = "button") -> bool:
     return _js(script) == "ok"
 
 
+# 2026-12-13, 13:26: step 2 became "Who plays? Tap profiles in order: profile 1 replaces the person seen most in the
+# video, profile 2 the next one": each profile is a checkbox (`input[name="fiche"]`, its value the profile's id) in a
+# `label.carte-fiche-flux`, the name in `.carte-fiche-flux-nom` (a `small` inside it carries the order), and redothat's
+# own profiles carry a badge ("Character", "Example"). The radio the bot looked for was gone: every start ended
+# "profile ... not found" ("the page lists []"). The same afternoon a "Character" named Donald Trump and one named
+# Jensen Huang joined the grid beside the Account's own profiles of those names.
+_PROFILES = r"""(() => JSON.stringify([...document.querySelectorAll('input[name="fiche"]')].map(i => {
+  const l = i.closest('label') || document.querySelector('label[for="' + i.id + '"]');
+  const span = l && l.querySelector('.carte-fiche-flux-nom');
+  let name = '';
+  if (span) { const c = span.cloneNode(true); c.querySelectorAll('small').forEach(x => x.remove()); name = c.textContent; }
+  const badge = l && l.querySelector('.carte-fiche-flux-badge');
+  return {id: i.value, name: (name || '').trim(), badge: badge ? badge.textContent.trim() : '', checked: i.checked,
+          lines: l ? l.innerText.split('\n').map(x => x.trim()).filter(Boolean) : []};
+})))()"""
+_ONLY = r"""(() => {
+  const all = [...document.querySelectorAll('input[name="fiche"]')];
+  const want = all.find(i => i.value === %s);
+  if (!want) return JSON.stringify('missing');
+  for (const i of all) if (i !== want && i.checked) (i.closest('label') || i).click();
+  if (!want.checked) (want.closest('label') || want).click();
+  return JSON.stringify(want.checked && all.every(i => i === want || !i.checked) ? 'ok' : 'unchecked');
+})()"""
+# The grid shows 24 profiles a page, alphabetically (35 that afternoon: "Trump" and "Sam Altman" past the first page),
+# with the shared list's "Load more" under it (`button[data-liste-plus]`, public/liste.js).
+_MORE = r"""(() => {
+  const b = [...document.querySelectorAll('button[data-liste-plus]')].find(x => x.getClientRects().length && !x.hidden && !x.disabled);
+  if (!b) return JSON.stringify('none');
+  b.click();
+  return JSON.stringify('more');
+})()"""
+_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
+
+
+def _choose_profile(tiles: list, profile: str):
+    """The tile to tick for `profile` (a profile's id, or its name) and why none, from step 2's tiles. Several tiles
+    of that name: the Account's own one (no "Character" or "Example" badge), else none (never a guess)."""
+    want = str(profile).strip().lower()
+    if _UUID.match(want):
+        hit = [t for t in tiles if str(t.get("id", "")).lower() == want]
+    else:
+        hit = [t for t in tiles if (t.get("name") or "").lower() == want
+               or (not t.get("name") and want in [x.lower() for x in t.get("lines") or []])]
+    if len(hit) > 1:
+        own = [t for t in hit if not t.get("badge")]
+        if len(own) != 1:
+            return None, f"{len(hit)} profiles named {profile!r} ({', '.join(t.get('id', '')[:8] for t in hit)})"
+        hit = own
+    return (hit[0], "") if hit else (None, "no profile of that name")
+
+
 def _pick_profile(profile: str) -> bool:
-    """Step 2's profiles are `fiche` radios whose label holds the name on its own line, beside
-    other text (first live run, 2026-12-05: an exact label match found nothing)."""
-    script = ("(() => { const want=%s.toLowerCase();"
-              " const radios=[...document.querySelectorAll('input[type=\"radio\"][name=\"fiche\"]')];"
-              " const hit=radios.find(r=>{const l=r.closest('label')||document.querySelector('label[for=\"'+r.id+'\"]');"
-              "   return l && l.innerText.split('\\n').map(x=>x.trim().toLowerCase()).includes(want);});"
-              " if(!hit) return JSON.stringify(radios.map(r=>(r.closest('label')||{}).innerText||r.value).slice(0,30));"
-              " (hit.closest('label')||hit).click(); return hit.checked ? 'ok' : 'unchecked'; })()" % json.dumps(profile))
-    value = _js(script)
+    """Tick `profile` (a name or an id) alone on step 2, once its tiles are drawn (they load from /api/fiches)."""
+    tiles = []
+    for _ in range(10):
+        tiles = _js(_PROFILES)
+        if isinstance(tiles, list) and tiles:
+            break
+        time.sleep(1)
+    tiles = tiles if isinstance(tiles, list) else []
+    # Every page before choosing: two profiles of one name may sit on either side of a page break.
+    for _ in range(8):
+        if not tiles or _js(_MORE) != "more":
+            break
+        before = len(tiles)
+        for _ in range(10):
+            time.sleep(1)
+            now = _js(_PROFILES)
+            if isinstance(now, list) and len(now) > before:
+                tiles = now
+                break
+        else:
+            break
+    tile, why = _choose_profile(tiles, profile)
+    if not tile:
+        log.info("[FACESWAP] Profile %r not picked (%s); the page lists %s", profile, why,
+                 [f"{t.get('name')}{' (' + t['badge'] + ')' if t.get('badge') else ''}" for t in tiles][:40])
+        return False
+    value = _js(_ONLY % json.dumps(tile["id"]))
     if value != "ok":
-        log.info("[FACESWAP] Profile %r not picked; the page lists %s", profile, str(value)[:400])
+        log.info("[FACESWAP] Profile %r (%s) not ticked: %s", profile, tile["id"][:8], value)
     return value == "ok"
 
 
