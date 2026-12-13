@@ -1,5 +1,10 @@
 # Editorial policy — November 20, 2026
 
+2026-12-13, 11:00, Replies 20 s apart plus up to 20 s — Benoit at 10:25: "Yeah I want to push harder and do more
+reply". The Reply lanes waited out the spacing with drafts ready. Locally `MIN_SECONDS_BETWEEN_REPLIES=20` and
+`REPLY_JITTER_SECONDS=20` (30 and 30); the daily ceiling (1,500), X's page budget and every rule on what a Reply says
+stay.
+
 2026-12-13, 10:45, the coach's longer lines — Benoit in the lab group at 10:25: "Yeah I want to push harder and do
 more reply", "I'm cool following the grok bot advices", answering whether the coach's lines past the ordinary Reply
 length may go out (5 of its 41 that morning, up to 37 words and 201 characters). The coach's exact line may hold 40
