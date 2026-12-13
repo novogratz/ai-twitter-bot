@@ -5,7 +5,8 @@
 - **Replies** on Grok `grok-4.7` (posts under 30 minutes first, 3+ likes, authors with 2,000+ followers): about 50 an hour locally since 2026-12-12, 18:55 (target 700–1,000 a day, 1,200 at most), 45–90 seconds apart, short,
   casual and specific (160 characters at most; analyst tone, generic praise and an emoji alone refused), a different style card for each
   (quick, short, warm, funny, now and then sharp, each naming one concrete thing of the post), anti-repetition checks (a new first word each time), one Reply per post for ever (an author may be answered on each of their posts since 2026-12-11), never a
-  post already answered by hand. Replies to our Replies get a heart, never a second Reply.
+  post already answered by hand. Replies to our Replies get a heart, never a second Reply. A comment of emoji alone
+  under our post is answered with emoji in its mood (2026-12-13); every other answer has words.
   The `grok` CLI is found in `~/.grok/bin` or `~/.local/bin` even when the launcher's PATH lacks them.
 - **Studio** (`CREATIVE_ENABLED`, `accounts/theaishrink/creative.toml`): twenty Grok Imagine slots a day
   (five 30 s dances on the Operator's songs, every other one a breakdance battle, mostly at the White House;

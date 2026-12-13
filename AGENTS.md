@@ -1,3 +1,13 @@
+2026-12-13, 16:05, a comment of emoji alone is answered with emoji — Benoit in the lab group at 16:00: "when people
+reply to our post with smileys or emoticons let's reply also with smileys or emoticons please create pr merge it push
+it restart twitter bot". This reverses the like-only rule of 2026-12-12, 15:50 for comments under our posts. The comment
+pass (`commenter_thanks`) answers a comment of emoji alone with emoji in its mood (laughing, love, hype or wow, else a
+heart; `emoji_answer`, no model call), never one of the last three answers; `thank_commenter` likes it first, as every
+comment it answers. At the chokepoint, `judge_thanks(emoji=)` admits emoji alone only when the comment the page shows is
+emoji alone (`content_guard.wordless` on its text); any other comment answer, and every ordinary Reply, still needs
+words. A comment of emoji alone that the coach lists is liked through its button and answered by the comment pass, never
+with the coach's line.
+
 2026-12-13, 14:50, a face swap that loses its person for one second is not posted — The rule of 12:30 waited for
 2 s of samples in a row under the person's floor. Looked at frame by frame, Kaia's Trump on the pizza post (8e683575),
 the take it let pass, shows the source's Elon for 1.25 s at 3.3 s (the one-frame-a-second sheet had cropped it away),

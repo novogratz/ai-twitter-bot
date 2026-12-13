@@ -2838,15 +2838,15 @@ def coach_comment_refusal(status_url: str) -> str:
     """Why a comment the coach lists is liked only, "" when it is answered (2026-12-10, Benoit: "dont reply on thread
     where people reply to your reply and we go to infinite loop"): it is answered only when its page shows it directly
     under a post of ours that starts the thread (`read_comment`); a reply to one of our Replies, a deeper turn, a
-    comment already answered, a page that cannot be read or (2026-12-12, "Emoji-only comments Like them instead") a
-    comment of emoji alone is liked only. The coach job asks before it takes a Reply slot (2026-12-12, 19:19-19:25:
+    comment already answered, a page that cannot be read or a comment of emoji alone is liked only (the comment pass
+    answers that one with emoji, 2026-12-13: the coach's line has words). The coach job asks before it takes a Reply slot (2026-12-12, 19:19-19:25:
     three comments each waited 51 to 80 s for the Reply spacing, then were liked only, the slot sent nothing)."""
     from ..guards import content_guard
     target = x_urls.canonical_status_url(status_url or "")
     found = read_comment(target) if target else {}
     if found.get("url") and found.get("parent_url") and not content_guard.wordless(found.get("text", "x")):
         return ""
-    why = ("a comment of emoji alone" if found.get("url") and found.get("parent_url")
+    why = ("a comment of emoji alone, answered with emoji by the comment pass" if found.get("url") and found.get("parent_url")
            else "a reply to one of our Replies or a deeper turn" if found.get("follow_up")
            else "already answered" if found.get("already_replied")
            else "not shown directly under one of our posts")
@@ -2982,7 +2982,7 @@ def thank_commenter(comment_url: str, reply_text: str, *, expected_text: str, re
     `reply_admission.judge_thanks` owns the rules; the Replied store claims the
     comment for ever, the ledger gets a Reply row and a Debate turn for the
     commenter. SHIPPED only with an exact own-status receipt."""
-    from ..guards import action_guard, active_hours, replied_store, reply_admission, reply_budget
+    from ..guards import action_guard, active_hours, replied_store, content_guard, reply_admission, reply_budget
     admitted_text = author = ""
     submitted_at = None
     liked_here = False
@@ -2994,7 +2994,8 @@ def thank_commenter(comment_url: str, reply_text: str, *, expected_text: str, re
 
     def judge():
         nonlocal admitted_text, author
-        verdict = reply_admission.judge_thanks(comment_url, reply_text, recent, coach=coach)
+        verdict = reply_admission.judge_thanks(comment_url, reply_text, recent, coach=coach,
+                                               emoji=content_guard.wordless(expected_text))
         if not verdict:
             log.info("[THANKS] not admitted (%s: %s): %s %r", verdict.refusal.value, verdict.reason,
                      comment_url, (reply_text or "")[:80])

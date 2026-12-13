@@ -389,7 +389,7 @@ def test_a_comment_answer_follows_its_own_rules_not_the_shared_reply_delivery(se
 def test_a_comment_is_answered_with_a_short_real_sentence_never_an_emoji_alone(thanking):
     """2026-12-09, the coach in every report: "Self-reposts and emoji-only replies drag down reach", "Real sentences
     are what travel"; the Operator: "doing everything it asks" (it replaces the lone emoji of 2026-12-07)."""
-    verdict = reply_admission.judge_thanks(COMMENT, "❤️")                # 2026-12-12: an emoji alone is a like
+    verdict = reply_admission.judge_thanks(COMMENT, "❤️")                # emoji alone answers emoji alone only
     assert not verdict and "emoji alone" in verdict.reason
     assert "Never an emoji alone" in commenter_thanks.PROMPT and "ONLY one or two emoji" not in commenter_thanks.PROMPT
     assert "{recent}" in commenter_thanks.PROMPT
@@ -459,17 +459,37 @@ def test_our_posts_comment_lists_and_the_mentions_tab_are_read_at_reply_priority
     assert [url for url, *_ in sent] == under + [mention]
 
 
-def test_an_emoji_only_comment_is_liked_and_closed_never_answered(thanking, monkeypatch):
-    """2026-12-12, Benoit in the lab group: "Emoji-only comments Like them instead"."""
+def test_an_emoji_only_comment_is_answered_with_emoji_in_its_mood(thanking, monkeypatch):
+    """2026-12-13, Benoit in the lab group: "when people reply to our post with smileys or emoticons let's reply also
+    with smileys or emoticons" (2026-12-12 they were liked only). No model call for them."""
     emoji, words = "https://x.com/fan1/status/2129066796330426801", "https://x.com/fan2/status/2129066796330426802"
     sent = _cycle(monkeypatch, {emoji: {"text": "😂🔥", "parent_text": "post"}, words: {"text": "so good", "parent_text": "post"}})
     monkeypatch.setattr(commenter_thanks.scraper, "scrape_mentions", lambda max_tweets=30: [{"url": emoji}, {"url": words}])
-    liked, claimed = [], []
-    monkeypatch.setattr(commenter_thanks.twitter_client, "heart_follow_up", lambda url: liked.append(url) or twitter_client.LikeOutcome.LIKED)
-    monkeypatch.setattr(commenter_thanks.replied_store, "claim", lambda url: claimed.append(url) or True)
+    asked = []
+    real = commenter_thanks.reply_generator.generate
+    monkeypatch.setattr(commenter_thanks.reply_generator, "generate", lambda call, **kw: asked.append(kw["text"]) or real(call, **kw))
     commenter_thanks.run_thanks_cycle()
-    assert liked == [emoji] and claimed == [emoji]
-    assert [url for url, *_ in sent] == [words]
+    assert [url for url, *_ in sent] == [emoji, words]
+    answer = sent[0][1]
+    assert answer in ("😂😂", "🤣", "😂🙌", "💀😂", "🤣🔥") and content_guard.wordless(answer)   # laughing first: its mood
+    assert asked == ["so good"]
+
+
+def test_an_emoji_answer_follows_the_mood_and_never_repeats_the_last_three():
+    url = "https://x.com/fan/status/2129066796330426801"
+    assert commenter_thanks.emoji_answer("❤️❤️", url) in ("❤️", "🥰", "🫶", "💙", "❤️🙏")
+    assert commenter_thanks.emoji_answer("🔥", url) in ("🔥🔥", "🙌🔥", "🚀", "💯", "🙏🔥")
+    assert commenter_thanks.emoji_answer(":)", url) in ("❤️🙌", "🙏❤️", "🔥🙌", "🫶")
+    last = ("🤯", "👀🔥")
+    assert commenter_thanks.emoji_answer("🤯🤯", url, last) == "😮🔥"
+    answers = {commenter_thanks.emoji_answer("😂", f"https://x.com/f/status/{n}") for n in range(40)}
+    assert len(answers) > 2                                   # different comments get different answers
+
+
+def test_emoji_alone_answers_a_comment_of_emoji_alone_only(thanking):
+    """The chokepoint: `thank_commenter` passes `emoji` when the comment it reads back is emoji alone."""
+    assert not reply_admission.judge_thanks(COMMENT, "😂🙌")
+    assert reply_admission.judge_thanks(COMMENT, "😂🙌", emoji=True)
 
 
 def test_a_mention_deeper_in_a_thread_or_under_another_post_is_not_opened(monkeypatch):

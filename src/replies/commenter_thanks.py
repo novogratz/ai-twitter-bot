@@ -10,7 +10,9 @@ that we have not answered in that thread, so nobody gets a second turn.
 """
 import json
 import time
+import zlib
 from collections import Counter
+from types import SimpleNamespace
 from datetime import timedelta
 
 from ..core import account, engagement_log, settings, work_priority
@@ -53,6 +55,26 @@ Output ONLY the reply text, or SKIP."""
 
 CALL = ReplyCall(PROMPT, Surface.REPLY, SOURCE, language=LanguageRule.ENGLISH, dossier=False, text_limit=600, timeout=40,
                  delivery=False)   # its own rules above; the Voice, memory and hard rules still frame it
+
+# 2026-12-13, Benoit in the lab group: "when people reply to our post with smileys or emoticons let's reply also with
+# smileys or emoticons". An emoji-only comment gets emoji back, in its mood (the first mood its emoji show), never
+# the same as one of the last three answers; no model call. It reverses the like-only rule of 2026-12-12.
+_EMOJI_MOODS = (
+    ("😂🤣😆😹💀😅", ("😂😂", "🤣", "😂🙌", "💀😂", "🤣🔥")),
+    ("❤♥😍🥰💙💕💖😘🫶💗💜🧡💛💚🤍", ("❤️", "🥰", "🫶", "💙", "❤️🙏")),
+    ("🔥💯🚀👏🙌💪⚡👍🏆😎", ("🔥🔥", "🙌🔥", "🚀", "💯", "🙏🔥")),
+    ("😮😲🤯😳👀😱", ("🤯", "👀🔥", "😮🔥")),
+)
+_EMOJI_ANYWAY = ("❤️🙌", "🙏❤️", "🔥🙌", "🫶")
+
+
+def emoji_answer(comment: str, url: str, recent=()) -> str:
+    """The emoji answer to the emoji-only comment `comment` at `url`: one of its mood's answers, stable for the
+    comment, never one of the last three answers `recent`."""
+    marks = [(comment.find(mark), answers) for signs, answers in _EMOJI_MOODS for mark in signs if mark in comment]
+    pool = min(marks, key=lambda found: found[0])[1] if marks else _EMOJI_ANYWAY
+    fresh = [answer for answer in pool if answer not in list(recent)[:3]] or list(pool)
+    return fresh[zlib.crc32(url.encode()) % len(fresh)]
 
 
 def _text_refusal(url: str, text: str, previous: tuple) -> str:
@@ -286,33 +308,30 @@ def run_thanks_cycle():
         if not page:
             skipped["not under our post or not loaded"] += 1
             continue  # a plain mention, a deeper thread, or a page that did not load
-        if content_guard.wordless(page["text"]):
-            # 2026-12-12, Benoit in the lab group: "Emoji-only comments Like them instead". Liked, never answered,
-            # and closed for good (the Replied store) once the like shows.
-            _done[url] = time.monotonic()
-            liked = twitter_client.heart_follow_up(url)
-            if liked or liked is LikeOutcome.ALREADY_LIKED:
-                replied_store.claim(url)
-                hearts += 1
-            skipped["emoji-only comment, liked"] += 1
-            continue
         previous = recent()
-        fields = {
-            "thanks_style": ("The Operator's style for these replies: " + profile.thanks_style) if profile.thanks_style else "",
-            "recent": ", ".join(repr(text) for text in previous) or "none yet",
-            "max_words": reply_admission.THANKS_MAX_WORDS, "max_chars": reply_admission.THANKS_MAX_CHARS}
-        generation = reply_generator.generate(CALL, author=verdict.author, text=page["text"], context=page["parent_text"],
-                                              fields=fields)
-        if generation.outcome is Outcome.WRITTEN and (why := _text_refusal(url, generation.text, previous)):
-            # 2026-12-07, 04:14: "Wonders, plus a full dance number 😂" read as French ("plus") and the comment got
-            # no answer. Replies get one rewrite told why (2026-12-04); a comment answer now does too.
-            log.info("[THANKS] Draft for %s would be refused (%s): one rewrite.", url, why)
-            retry = {**fields, "thanks_style": (fields["thanks_style"] + "\nYOUR FIRST ANSWER WAS REFUSED (" + why
-                                                + "). Do not reuse its wording: "
-                                                + json.dumps(generation.text, ensure_ascii=False)
-                                                + ". Write a different short answer in plain English.").strip()}
-            generation = reply_generator.generate(CALL, author=verdict.author, text=page["text"],
-                                                  context=page["parent_text"], fields=retry)
+        if content_guard.wordless(page["text"]):
+            # 2026-12-13, Benoit: "when people reply to our post with smileys or emoticons let's reply also with
+            # smileys or emoticons" (2026-12-12, an emoji-only comment was liked only). `thank_commenter` likes it
+            # first, as every comment it answers.
+            generation = SimpleNamespace(outcome=Outcome.WRITTEN, text=emoji_answer(page["text"], url, previous),
+                                         provider="", model="emoji")
+        else:
+            fields = {
+                "thanks_style": ("The Operator's style for these replies: " + profile.thanks_style) if profile.thanks_style else "",
+                "recent": ", ".join(repr(text) for text in previous) or "none yet",
+                "max_words": reply_admission.THANKS_MAX_WORDS, "max_chars": reply_admission.THANKS_MAX_CHARS}
+            generation = reply_generator.generate(CALL, author=verdict.author, text=page["text"], context=page["parent_text"],
+                                                  fields=fields)
+            if generation.outcome is Outcome.WRITTEN and (why := _text_refusal(url, generation.text, previous)):
+                # 2026-12-07, 04:14: "Wonders, plus a full dance number 😂" read as French ("plus") and the comment got
+                # no answer. Replies get one rewrite told why (2026-12-04); a comment answer now does too.
+                log.info("[THANKS] Draft for %s would be refused (%s): one rewrite.", url, why)
+                retry = {**fields, "thanks_style": (fields["thanks_style"] + "\nYOUR FIRST ANSWER WAS REFUSED (" + why
+                                                    + "). Do not reuse its wording: "
+                                                    + json.dumps(generation.text, ensure_ascii=False)
+                                                    + ". Write a different short answer in plain English.").strip()}
+                generation = reply_generator.generate(CALL, author=verdict.author, text=page["text"],
+                                                      context=page["parent_text"], fields=retry)
         if generation.outcome is not Outcome.WRITTEN:
             skipped["model " + generation.outcome.name.lower()] += 1
             if generation.outcome is Outcome.DECLINED:
