@@ -356,6 +356,19 @@ def test_a_comment_whose_like_is_not_confirmed_is_not_answered(live, monkeypatch
     assert "reply" not in steps and steps[-1] == "released"     # nothing clicked, the comment stays answerable
 
 
+def test_the_chokepoint_lets_emoji_alone_answer_only_a_comment_of_emoji_alone(live, monkeypatch):
+    """2026-12-13, Benoit: "when people reply to our post with smileys or emoticons let's reply also with smileys or
+    emoticons". The permission comes from the comment's own text, the one the page must show."""
+    from src.guards import reply_admission
+    asked = []
+    _answer_harness(monkeypatch, ["ready", "clicked", "already_liked"] * 2)
+    monkeypatch.setattr(reply_admission, "judge_thanks", lambda url, text, recent=(), **kw: asked.append(kw.get("emoji"))
+                        or reply_admission.Verdict(None, author="fan", text=text))
+    twitter_client.thank_commenter("https://x.com/fan/status/2129911199001407402", "😂🙌", expected_text="😂😂🔥")
+    twitter_client.thank_commenter("https://x.com/fan/status/2129911199001407403", "😂🙌", expected_text="so funny")
+    assert asked == [True, False]
+
+
 @pytest.mark.real_composer_check
 def test_a_post_button_still_disabled_after_a_gif_holds_the_send(monkeypatch):
     """2026-12-07, 08:43 and 08:49: two Replies with a GIF never posted: the keystroke came while X still held the
@@ -493,7 +506,7 @@ def test_a_coach_reply_reads_no_page_before_its_link(live, monkeypatch, settings
 @pytest.mark.parametrize("found, why", [({"follow_up": True}, "a reply to one of our Replies"),
                                         ({"already_replied": True}, "already answered"),
                                         ({}, "not shown directly under one of our posts"),
-                                        # 2026-12-12, Benoit: "Emoji-only comments Like them instead".
+                                        # 2026-12-13: the comment pass answers it with emoji, never the coach's line.
                                         ({"url": COMMENT, "parent_url": "https://x.com/thesimaximalist/status/1",
                                           "text": "😂😂🔥"}, "a comment of emoji alone")])
 def test_a_coach_comment_that_is_not_first_level_under_our_post_is_never_answered(live, monkeypatch, found, why,

@@ -1,5 +1,10 @@
 # Editorial policy — November 20, 2026
 
+2026-12-13, 16:05, emoji back for emoji — Benoit at 16:00 asked that comments of emoji alone under our posts be
+answered with emoji. They are answered with one or two emoji in their mood, after a like; any other comment answer and
+every Reply keep words. This reverses the like-only rule of 2026-12-12, 15:50 for those comments, at the Operator's
+explicit request.
+
 2026-12-13, 14:50, the lost-person rule at one second — Takes of Trump on the pizza post showed the source's face
 or a generic one for 1 to 1.25 s at a time; posted remakes dip 0.5 s at most. `FACESWAP_LIKENESS_LOST_SECONDS`
 defaults to 1 (2). A tightening.

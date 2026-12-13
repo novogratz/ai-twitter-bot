@@ -171,9 +171,9 @@ THANKS_MAX_CHARS, THANKS_MAX_WORDS = 80, 12
 COACH_THANKS_MAX_CHARS, COACH_THANKS_MAX_WORDS = 160, 30
 
 
-def judge_thanks(url: str, draft: str, recent: tuple = (), *, coach: bool = False) -> Verdict:
+def judge_thanks(url: str, draft: str, recent: tuple = (), *, coach: bool = False, emoji: bool = False) -> Verdict:
     """The comment and the final text of a thank-you; `recent` holds the last ones sent; `coach` for the
-    coach's ready line."""
+    coach's ready line; `emoji` when the comment it answers is emoji alone, which emoji alone may answer."""
     verdict = judge_comment(url, coach=coach)
     if not verdict:
         return verdict
@@ -186,9 +186,10 @@ def judge_thanks(url: str, draft: str, recent: tuple = (), *, coach: bool = Fals
     if not text or len(text) > chars or len(text.split()) > words or re.search(r"https?://|[@#]", text):
         return Verdict(Refusal.TEXT, f"a thank-you stays within {words} words and "
                                      f"{chars} characters, without links, mentions or hashtags", author)
-    if content_guard.wordless(text):
-        # 2026-12-12, Benoit: "Emoji-only comments Like them instead".
-        return Verdict(Refusal.TEXT, "an emoji alone is never sent as an answer; the comment is liked instead", author)
+    if content_guard.wordless(text) and not emoji:
+        # 2026-12-12, Benoit: "Emoji-only comments Like them instead"; 2026-12-13: "when people reply to our post with
+        # smileys or emoticons let's reply also with smileys or emoticons". Emoji alone answers emoji alone only.
+        return Verdict(Refusal.TEXT, "an emoji alone answers only a comment of emoji alone", author)
     fold = lambda value: re.sub(r"[^\w]", "", value.casefold())
     # "Dont spam": the same line never goes out twice in a row.
     if fold(text) and any(fold(text) == fold(previous) for previous in recent[:3]):
