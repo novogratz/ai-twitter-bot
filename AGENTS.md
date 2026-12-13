@@ -1,3 +1,10 @@
+2026-12-13, 09:20, more Replies and an awake night — Benoit in the lab group at 09:13: "please do more replies today
+and don’t sleep tonight". From 08:00 to 09:00 the bot sent 20 ordinary Replies, 8 coach Replies and 6 comment answers
+and waited out the Reply spacing 36 times: the spacing of 18:55 on December 12 was the limit. Locally
+`MIN_SECONDS_BETWEEN_REPLIES=30` and `REPLY_JITTER_SECONDS=30` (45 and 45), `MAX_REPLIES_PER_DAY=1500` (1,200, the
+ceiling), targets 900 to 1,300 (700 to 1,000), and `SKIP_SLEEP_NIGHT_DATE=2026-12-13`: no sleep from 23:30 tonight to
+04:30, the usual nights after. Every rule of December 12 on what a Reply says stays.
+
 2026-12-13, 07:30, photos sent in the lab group are kept — At 06:46 Benoit sent Trump's multi-view reference sheet
 as a photo with a caption: the caption reached the inbox and the picture was dropped (only documents were saved). A
 photo is now saved like a document, at the largest size Telegram offers, as `<message id>-photo.jpg`
