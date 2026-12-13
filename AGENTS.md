@@ -1,3 +1,10 @@
+2026-12-13, 14:50, a face swap that loses its person for one second is not posted — The rule of 12:30 waited for
+2 s of samples in a row under the person's floor. Looked at frame by frame, Kaia's Trump on the pizza post (8e683575),
+the take it let pass, shows the source's Elon for 1.25 s at 3.3 s (the one-frame-a-second sheet had cropped it away),
+and a take on another seed (c2c3c56e) shows a generic face for 1 s at 17.75 s and again at 28.25 s; every remake
+posted since December 10 dips 0.5 s at most. `FACESWAP_LIKENESS_LOST_SECONDS` defaults to 1 (2): over the 26 logged
+measures it still changes only the December 11 remake that turned into the profile's portrait.
+
 2026-12-13, 13:45, step 2's new profile tiles — From release 2026.12.13.9 redothat's step 2 asks "Who plays? Tap
 profiles in order" (two people at most): each profile is a checkbox in a `label.carte-fiche-flux`, the name in
 `.carte-fiche-flux-nom`, redothat's own profiles badged "Character" or "Example", 24 a page (35 that afternoon) under

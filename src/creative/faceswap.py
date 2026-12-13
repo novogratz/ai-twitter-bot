@@ -478,8 +478,9 @@ def _unlike(alike, person: str) -> str:
     # 2026-12-13: a Ref2VA remake of our pizza post (a4c92372) lost Trump in three of its 3-second parts, where a
     # generic face took his place, and still measured a median of 0.48 against his floor of 0.35. The run of
     # samples in a row under the floor tells it: 2.5 s there, 3 s for the December 11 remake that turned into the
-    # profile's portrait (c31f1f88, median 0.81), against 1.2 s at most for a remake that is Trump all along and
-    # 0.5 s for every remake posted since December 10 (a player's face when Trump's is hidden).
+    # profile's portrait (c31f1f88, median 0.81), 1.25 s where a later take let the source's Elon show through
+    # (8e683575, seen frame by frame), 1 s for each generic face of another (c2c3c56e), against 0.5 s at most for
+    # every remake posted since December 10 (a player's face when Trump's is hidden).
     lost = settings.get("FACESWAP_LIKENESS_LOST_SECONDS")
     run, start = _lost_stretch(alike.get("values"), least)
     if lost and run >= lost * _LIKENESS_PER_SECOND:

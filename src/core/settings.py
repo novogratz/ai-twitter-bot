@@ -362,11 +362,11 @@ _declare("FACESWAP_MAX_SECONDS", int, 30, "Longest clip a face swap starts on, r
 _declare("FACESWAP_REPORT_MINUTES", int, 30, "Minutes between the lab group's report of today's five best face-swap posts (views, likes, replies, reposts).", floor=10, ceiling=240)
 _declare("FACESWAP_MIN_RATING", int, 7, "A face-swap remake is posted only when the frame review rates it this high out of 10 (Operator, 2026-12-05: a semi-failed swap \"we may or may not post it, you have to give it a rating on /10 and if you think we should post we post\").", floor=1, ceiling=10)
 _declare("FACESWAP_LIKENESS_MIN", float, 0.0, "A face-swap remake is posted only when the face looks like its person: the median, over samples with a face of 60 px or more, of the best face's ArcFace likeness to the person's portrait (state/<account>/portraits/<person>.png or .jpg; bin/faceswap_likeness.py). 0 turns the check off. Benoit, 2026-12-10, 18:07, on a 7/10 Elon remake: \"we don't recognize Elon\" (it measured 0.38; the posted 8/10 remakes 0.55 to 0.78, failed swaps near 0).", floor=0.0, ceiling=1.0)
-_declare("FACESWAP_LIKENESS_LOST_SECONDS", float, 2.0, "With the likeness check on (FACESWAP_LIKENESS_MIN), a "
+_declare("FACESWAP_LIKENESS_LOST_SECONDS", float, 1.0, "With the likeness check on (FACESWAP_LIKENESS_MIN), a "
          "face-swap remake is not posted when this many seconds of samples in a row, each with a face, measure under the "
-         "person's floor, whatever the median says; 0 off. 2026-12-13: a remake that lost Trump in three 3-second parts "
-         "(a generic face in his place) ran 2.5 s under his floor with a median of 0.48; a remake that is Trump all along "
-         "ran 1.2 s at most, and every remake posted since December 10 0.5 s at most.", floor=0.0, ceiling=30.0)
+         "person's floor, whatever the median says; 0 off. 2026-12-13: three takes of Trump on our pizza post lost him for "
+         "1 to 2.5 s at a time (the source's Elon showing through, or a generic face), while every remake posted since "
+         "December 10 dips 0.5 s at most.", floor=0.0, ceiling=30.0)
 _declare("FACESWAP_FOLLOW_MIN", float, 0.0, "Share of a face-swap remake's samples that must still show its "
          "source clip's scene (colour or shape match of 0.5 or more against some moment of the source) for it to post; 0 off. "
          "2026-12-11: every remake of December 9 to 11 kept 98% to 100%, a Ref2VA render that left the clip for the "

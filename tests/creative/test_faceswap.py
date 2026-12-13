@@ -2082,7 +2082,8 @@ def test_a_sign_out_holds_face_swaps_tells_the_lab_and_keeps_the_clip(clock, mon
 
 # 2026-12-13: the real per-sample likeness (four a second, against the bot's Trump portrait) of three remakes.
 LOST_TRUMP = [None, None, 0.51, 0.539, None, 0.471, 0.464, 0.484, 0.455, 0.453, 0.428, 0.356, None, 0.336, 0.418, 0.432, 0.459, 0.429, 0.504, 0.495, 0.499, 0.486, 0.476, 0.459, 0.455, 0.464, 0.509, 0.486, 0.469, 0.403, 0.451, 0.455, 0.454, 0.496, 0.511, 0.52, 0.561, 0.575, 0.552, 0.578, 0.539, 0.517, 0.515, 0.558, 0.522, 0.535, 0.515, 0.527, 0.526, 0.522, 0.514, 0.499, 0.485, 0.531, 0.539, 0.536, 0.537, 0.483, 0.329, 0.369, 0.351, 0.362, 0.397, 0.401, 0.39, 0.264, 0.276, 0.256, 0.234, 0.268, 0.497, 0.556, 0.583, 0.601, 0.58, 0.542, 0.564, 0.56, 0.579, 0.556, 0.536, 0.555, 0.546, 0.504, 0.526, 0.466, 0.444, 0.395, 0.054, 0.028, None, None, None, None, 0.07, 0.073, 0.31, 0.309, 0.306, 0.306, 0.287, 0.346, 0.486, 0.54, 0.573, 0.564, 0.461, 0.477, 0.484, 0.485, 0.434, 0.499, 0.249, 0.214, 0.228, 0.172, 0.085]   # a4c92372: Trump lost in three 3-second parts, median 0.48
-KEPT_TRUMP = [None, -0.047, 0.468, 0.441, None, 0.454, 0.475, 0.442, 0.49, None, None, None, None, 0.23, 0.198, 0.199, 0.241, 0.248, 0.399, 0.438, 0.488, 0.426, 0.387, 0.432, 0.43, 0.518, 0.546, 0.501, 0.468, 0.447, 0.461, 0.455, 0.469, 0.483, 0.514, 0.485, 0.515, 0.483, 0.45, 0.565, 0.566, 0.515, 0.525, 0.53, 0.556, 0.521, 0.53, 0.537, 0.551, 0.559, 0.523, 0.543, 0.537, 0.536, 0.532, 0.526, 0.54, 0.508, 0.508, 0.566, 0.527, 0.529, 0.55, 0.565, 0.542, 0.572, 0.621, 0.596, 0.579, 0.638, 0.594, 0.617, 0.639, 0.627, 0.633, 0.585, 0.594, 0.584, 0.578, 0.571, 0.549, 0.552, 0.522, 0.539, 0.529, 0.483, 0.419, 0.386, 0.453, 0.397, 0.444, 0.358, 0.352, 0.347, 0.448, 0.432, 0.452, 0.449, 0.442, 0.493, 0.465, 0.5, 0.492, 0.527, 0.544, 0.561, 0.435, 0.434, 0.449, 0.502, 0.519, 0.504, 0.459, 0.46, 0.453, 0.455, 0.415]   # 8e683575: Trump all along, Kaia's profile, median 0.50
+ELON_SHOWS = [None, -0.047, 0.468, 0.441, None, 0.454, 0.475, 0.442, 0.49, None, None, None, None, 0.23, 0.198, 0.199, 0.241, 0.248, 0.399, 0.438, 0.488, 0.426, 0.387, 0.432, 0.43, 0.518, 0.546, 0.501, 0.468, 0.447, 0.461, 0.455, 0.469, 0.483, 0.514, 0.485, 0.515, 0.483, 0.45, 0.565, 0.566, 0.515, 0.525, 0.53, 0.556, 0.521, 0.53, 0.537, 0.551, 0.559, 0.523, 0.543, 0.537, 0.536, 0.532, 0.526, 0.54, 0.508, 0.508, 0.566, 0.527, 0.529, 0.55, 0.565, 0.542, 0.572, 0.621, 0.596, 0.579, 0.638, 0.594, 0.617, 0.639, 0.627, 0.633, 0.585, 0.594, 0.584, 0.578, 0.571, 0.549, 0.552, 0.522, 0.539, 0.529, 0.483, 0.419, 0.386, 0.453, 0.397, 0.444, 0.358, 0.352, 0.347, 0.448, 0.432, 0.452, 0.449, 0.442, 0.493, 0.465, 0.5, 0.492, 0.527, 0.544, 0.561, 0.435, 0.434, 0.449, 0.502, 0.519, 0.504, 0.459, 0.46, 0.453, 0.455, 0.415]   # 8e683575: Kaia's Trump, median 0.50; the source's Elon shows at 3.3-4.3 s
+TWO_STRANGERS = [-0.085, -0.06, 0.442, 0.456, None, 0.405, 0.446, 0.456, 0.482, 0.314, 0.265, None, None, 0.317, 0.305, 0.278, 0.28, 0.214, 0.138, 0.148, None, 0.162, 0.414, 0.494, 0.484, 0.504, 0.482, 0.494, 0.483, 0.499, 0.485, 0.477, 0.507, 0.512, 0.546, 0.508, 0.517, 0.541, 0.561, 0.533, 0.546, 0.514, 0.501, 0.526, 0.534, 0.575, 0.553, 0.538, 0.556, 0.534, 0.526, 0.56, 0.57, 0.57, 0.553, 0.5, 0.544, 0.504, 0.487, 0.528, 0.499, 0.494, 0.552, 0.547, 0.522, 0.564, 0.602, 0.577, 0.611, 0.637, 0.581, 0.225, 0.239, 0.186, 0.17, 0.538, 0.57, 0.553, 0.567, 0.516, 0.521, 0.517, 0.547, 0.499, 0.478, 0.467, 0.45, 0.435, 0.425, 0.385, 0.411, 0.394, 0.42, 0.427, 0.433, 0.416, 0.474, 0.441, 0.467, 0.477, 0.463, 0.501, 0.539, 0.556, 0.561, 0.592, 0.43, 0.432, 0.441, 0.494, 0.518, 0.547, 0.522, 0.138, 0.14, 0.138, 0.095]   # c2c3c56e: a generic face at 17.75 s and 28.25 s (1 s each), Elon at 2.25-4.75 s
 LEVERKUSEN = [0.416, None, None, None, None, None, -0.011, -0.054, 0.429, 0.434, 0.41, 0.476, 0.405, 0.388, 0.396, 0.453, 0.037, 0.443]   # 4b35d9bd, posted 8/10: a player's face when Trump's is hidden
 
 
@@ -2094,7 +2095,7 @@ def _trump(values):
 def test_a_remake_that_loses_its_person_for_seconds_is_not_posted_whatever_its_median(monkeypatch, settings_override):
     """2026-12-13: a4c92372 measured a median of 0.48, over Trump's floor of 0.35, while a generic face replaced him
     in three of its 3-second parts: 2.5 s of samples in a row under the floor."""
-    settings_override(FACESWAP_LIKENESS_MIN=0.45, FACESWAP_LIKENESS_LOST_SECONDS=2.0)
+    settings_override(FACESWAP_LIKENESS_MIN=0.45)
     faceswap = _review_harness(monkeypatch, rating=9)
     monkeypatch.setattr(faceswap.config, "load", lambda: SimpleNamespace(faceswap_likeness_floors=(("Donald Trump", 0.35),)))
     monkeypatch.setattr(faceswap, "likeness", lambda path, person: _trump(LOST_TRUMP))
@@ -2103,13 +2104,31 @@ def test_a_remake_that_loses_its_person_for_seconds_is_not_posted_whatever_its_m
     assert verdict["why"].startswith("the face stops looking like Donald Trump for 2.5 s in a row")
 
 
-@pytest.mark.parametrize("values", [KEPT_TRUMP, LEVERKUSEN], ids=["trump-all-along", "leverkusen-posted"])
-def test_short_dips_under_the_floor_never_block(monkeypatch, settings_override, values):
-    """Kaia's Trump dips 1.2 s at most (looking down at the money); the posted Leverkusen remake 0.5 s."""
-    settings_override(FACESWAP_LIKENESS_MIN=0.45, FACESWAP_LIKENESS_LOST_SECONDS=2.0)
+def test_a_second_of_the_source_s_face_keeps_a_remake_off_x(monkeypatch, settings_override):
+    """2026-12-13: Kaia's Trump on the pizza post (8e683575) let the source's Elon show through for 1.25 s, which the
+    one-frame-a-second look missed; at the default of 1 s it is refused."""
+    settings_override(FACESWAP_LIKENESS_MIN=0.45)
     faceswap = _review_harness(monkeypatch, rating=9)
     monkeypatch.setattr(faceswap.config, "load", lambda: SimpleNamespace(faceswap_likeness_floors=(("Donald Trump", 0.35),)))
-    monkeypatch.setattr(faceswap, "likeness", lambda path, person: _trump(values))
+    monkeypatch.setattr(faceswap, "likeness", lambda path, person: _trump(ELON_SHOWS))
+    verdict = faceswap.review(Path("/tmp/x.mp4"), "Donald Trump", "pizza")
+    assert verdict["post"] is False and "for 1.2 s in a row" in verdict["why"]
+
+
+def test_one_second_strangers_are_caught_beside_a_longer_loss(monkeypatch, settings_override):
+    from src.creative import faceswap
+    runs, start = faceswap._lost_stretch(TWO_STRANGERS, 0.35)
+    assert (runs, start) == (10, 9)
+    tail = [None] * 40 + TWO_STRANGERS[40:]          # without the opening loss, the two strangers alone
+    assert faceswap._lost_stretch(tail, 0.35)[0] >= 4
+
+
+def test_short_dips_under_the_floor_never_block(monkeypatch, settings_override):
+    """The posted Leverkusen remake dips 0.5 s (a player's face when Trump's is hidden)."""
+    settings_override(FACESWAP_LIKENESS_MIN=0.45)
+    faceswap = _review_harness(monkeypatch, rating=9)
+    monkeypatch.setattr(faceswap.config, "load", lambda: SimpleNamespace(faceswap_likeness_floors=(("Donald Trump", 0.35),)))
+    monkeypatch.setattr(faceswap, "likeness", lambda path, person: _trump(LEVERKUSEN))
     assert faceswap.review(Path("/tmp/x.mp4"), "Donald Trump", "pizza")["post"] is True
 
 
