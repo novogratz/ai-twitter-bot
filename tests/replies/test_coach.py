@@ -64,6 +64,7 @@ def following(settings_override, monkeypatch):
     runs = []
     monkeypatch.setattr(coach.twitter_client, "coach_like", lambda url, href, **kw: runs.append(("like", url)) or _Done("liked"))
     monkeypatch.setattr(coach.twitter_client, "coach_reply", lambda url, href, **kw: runs.append(("reply", url, href)) or _Done("shipped"))
+    monkeypatch.setattr(coach.twitter_client, "coach_comment_refusal", lambda url: "")
     return runs
 
 
@@ -269,6 +270,7 @@ def doing(settings_override, monkeypatch):
                         or _Done("shipped"))
     monkeypatch.setattr(twitter_client, "coach_reply", lambda url, href, **kw: done.append(
         ("reply", url, href, kw["comment"])) or _Done("shipped"))
+    monkeypatch.setattr(twitter_client, "coach_comment_refusal", lambda url: "")
     return done
 
 
@@ -735,3 +737,32 @@ def test_a_pick_unreadable_twice_as_a_post_is_taken_as_a_comment(following, monk
     assert coach._answer(action, budget) == "retry" and comments == []       # first refusal: tried once more
     assert coach._answer(action, budget) == "done" and comments == [True]    # second: the comment way, answered
     assert following == [("like", url)]                                        # liked first, as every coach Reply
+
+
+def test_a_comment_liked_only_never_takes_a_reply_slot(following, monkeypatch):
+    """2026-12-12, 19:19-19:25: three comments the coach listed each waited 51 to 80 s for the Reply spacing inside
+    the Reply slot, then were found to be replies to our Replies and liked only: the slot sent nothing. The comment
+    is now checked first; one liked only never enters the slot, and one answered is not read a second time."""
+    from contextlib import contextmanager
+    slots, checked = [], []
+
+    @contextmanager
+    def slot(label, url):
+        slots.append(url)
+        yield
+
+    monkeypatch.setattr(coach.reply_pipeline, "reply_slot", slot)
+    follow_up = "https://x.com/nky_nky111/status/2131900311652753805"
+    fresh = "https://x.com/fan/status/2131900311652753999"
+    monkeypatch.setattr(coach.twitter_client, "coach_comment_refusal",
+                        lambda url: "a reply to one of our Replies or a deeper turn" if url == follow_up else "")
+    monkeypatch.setattr(coach.twitter_client, "coach_reply",
+                        lambda url, href, **kw: checked.append((url, kw["checked"])) or _Done("shipped"))
+    budget = {"replies": 5, "likes": 5, "sent": 0, "liked": 0}
+    for url in (follow_up, fresh):
+        action = {"kind": "comment", "url": url, "reply": "Glad it landed",
+                  "reply_href": "https://x.com/intent/post?text=Glad&in_reply_to=" + url.rsplit("/", 1)[1],
+                  "like": True, "like_href": "https://x.com/intent/like?tweet_id=" + url.rsplit("/", 1)[1]}
+        assert coach._comment(action, budget) == "done"
+    assert slots == [fresh] and checked == [(fresh, True)]
+    assert budget["replies"] == 4 and following == [("like", follow_up), ("like", fresh)]

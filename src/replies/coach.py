@@ -462,10 +462,16 @@ def _reply(action, budget, *, comment: bool) -> str:
         return liked
     if budget["replies"] <= 0:
         return "budget"
+    # 2026-12-12: a comment is checked before it takes a Reply slot: from 19:19 to 19:25 three comments each waited 51
+    # to 80 s for the Reply spacing, then were found to be replies to our Replies and liked only, the slot unused.
+    if comment:
+        with work_priority.scope(PRIORITY):
+            if twitter_client.coach_comment_refusal(action["url"]):
+                return "done"
     budget["replies"] -= 1
     with work_priority.scope(PRIORITY), reply_pipeline.reply_slot("COACH", action["url"]):
         outcome = twitter_client.coach_reply(action["url"], action["reply_href"], comment=comment, page=_page(),
-                                             recent=tuple(commenter_thanks.recent()) if comment else ())
+                                             recent=tuple(commenter_thanks.recent()) if comment else (), checked=comment)
     _drawn(outcome)
     if outcome:
         budget["sent"] += 1

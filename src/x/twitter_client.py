@@ -2834,7 +2834,28 @@ def coach_repost(status_url: str, repost_href: str, *, page: str = "") -> WriteO
 
 
 @reply_activity()
-def coach_reply(status_url: str, reply_href: str, *, comment: bool, recent: tuple = (), page: str = "") -> WriteOutcome:
+def coach_comment_refusal(status_url: str) -> str:
+    """Why a comment the coach lists is liked only, "" when it is answered (2026-12-10, Benoit: "dont reply on thread
+    where people reply to your reply and we go to infinite loop"): it is answered only when its page shows it directly
+    under a post of ours that starts the thread (`read_comment`); a reply to one of our Replies, a deeper turn, a
+    comment already answered, a page that cannot be read or (2026-12-12, "Emoji-only comments Like them instead") a
+    comment of emoji alone is liked only. The coach job asks before it takes a Reply slot (2026-12-12, 19:19-19:25:
+    three comments each waited 51 to 80 s for the Reply spacing, then were liked only, the slot sent nothing)."""
+    from ..guards import content_guard
+    target = x_urls.canonical_status_url(status_url or "")
+    found = read_comment(target) if target else {}
+    if found.get("url") and found.get("parent_url") and not content_guard.wordless(found.get("text", "x")):
+        return ""
+    why = ("a comment of emoji alone" if found.get("url") and found.get("parent_url")
+           else "a reply to one of our Replies or a deeper turn" if found.get("follow_up")
+           else "already answered" if found.get("already_replied")
+           else "not shown directly under one of our posts")
+    log.info("[COACH] Comment not answered (%s); liked only: %s", why, target)
+    return why
+
+
+def coach_reply(status_url: str, reply_href: str, *, comment: bool, recent: tuple = (), page: str = "",
+                checked: bool = False) -> WriteOutcome:
     """Answer a post or a comment through the coach's own Reply link.
 
     The Operator, 2026-12-08: "you click on reply it will reply the person you will just have to click submit", "i
@@ -2859,23 +2880,11 @@ def coach_reply(status_url: str, reply_href: str, *, comment: bool, recent: tupl
         return None
 
     def first_level():
-        """2026-12-10, Benoit: "dont reply on thread where people reply to your reply and we go to infinite loop".
-        A comment the coach lists is answered only when its page shows it directly under a post of ours that starts
-        the thread (the comment answers' own check, `read_comment`); a reply to one of our Replies, a deeper turn, a
-        comment already answered or a page that cannot be read is liked only (the like came first)."""
-        if not comment:
+        """A comment the coach lists is answered only when `coach_comment_refusal` finds nothing against it (the like
+        came first); `checked`, the caller asked already, just before."""
+        if not comment or checked:
             return None
-        found = read_comment(target)
-        from ..guards import content_guard
-        if found.get("url") and found.get("parent_url") and not content_guard.wordless(found.get("text", "x")):
-            return None
-        # 2026-12-12, Benoit: "Emoji-only comments Like them instead": a comment of emoji alone is liked only.
-        why = ("a comment of emoji alone" if found.get("url") and found.get("parent_url")
-               else "a reply to one of our Replies or a deeper turn" if found.get("follow_up")
-               else "already answered" if found.get("already_replied")
-               else "not shown directly under one of our posts")
-        log.info("[COACH] Comment not answered (%s); liked only: %s", why, target)
-        return WriteOutcome.REFUSED
+        return WriteOutcome.REFUSED if coach_comment_refusal(target) else None
 
     def judge():
         verdict = (reply_admission.judge_thanks(target, line, recent, coach=True) if comment

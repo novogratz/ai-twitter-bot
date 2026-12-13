@@ -1,3 +1,10 @@
+2026-12-12, 19:30, a coach comment is checked before it takes a Reply slot — From 19:19 to 19:25 three comments the
+coach listed each waited 51 to 80 s for the Reply spacing inside the Reply slot (`reply_pipeline.reply_slot`, held at
+the watched author's priority, so no other Reply went out meanwhile), then were found to be replies to our Replies and
+liked only: about four minutes of Reply time sent nothing. `coach._reply` now asks `twitter_client.coach_comment_refusal`
+first (the check `coach_reply` ran inside the slot, moved out); a comment liked only never enters the slot, and one
+answered is not read again (`coach_reply(checked=True)`).
+
 2026-12-12, 18:55, more Replies, still specific — Benoit in the lab group at 18:53: "Can you push harder and do more
 replies on X just be smarter in how you reply". From 18:25 to 18:55 the bot sent 6 ordinary Replies and 8 coach Replies,
 one every two minutes: the spacing of 15:50 was the limit, and 748 had gone out by 18:54 against the cap of 900.
