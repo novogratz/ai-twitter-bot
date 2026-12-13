@@ -1,3 +1,10 @@
+2026-12-13, 11:00, Replies 20 s apart plus up to 20 s — Benoit in the lab group at 10:25: "Yeah I want to push harder
+and do more reply". After 10:32 (the comment pass no longer opens mentions deeper in a thread) Safari was 26% free, and
+the Reply lanes waited 30 to 57 s with drafts ready: the spacing of 09:20 was the limit (about 35 sends an hour, coach
+Replies included). Locally `MIN_SECONDS_BETWEEN_REPLIES=20` and `REPLY_JITTER_SECONDS=20` (30 and 30). X's page budget
+(`X_PAGE_LOADS_PER_15_MIN`, 85; 74 used at 10:47) is the next ceiling: past it a Reply waits, it never fails. Every rule
+on what a Reply says stays.
+
 2026-12-13, 10:45, the coach's longer lines; mentions deeper in a thread are not opened — Benoit in the lab group
 at 10:25, asked about the coach lines dropped for length: "Yeah I want to push harder and do more reply", "I'm cool
 following the grok bot advices". 5 of the coach's 41 lines that morning were over the ordinary Reply length (30 words,
