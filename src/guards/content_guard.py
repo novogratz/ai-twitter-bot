@@ -310,6 +310,10 @@ _EN_MARKERS = (
     " hasn't ", " haven't ", " hadn't ", " that's ", " there's ", " let's ",
 )
 _FR_ACCENTS_RE = re.compile(r"[àâçéèêëîïôûùüÿœæ]")
+# A capitalised name particle before a capitalised name ("De Niro", "Des Moines", "Van Gogh"): part of the name,
+# never language evidence (2026-12-12: the coach's "De Niro hosting SNL tonight, the cold open basically writes
+# itself" read French at 50%). "Le" and "La" still count: far more often French articles than name particles.
+_NAME_PARTICLE = re.compile(r"\b(?:De|Des|Du|Da|Di|Del|Van|Von|Der)\s+(?=[A-Z][a-z])")
 # These faces are punctuation, never language evidence or substantive words.
 _ASCII_FACE = re.compile(r"(?<!\w)[:;]-?[)dDpP](?!\w)")
 
@@ -664,7 +668,7 @@ def validate(text: str, kind: str = "original", *, source_language: str = "", so
 
     if english_only:
         # Operator, 2026-10-23: every surface uses English; references are not prose.
-        prose = re.sub(r"https?://\S+|@[A-Za-z0-9_]+", "", text)
+        prose = _NAME_PARTICLE.sub("", re.sub(r"https?://\S+|@[A-Za-z0-9_]+", "", text))
         lang, conf = detect_language(prose)
         # A closed English vocabulary can also resolve a lone shared "on"
         # marker. Unknown words, accents and explicit French still refuse.
