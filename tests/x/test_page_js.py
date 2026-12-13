@@ -530,7 +530,8 @@ def test_scrape_reads_the_author_s_followers_from_the_card_s_own_data(monkeypatc
     };
     article.querySelector = selector => selector.includes('User-Name') ? element('Builder', '') : null;
     const original = {memoizedProps: {tweet: {id_str: '300', user: {screen_name: 'Builder', followers_count: 4594,
-                      description: 'I build SI video tools'}}}, return: null};
+                      description: 'I build SI video tools'}, in_reply_to_status_id_str: '200',
+                      in_reply_to_screen_name: 'thesimaximalist', conversation_id_str: '100'}}, return: null};
     const wrapper = {memoizedProps: {tweet: {id_str: '999', user: {screen_name: 'Other', followers_count: 1}}}, return: original};
     article['__reactFiber$abc'] = {memoizedProps: {}, return: wrapper};
     const document = {querySelectorAll:() => [article]};
@@ -538,6 +539,8 @@ def test_scrape_reads_the_author_s_followers_from_the_card_s_own_data(monkeypatc
     result = json.loads(_node_run(fake.calls[0].js, fake_dom))
     assert result[0]["fo"] == 4594 and result[0]["fb"] == "I build SI video tools"
     assert result[0]["lg"] == "en"                       # X's own language tag of the text, 2026-12-09
+    # 2026-12-13: the post it answers, that post's author and its thread's first post, for the mentions pass.
+    assert (result[0]["pi"], result[0]["pa"], result[0]["cv"]) == ("200", "thesimaximalist", "100")
 
 
 def test_a_card_s_follower_count_fills_the_follower_cache(monkeypatch, browser):
@@ -545,13 +548,16 @@ def test_a_card_s_follower_count_fills_the_follower_cache(monkeypatch, browser):
     from src.x import profile_evidence
     rows = [{"u": "https://x.com/Builder/status/2129702732705693700", "t": "SI tools", "a": "Builder", "l": 9,
              "fo": 4594, "fb": "I build SI video tools"},
-            {"u": "https://x.com/quiet/status/2129702732705693701", "t": "Clip", "a": "quiet", "l": 8, "fo": None}]
+            {"u": "https://x.com/quiet/status/2129702732705693701", "t": "Clip", "a": "quiet", "l": 8, "fo": None,
+             "pi": "2129702732705693600", "pa": "TheSIMaximalist", "cv": "2129702732705693500"}]
     browser(json.dumps(rows))
     from src.x import scraper
     monkeypatch.setattr(scraper, "_record_blank_page", lambda **k: None)
     reply_selection._profiles.clear()
     tweets = scraper._scrape_tweets_from_page("search 'ai'", 10)
     assert [t["author_followers"] for t in tweets] == [4594, None]
+    assert [(t["reply_to"], t["reply_to_author"], t["thread"]) for t in tweets] == [
+        ("", "", ""), ("2129702732705693600", "thesimaximalist", "2129702732705693500")]
     monkeypatch.setattr(profile_evidence, "read", lambda handle: pytest.fail("no profile page for a card's author"))
     assert reply_selection.profile("builder", refresh=True)["followers"] == 4594
     assert reply_selection.profile("builder")["bio"] == "I build SI video tools"

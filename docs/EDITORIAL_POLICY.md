@@ -1,5 +1,11 @@
 # Editorial policy — November 20, 2026
 
+2026-12-13, 10:45, the coach's longer lines — Benoit in the lab group at 10:25: "Yeah I want to push harder and do
+more reply", "I'm cool following the grok bot advices", answering whether the coach's lines past the ordinary Reply
+length may go out (5 of its 41 that morning, up to 37 words and 201 characters). The coach's exact line may hold 40
+words and 220 characters on one line (30 and 160 before). Our own drafts keep the ordinary limits; every other rule on
+what a Reply says stays.
+
 2026-12-12, 18:55, more Replies, still specific — Benoit in the lab group at 18:53: "Can you push harder and do more
 replies on X just be smarter in how you reply". From 18:25 to 18:55 the bot sent 6 ordinary Replies and 8 coach Replies,
 one every two minutes: the spacing of 15:50 was the limit, and 748 had gone out by 18:54 against the cap of 900.

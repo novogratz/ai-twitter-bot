@@ -1,3 +1,14 @@
+2026-12-13, 10:45, the coach's longer lines; mentions deeper in a thread are not opened — Benoit in the lab group
+at 10:25, asked about the coach lines dropped for length: "Yeah I want to push harder and do more reply", "I'm cool
+following the grok bot advices". 5 of the coach's 41 lines that morning were over the ordinary Reply length (30 words,
+160 characters; up to 37 and 201) and were refused; the coach's own line may now hold 40 words and 220 characters, one
+line (`reply_selection.COACH_MAX_WORDS`, `COACH_MAX_CHARS`). Our own drafts keep their limits. Safari was the limit on
+Replies (busy 91-96%), and the comment pass took 23-38% of it for no answer since 09:00: 9 of the 11 comments it opened at
+10:15-10:17 were refused "not_first_level", a page load each, since the mentions tab is mostly answers to our own Replies.
+X's own data behind each card names the post it answers and its thread's first post (`scraper`: `reply_to`,
+`reply_to_author`, `thread`); a mention that answers anything but its thread's first post, or a post not ours, is no
+first-level comment on our post and is not opened (`commenter_thanks._candidates`, logged "Mentions not opened").
+
 2026-12-13, 10:30, "encore" and "De Niro" are English — The coach's "Save me a seat by the speakers. I'd stay through
 the encore" was refused "English-only account: detected en @ 100%": `reply_language.looks_french` counted "me" and
 "encore" as French markers. December 12's "De Niro hosting SNL tonight, the cold open basically writes itself" read

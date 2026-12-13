@@ -274,13 +274,17 @@ def _scrape_tweets_from_page(label: str, max_tweets: int = 10, text_limit: int =
             }
             // The author's follower count and bio from X's own data behind the card (2026-12-09: the follower floor
             // opened each new author's profile page, one of X's 100 page loads a quarter of an hour each).
-            var followers = null, bio = '';
+            var followers = null, bio = '', parentId = '', parentAuthor = '', threadId = '';
             try {
                 var fiberKey = Object.keys(a).find(function (k) { return k.indexOf('__reactFiber$') === 0; });
                 var fiber = fiberKey ? a[fiberKey] : null, hop = 0, sid = url ? url.split('/status/')[1] : '';
                 while (fiber && hop < 40) {
                     var held = fiber.memoizedProps && fiber.memoizedProps.tweet;
                     if (held && held.id_str === sid && held.user && typeof held.user.screen_name === 'string') {
+                        // The post this card answers, its author, and its thread's first post (2026-12-13).
+                        parentId = String(held.in_reply_to_status_id_str || '');
+                        parentAuthor = String(held.in_reply_to_screen_name || '');
+                        threadId = String(held.conversation_id_str || '');
                         if (('/' + held.user.screen_name + '/status/' + sid).toLowerCase() === parentPath
                                 && typeof held.user.followers_count === 'number') {
                             followers = held.user.followers_count;
@@ -290,8 +294,8 @@ def _scrape_tweets_from_page(label: str, max_tweets: int = 10, text_limit: int =
                     }
                     fiber = fiber.return; hop++;
                 }
-            } catch (e) { followers = null; bio = ''; }
-            if (url) tweets.push(JSON.stringify({u: url, t: text.substring(0, TEXT_LIMIT), qt: quoted.substring(0, TEXT_LIMIT), a: author || 'unknown', l: likes, r: replies, v: views, hv: hasVideo, vd: videoLength, vp: videoPoster, tl: tl, ir: isReply, rc: detectReplyArticle(a, ''), ts: ts, fo: followers, fb: bio, lg: (textEl.getAttribute('lang') || '').slice(0, 8)}));
+            } catch (e) { followers = null; bio = ''; parentId = ''; parentAuthor = ''; threadId = ''; }
+            if (url) tweets.push(JSON.stringify({u: url, t: text.substring(0, TEXT_LIMIT), qt: quoted.substring(0, TEXT_LIMIT), a: author || 'unknown', l: likes, r: replies, v: views, hv: hasVideo, vd: videoLength, vp: videoPoster, tl: tl, ir: isReply, rc: detectReplyArticle(a, ''), ts: ts, fo: followers, fb: bio, lg: (textEl.getAttribute('lang') || '').slice(0, 8), pi: parentId, pa: parentAuthor, cv: threadId}));
         }
         if (tweets.length === 0) return 'ARTICLES_' + articles.length + '_NO_URLS';
         return '[' + tweets.join(',') + ']';
@@ -365,6 +369,11 @@ def _scrape_tweets_from_page(label: str, max_tweets: int = 10, text_limit: int =
             "author_followers": t["fo"] if type(t.get("fo")) is int and t["fo"] >= 0 else None,
             # X's own language tag of the post's text (the tweetText element's lang attribute), 2026-12-09.
             "language": t["lg"] if isinstance(t.get("lg"), str) and re.fullmatch(r"[a-z]{2,3}", t["lg"]) else "",
+            # X's own data behind the card (2026-12-13): the post it answers, that post's author and its thread's
+            # first post; "" when the card had none.
+            "reply_to": t["pi"] if isinstance(t.get("pi"), str) and t["pi"].isdigit() else "",
+            "reply_to_author": t["pa"].lower() if isinstance(t.get("pa"), str) and re.fullmatch(r"\w{1,15}", t["pa"]) else "",
+            "thread": t["cv"] if isinstance(t.get("cv"), str) and t["cv"].isdigit() else "",
         } for t in data]
         from ..guards import reply_selection
         for t, tweet in zip(data, tweets):

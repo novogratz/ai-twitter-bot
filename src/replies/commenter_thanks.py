@@ -197,8 +197,23 @@ def _candidates(now):
     yield ""  # the pass checks its room here, before the generator reads the mentions tab
     with work_priority.scope(work_priority.REPLY):  # read at Reply priority too (2026-12-12, see `_post_comments`)
         mentions = scraper.scrape_mentions(max_tweets=60)  # a viral post's first-level comments sit among many nested ones
+    own = set(account.own_handles())
+    deeper = elsewhere = 0
     for tweet in mentions:
+        # 2026-12-13, 10:15-10:17: 9 of the 11 comments a pass opened were refused "not_first_level", each after a
+        # page load: the mentions tab is mostly answers to our own Replies. X's own data for the card says which post
+        # it answers and its thread's first post; a mention that answers anything but the first post of the thread,
+        # or a post not ours, is no first-level comment on our post and is not opened. Without that data, it is.
+        parent, root, author = tweet.get("reply_to", ""), tweet.get("thread", ""), tweet.get("reply_to_author", "")
+        if parent and root and parent != root:
+            deeper += 1
+            continue
+        if parent and author and author not in own:
+            elsewhere += 1
+            continue
         yield tweet.get("url", "")
+    if deeper or elsewhere:
+        log.info("[THANKS] Mentions not opened: %d deeper in a thread, %d under a post not ours.", deeper, elsewhere)
 
 
 def run_thanks_cycle():

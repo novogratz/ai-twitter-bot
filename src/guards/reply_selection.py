@@ -360,6 +360,10 @@ def recap_refusal(text: str, source: str) -> str:
     return "restates their post instead of reacting to it" if shared / len(words) >= 0.75 else ""
 
 
+# The coach's own line, sent as written (2026-12-13: 40 words and 220 characters; 30 and 160 before).
+COACH_MAX_WORDS = 40
+COACH_MAX_CHARS = 220
+
 def text_refusal(author, text, *, url="", coach=False):
     normalized = re.findall(r"\w+", text.casefold())
     if normalized and any(row.get("status") == "pending" and
@@ -371,10 +375,12 @@ def text_refusal(author, text, *, url="", coach=False):
         return "an emoji alone is never sent as a Reply; the post is liked instead"
     if coach:
         # 2026-12-09: the coach's exact line ("follow everything the coach says"): the style rules written for our
-        # own drafts (analyst shapes, hearts, thumbs, sentences) refused three of its lines that morning. It keeps
-        # one line of the ordinary Reply length.
-        if not text.strip() or "\n" in text or len(text) > 160 or len(text.split()) > 30:
-            return "the coach's line must stay on one line, within 30 words and 160 characters"
+        # own drafts (analyst shapes, hearts, thumbs, sentences) refused three of its lines that morning. One line.
+        # 2026-12-13, Benoit: "I'm cool following the grok bot advices", "push harder and do more reply": the
+        # coach's lines grew past the ordinary length (5 of its 41 that morning, up to 37 words and 201 characters).
+        if not text.strip() or "\n" in text or len(text) > COACH_MAX_CHARS or len(text.split()) > COACH_MAX_WORDS:
+            return (f"the coach's line must stay on one line, within {COACH_MAX_WORDS} words and "
+                    f"{COACH_MAX_CHARS} characters")
         return ""
     if broad():
         characters, words = short_reply_limits(author)
