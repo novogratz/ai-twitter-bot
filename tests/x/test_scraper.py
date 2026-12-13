@@ -299,3 +299,4 @@ def test_blank_page_storm_post_restart_grace_and_label_diversity(monkeypatch):
     scraper._record_blank_page(label="@TheAIShrink")
     assert restarts == ["black_screen_recovery"], "diverse-label blanks = wedge = restart"
     scraper._reset_blank_page_count()
+

@@ -470,3 +470,19 @@ def test_an_emoji_only_comment_is_liked_and_closed_never_answered(thanking, monk
     commenter_thanks.run_thanks_cycle()
     assert liked == [emoji] and claimed == [emoji]
     assert [url for url, *_ in sent] == [words]
+
+
+def test_a_mention_deeper_in_a_thread_or_under_another_post_is_not_opened(monkeypatch):
+    """2026-12-13, 10:15-10:17: 9 of the 11 comments a pass opened were refused "not_first_level", a page load each.
+    X's own data behind the mention card says which post it answers and its thread's first post."""
+    first = {"url": "https://x.com/fan/status/2132089459239772237", "reply_to": "2131878223768154410",
+             "thread": "2131878223768154410", "reply_to_author": "thesimaximalist"}
+    deeper = {"url": "https://x.com/jeffni3/status/2132084612939862397", "reply_to": "2132081718622314630",
+              "thread": "2131708150516740415", "reply_to_author": "thesimaximalist"}
+    elsewhere = {"url": "https://x.com/x/status/2132084612939862398", "reply_to": "2132081718622314631",
+                 "thread": "2132081718622314631", "reply_to_author": "someoneelse"}
+    unknown = {"url": "https://x.com/y/status/2132084612939862399"}      # no card data: opened as before
+    monkeypatch.setattr(commenter_thanks, "_post_comments", lambda now: iter(()))
+    monkeypatch.setattr(commenter_thanks.scraper, "scrape_mentions", lambda max_tweets=60: [first, deeper, elsewhere, unknown])
+    yielded = [u for u in commenter_thanks._candidates(None) if u]
+    assert yielded == [first["url"], unknown["url"]]

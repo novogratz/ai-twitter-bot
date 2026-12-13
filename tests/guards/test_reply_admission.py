@@ -326,4 +326,17 @@ def test_the_coach_s_exact_line_skips_the_style_rules_of_our_own_drafts(settings
     assert reply_selection.text_refusal("marionawfal", line, coach=True) == ""
     hearts = "Moms don't care about benchmarks, they care if it helps. Grok gets it ❤️"
     assert reply_selection.text_refusal("cb_doge", hearts, url="https://x.com/cb_doge/status/2130679268384588185", coach=True) == ""
-    assert reply_selection.text_refusal("cb_doge", "x " * 40, coach=True)
+    assert reply_selection.text_refusal("cb_doge", "x " * 41, coach=True)   # 40 words at most since 2026-12-13
+
+
+def test_the_coach_s_longer_lines_go_out_up_to_40_words_and_220_characters():
+    """2026-12-13, Benoit: "I'm cool following the grok bot advices", "push harder and do more reply": 5 of the coach's
+    41 lines that morning were over the 30 words and 160 characters of the ordinary Reply length."""
+    from src.guards import reply_selection
+    longest = ("Going from the 1884 foundations to the star on the tower, with the year stamped on each stage. Twenty "
+               "hours in and the last frame still holds the light right")
+    assert len(longest) <= 220 and len(longest.split()) <= 40
+    assert reply_selection.text_refusal("someone", longest, coach=True) == ""
+    assert "within 40 words and 220 characters" in reply_selection.text_refusal("someone", "word " * 41, coach=True)
+    assert reply_selection.text_refusal("someone", "x" * 221, coach=True)
+    assert reply_selection.text_refusal("someone", "one line\nand another", coach=True)
