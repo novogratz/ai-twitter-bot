@@ -651,6 +651,27 @@ def test_the_coach_s_line_without_marker_words_is_not_refused_as_foreign():
     assert not content_guard.validate("C'est trop bien, merci beaucoup pour ça", kind="reply", coach=True)[0]
 
 
+@pytest.mark.parametrize("line", [
+    "Save me a seat by the speakers. I'd stay through the encore",          # 2026-12-13, 10:10
+    "De Niro hosting SNL tonight, the cold open basically writes itself",   # 2026-12-12, 14:44
+    "Van Gogh would've painted December like this if he'd had snow",
+])
+def test_an_english_coach_line_with_a_word_or_name_french_shares_passes(line):
+    """The coach's English lines refused as French: "encore" with "me", and the particle of "De Niro"."""
+    from src.guards import content_guard
+    assert content_guard.validate(line, kind="reply", coach=True) == (True, "")
+
+
+@pytest.mark.parametrize("line", [
+    "Je reviens encore demain, c'est promis",
+    "De rien, c'est normal",
+    "Le Monde dit que les agents vont tout changer",
+])
+def test_french_with_encore_or_a_capitalised_de_still_refuses(line):
+    from src.guards import content_guard
+    assert not content_guard.validate(line, kind="reply", coach=True)[0]
+
+
 @pytest.mark.parametrize("text", [
     "Pokémon on Switch just got an AI upgrade and it is wild",
     "Our café in LA now runs on a local LLM, the menu writes itself",
@@ -659,8 +680,8 @@ def test_the_coach_s_line_without_marker_words_is_not_refused_as_foreign():
 def test_an_english_post_x_tags_english_passes_the_source_check(text):
     """2026-12-09: 11 to 12 sources a direct cycle were refused "English-only account: detected en @ 100%" or read
     as French by the marker count (an accent and "on", two words both languages share). X's own tag decides for
-    someone else's post."""
-    assert cg.validate(text, kind="source")[0] is False
+    someone else's post. Since 2026-12-13 "Des Moines" is a name, not French, and passes on its own."""
+    assert cg.validate(text, kind="source")[0] is text.startswith("Des Moines")
     assert cg.validate(text, kind="source", source_language="en") == (True, "")
 
 

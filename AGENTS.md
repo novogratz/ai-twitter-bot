@@ -1,3 +1,10 @@
+2026-12-13, 10:30, "encore" and "De Niro" are English — The coach's "Save me a seat by the speakers. I'd stay through
+the encore" was refused "English-only account: detected en @ 100%": `reply_language.looks_french` counted "me" and
+"encore" as French markers. December 12's "De Niro hosting SNL tonight, the cold open basically writes itself" read
+French at 50% on "De". "encore" joins the words both languages share (`_SHARED_WORDS`, with "on", "me", "son"), and
+a capitalised name particle before a capitalised name (De Niro, Des Moines, Van Gogh; not "Le" or "La") is left out
+of the English-only language check (`content_guard._NAME_PARTICLE`). French with "encore" or "De rien" still refuses.
+
 2026-12-13, 10:15, the coach's new report layout is read — From 09:15 the coach heads its report "@thesimaximalist
 · 9:07 AM Toronto" (it was "... (Toronto time)") and starts each entry "@yywvip, 9:01 AM: ..." without a bullet, under
 "Comments on your posts", "Outward replies", "Like only", "BIG FRIENDS" and "OUTWARD REPLIES": the job read no report
