@@ -1,5 +1,9 @@
 # Editorial policy — November 20, 2026
 
+2026-12-13, 14:50, the lost-person rule at one second — Takes of Trump on the pizza post showed the source's face
+or a generic one for 1 to 1.25 s at a time; posted remakes dip 0.5 s at most. `FACESWAP_LIKENESS_LOST_SECONDS`
+defaults to 1 (2). A tightening.
+
 2026-12-13, 12:30, a face swap that loses its person for seconds is not posted — A remake of our pizza post lost
 Trump in three 3-second parts (a generic face in his place) and still measured a likeness median of 0.48 over his
 floor of 0.35. With the likeness check on, a remake whose samples run under the person's floor for
