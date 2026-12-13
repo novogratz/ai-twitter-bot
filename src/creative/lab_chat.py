@@ -34,6 +34,8 @@ FILE_API = "https://api.telegram.org/file/bot{token}/{path}"
 # 2026-12-12, 17:44: Benoit sent Kaia's two guides ("give it the whole file") as documents with no caption, and the
 # poller kept only messages with text: both were dropped, and the update offset moved past them for good. A document
 # is now kept in the inbox, and one of at most FILE_MAX_BYTES is saved under FILES for the agent session to read.
+# 2026-12-13, 06:46: Benoit sent Trump's multi-view reference sheet as a photo with a caption: the caption was kept and
+# the picture dropped. A photo is saved the same way, at the largest size Telegram offers (`_photo`).
 FILES = StatePath("lab_files")
 FILE_MAX_BYTES = 5_000_000
 LINK = re.compile(r"https?://(?:www\.|m\.|vm\.|vt\.)?(?:x\.com|twitter\.com|tiktok\.com|instagram\.com)/\S+", re.I)
@@ -137,7 +139,7 @@ def poll() -> list:
                 continue
             message = update["message"]
             text = (message.get("text") or message.get("caption") or "").strip()
-            document = message.get("document") or {}
+            document = message.get("document") or _photo(message)
             if not text and not document:
                 continue
             sender = message.get("from") or {}
@@ -159,6 +161,15 @@ def poll() -> list:
             fresh.append(row)
         STATE.write(data)
     return fresh
+
+
+def _photo(message: dict) -> dict:
+    """A photo message as a document (`_save_document`): its largest size, named after the message; {} without one."""
+    sizes = [size for size in message.get("photo") or [] if size.get("file_id")]
+    if not sizes:
+        return {}
+    largest = max(sizes, key=lambda size: (size.get("width") or 0) * (size.get("height") or 0))
+    return {"file_id": largest["file_id"], "file_name": "photo.jpg", "file_size": largest.get("file_size")}
 
 
 def _save_document(document: dict, message_id) -> dict:

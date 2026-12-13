@@ -1,3 +1,8 @@
+2026-12-13, 07:30, photos sent in the lab group are kept — At 06:46 Benoit sent Trump's multi-view reference sheet
+as a photo with a caption: the caption reached the inbox and the picture was dropped (only documents were saved). A
+photo is now saved like a document, at the largest size Telegram offers, as `<message id>-photo.jpg`
+(`lab_chat._photo`).
+
 2026-12-12, 19:30, a coach comment is checked before it takes a Reply slot — From 19:19 to 19:25 three comments the
 coach listed each waited 51 to 80 s for the Reply spacing inside the Reply slot (`reply_pipeline.reply_slot`, held at
 the watched author's priority, so no other Reply went out meanwhile), then were found to be replies to our Replies and
