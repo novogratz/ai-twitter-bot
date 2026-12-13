@@ -36,9 +36,44 @@ from . import reply_pipeline
 _HOLD = re.compile(r"Hold (?:new |the next )?originals until (\d{1,2})(?::(\d{2}))? ?([AP]M)", re.I)
 # 2026-12-09, 10:45 report: "Next original: 11:45 AM, idea 1. Your last originals went out around 10:20."
 _NEXT = re.compile(r"Next original:?\s*(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*([AP]M)", re.I)
-_HEADER = re.compile(r"@([A-Za-z0-9_]{1,15}) · (\d{1,2}:\d{2} ?[AP]M) \(Toronto time\)")
+# Either wording of the header (2026-12-13, 09:15: "@thesimaximalist · 9:07 AM Toronto"; `coach_page._HEADER`).
+_HEADER = re.compile(r"@([A-Za-z0-9_]{1,15}) · (\d{1,2}:\d{2} ?[AP]M) (?:\(Toronto time\)|Toronto\b)")
 _LINK = re.compile(r"\[\[([^|\]]*)\|([^\]]*)\]\]")
 _BULLET = re.compile(r"^•\s*(⭐\s*)?@([A-Za-z0-9_]{1,15})")
+# 2026-12-13, 09:15 report: an entry starts "@yywvip, 9:01 AM: ..." or "@cb_doge (1.9M), 8:36 AM — ...", no bullet.
+_ENTRY = re.compile(r"^(⭐\s*)?@([A-Za-z0-9_]{1,15})(?=[\s,(:—-]|$)")
+_HANDLE = re.compile(r"@([A-Za-z0-9_]{1,15})\b")
+_VALID_HANDLE = re.compile(r"[A-Za-z0-9_]{1,15}")
+
+
+def _like_only_author(label: str, sid: str, report: str, replied: dict) -> str:
+    """The author of a "Like only" link whose label is a name, not a @handle (2026-12-13: "misko", "routt emoji",
+    "JJVibe"): a handle of the same report the label's first word starts, then the post's own address in the Replied
+    store (the "Already replied, not liked" list), then the word itself when it is a valid handle; "" otherwise. The
+    Like goes through the coach's link, by the post's number; the handle serves the blocked and opt-out checks."""
+    word = (label or "").strip().lstrip("@").split()
+    word = word[0] if word else ""
+    if not word:
+        return ""
+    handles = {h for h in _HANDLE.findall(report or "")}
+    exact = [h for h in handles if h.lower() == word.lower()]
+    if exact:
+        return exact[0]
+    starts = sorted(h for h in handles if h.lower().startswith(word.lower()))
+    if len(starts) == 1:
+        return starts[0]
+    if sid in replied:
+        return replied[sid]
+    return word if _VALID_HANDLE.fullmatch(word) else ""
+
+
+def _replied_authors() -> dict:
+    """Status number → author, for the posts in the Replied store; {} when it cannot be read."""
+    try:
+        from ..guards import replied_store
+        return {x_urls.status_id(u): x_urls.author(u) for u in replied_store.load_replied() if x_urls.author(u)}
+    except Exception:
+        return {}
 JOB = reply_pipeline.Job("coach", "COACH", reply_call=None)
 MAX_PICK_AGE_HOURS = 6      # a big post the coach picked: answered while it is fresh
 RECENT_COMMENT_HOURS = 2    # comments this young come before the starred posts
@@ -155,14 +190,26 @@ def actions(report: str) -> list:
     for item in _table_actions(report, own):
         seen.add(f"{item['kind']}:{x_urls.status_id(item['url'])}")
         out.append(item)
+    replied = None
     for line in (report or "").splitlines():
         line = line.strip()
         upper = line.upper()
         # 2026-12-09, 10:45: a "focused report" (⚡ ACTION LIST, 🚀 ELON PLAY, 💬 NEW COMMENTS, 🤝 BIG FRIENDS,
         # 🎯 SMART REPLIES, 🎬 POST IDEAS); the bot knew only the older names and read 9 of its 22 actions.
         header = len(line) <= 60
-        if header and ("UNANSWERED COMMENTS" in upper or "NEW COMMENTS" in upper):
+        if header and ("UNANSWERED COMMENTS" in upper or "NEW COMMENTS" in upper or "COMMENTS ON YOUR POSTS" in upper):
             section = "comment"
+            continue
+        # 2026-12-13, 09:15 report: "Outward replies", "Like only" (emoji or short laughs, other language, already
+        # replied, not liked: comments on our posts, one link each), "Post next, around 10:15", "Other ideas".
+        if header and "OUTWARD REPLIES" in upper:
+            section = "post"
+            continue
+        if header and upper.startswith("LIKE ONLY"):
+            section = "likeonly"
+            continue
+        if header and (upper.startswith("POST NEXT") or upper.startswith("OTHER IDEAS")):
+            section = ""
             continue
         if header and "BIG FRIENDS" in upper:
             section = "friend"
@@ -173,7 +220,7 @@ def actions(report: str) -> list:
         if header and ("POST IDEAS" in upper or "DO THIS NOW" in upper or "ACTION LIST" in upper):
             section = ""            # the action list repeats the items below, with their context
             continue
-        bullet = _BULLET.match(line)
+        bullet = _BULLET.match(line) or (_ENTRY.match(line) if "[[" not in line else None)
         if bullet:
             star, handle = bool(bullet.group(1)), bullet.group(2).lower()
             liked = "liked already" in line.lower()
@@ -198,6 +245,13 @@ def actions(report: str) -> list:
             elif path == "/intent/like" and label.startswith("@"):
                 # A "Like only" list: one link per person, the handle as its label.
                 like_only[(query.get("tweet_id") or [""])[0]] = (label[1:].split()[0], href.strip())
+            elif path == "/intent/like" and section == "likeonly" and label.lower() != "like":
+                like_id = (query.get("tweet_id") or [""])[0]
+                if replied is None:
+                    replied = _replied_authors()
+                who = _like_only_author(label, like_id, report, replied)
+                if who:
+                    like_only[like_id] = (who, href.strip())
             elif path and label.lower() == "post" and "/status/" in path:
                 post = x_urls.canonical_status_url(href.strip()) or ""
         rows = []
@@ -211,7 +265,7 @@ def actions(report: str) -> list:
         for url, text, want_like, reply_link, like_link, repost_link in rows:
             if not url or x_urls.author(url) in own:
                 continue
-            kind = "comment" if section == "comment" else "post"
+            kind = "comment" if section in ("comment", "likeonly") else "post"
             key = f"{kind}:{x_urls.status_id(url)}"
             if key in seen or not (text or want_like or repost_link):
                 continue

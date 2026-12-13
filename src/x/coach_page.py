@@ -82,7 +82,7 @@ _READ_DOCUMENT = r"""(() => {
   let doc = null;
   const find = root => { for (const e of root.querySelectorAll('*')) {
       if (!doc && e.scrollHeight > e.clientHeight + 200 && !e.getAttribute('data-testid')
-          && /\(Toronto time\)/.test(e.innerText || '') && /intent\/(post|like)/.test(e.innerHTML || '')) doc = e;
+          && /\(Toronto time\)|[AP]M Toronto\b/.test(e.innerText || '') && /intent\/(post|like)/.test(e.innerHTML || '')) doc = e;
       if (e.shadowRoot) find(e.shadowRoot); } };
   find(document);
   if (!doc) return JSON.stringify({url: location.href, text: ''});
@@ -123,7 +123,20 @@ _OPEN_DOCUMENT = r"""(() => {
 # 24 post ideas) and X drew only its last 42,860 characters, without the header the job keys a report by, so every
 # read found "no report". The chat pins its list to the bottom (scrollTop set alone snapped back within 0.3 s);
 # a wheel event up lets it go, as a person's scroll does, and X then draws the older part of the report.
-_HEADER = re.compile(r"· \d{1,2}:\d{2} ?[AP]M \(Toronto time\)")
+# 2026-12-13, 09:15: the coach's header became "@thesimaximalist · 9:07 AM Toronto" ("... (Toronto time)" before); the
+# job waited for the old wording and read no report from 09:15 to 10:05. Both are a report's header.
+_HEADER = re.compile(r"· \d{1,2}:\d{2} ?[AP]M (?:\(Toronto time\)|Toronto\b)")
+
+
+def has_header(text: str) -> bool:
+    """Whether `text` holds a coach report's header, in either wording."""
+    return bool(_HEADER.search(text or ""))
+
+
+def last_header(text: str) -> int:
+    """Where the last report header in `text` starts, -1 without one."""
+    found = list(_HEADER.finditer(text or ""))
+    return found[-1].start() if found else -1
 _UP_STEP = 1500
 _UP_STEPS = 60
 _UP = r"""(() => {
@@ -255,7 +268,7 @@ def read_grok(page: str, *, wait: int = 40) -> str:
     text = ""
     while True:
         text = _grok_text(page)
-        if "(Toronto time)" in text or time.monotonic() >= deadline:
+        if has_header(text) or time.monotonic() >= deadline:
             break
         time.sleep(3)
     heads = _HEADER.findall(text)
@@ -268,7 +281,7 @@ def read_grok(page: str, *, wait: int = 40) -> str:
         time.sleep(10)
         text = _grok_text(page) or text
         _page["since"] = time.monotonic()
-    return text if "(Toronto time)" in text else ""
+    return text if has_header(text) else ""
 
 
 def writing(text: str) -> bool:
@@ -279,8 +292,9 @@ def writing(text: str) -> bool:
 
 def document_only(text: str) -> bool:
     """The newest report in the chat is a document card, its text and links not in the chat itself."""
-    rest = (text or "")[(text or "").rfind("(Toronto time)"):]
-    return "(Toronto time)" in rest and "report.md" in rest and "[[" not in rest
+    at = last_header(text)
+    rest = text[at:] if at >= 0 else ""
+    return bool(rest) and "report.md" in rest and "[[" not in rest
 
 
 def _document() -> str:
@@ -295,7 +309,7 @@ def _document() -> str:
         except (TypeError, ValueError):
             continue
         text = page.get("text", "") if isinstance(page, dict) else ""
-        if "/file/" in str(page.get("url", "")) and not document_only(text) and "[[" in text[text.rfind("(Toronto time)"):]:
+        if "/file/" in str(page.get("url", "")) and not document_only(text) and last_header(text) >= 0 and "[[" in text[last_header(text):]:
             return text
     return ""
 
@@ -316,7 +330,7 @@ def read(url: str, *, wait: int = 40) -> str:
                     page = {}
                 # It waits for a report: its header, or the links of a report X draws without its header.
                 seen = page.get("text", "") if isinstance(page, dict) else ""
-                if "(Toronto time)" in seen or "x.com/intent/" in seen:
+                if has_header(seen) or "x.com/intent/" in seen:
                     for _ in range(3):
                         safari._run_js(_BOTTOM, 10, log_prefix="[COACH]")
                         time.sleep(2)

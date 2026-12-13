@@ -6,6 +6,7 @@ import pytest
 from src.core import coach_picks
 from src.creative import ideas
 from src.replies import coach, reply_pipeline
+from src.x import x_urls
 
 REPORT = """Today 5:56 PM
 
@@ -766,3 +767,92 @@ def test_a_comment_liked_only_never_takes_a_reply_slot(following, monkeypatch):
         assert coach._comment(action, budget) == "done"
     assert slots == [fresh] and checked == [(fresh, True)]
     assert budget["replies"] == 4 and following == [("like", follow_up), ("like", fresh)]
+
+
+# 2026-12-13, 09:15: the coach's header lost "(Toronto time)" ("@thesimaximalist · 9:07 AM Toronto") and its entries
+# lost their bullets; the job read no report from 09:15 to 10:05 ("No report readable in the coach chat again").
+REPORT_0907 = """SI Maximalist Coach
+Today 9:15 AM
+@thesimaximalist · 9:07 AM Toronto
+
+13,435 followers. Last original was the Higgsfield Arena clip at 9:10 AM (33 views).
+
+Do this now
+
+Reply to the new comments first, then drip the rest one every 2–3 minutes.
+
+Comments on your posts
+
+@yywvip, 9:01 AM: "I've started asking for the strongest counterargument too..."
+
+"The strongest-counterargument trick is sneaky good"
+
+ [[Reply|https://x.com/intent/post?text=The%20strongest-counterargument%20trick%20is%20sneaky%20good&in_reply_to=2132113588521439235]]  ·  [[Like|https://x.com/intent/like?tweet_id=2132113588521439235]]
+
+@routt31829, 9:08 AM, on OPPA: "Elon China trump??? Great music mix"
+
+"That mix is doing half the dancing on OPPA"
+
+ [[Reply|https://x.com/intent/post?text=That%20mix&in_reply_to=2132115569503518917]]  ·  [[Like|https://x.com/intent/like?tweet_id=2132115569503518917]]
+
+Outward replies
+
+@DimaZeniuk (129K), Tesla Christmas tree
+
+"The only Christmas tree that might get an OTA update before New Year's"
+
+ [[Reply|https://x.com/intent/post?text=OTA&in_reply_to=2132100117658292472]]  ·  [[Like|https://x.com/intent/like?tweet_id=2132100117658292472]]
+
+Like only
+
+Emoji or short laughs:  [[routt emoji|https://x.com/intent/like?tweet_id=2132116786766065758]] ,  [[jloria|https://x.com/intent/like?tweet_id=2132113743110967346]] ,  [[MemesMatter Sunday|https://x.com/intent/like?tweet_id=2132113972513964444]]
+
+Post next, around 10:15
+
+THE DRIVE is still unposted. Trump, sunrise golf, 24s vertical.
+
+Let’s do more replies also today go push hard
+
+Here are 18 more fresh replies (1 per account, zero overlap with the 9:07 drop).
+BIG FRIENDS
+
+@cb_doge (1.9M), 8:36 AM — Elon quote on Starlink funding multiplanetary life
+
+"A Mars transfer orbit printed right on the router."
+
+ [[Reply|https://x.com/intent/post?text=Mars&in_reply_to=2132107269546336427]]  ·  [[Like|https://x.com/intent/like?tweet_id=2132107269546336427]]  ·  [[Repost|https://x.com/intent/retweet?tweet_id=2132107269546336427]]
+"""
+
+
+def test_the_toronto_header_without_toronto_time_is_a_report(monkeypatch):
+    from src.x import coach_page
+    assert coach_page.has_header(REPORT_0907)
+    assert coach_page.has_header("@thesimaximalist · 6:00 PM (Toronto time)\n")
+    assert not coach_page.has_header("Weather in Toronto today")
+    assert coach.latest_report(REPORT_0907)[0] == "9:07AM"
+
+
+def test_the_09_07_report_layout_gives_every_reply_like_and_repost(monkeypatch):
+    monkeypatch.setattr(coach, "_replied_authors", lambda: {})
+    found = coach.actions(coach.latest_report(REPORT_0907)[1])
+    by = {(a["section"], x_urls.status_id(a["url"])): a for a in found}
+    comment = by[("comment", "2132113588521439235")]
+    assert comment["kind"] == "comment" and comment["url"] == "https://x.com/yywvip/status/2132113588521439235"
+    assert comment["reply"] == "The strongest-counterargument trick is sneaky good" and comment["like"]
+    outward = by[("post", "2132100117658292472")]
+    assert outward["kind"] == "post" and outward["url"] == "https://x.com/dimazeniuk/status/2132100117658292472"
+    friend = by[("friend", "2132107269546336427")]
+    assert friend["repost_href"].endswith("tweet_id=2132107269546336427") and friend["reply"]
+    # "Like only": a comment liked, never answered; "routt emoji" is @routt31829 of the same report.
+    likes = {x_urls.status_id(a["url"]): a for a in found if a["section"] == "likeonly"}
+    assert likes["2132116786766065758"]["url"] == "https://x.com/routt31829/status/2132116786766065758"
+    assert likes["2132113743110967346"]["url"] == "https://x.com/jloria/status/2132113743110967346"
+    assert all(a["kind"] == "comment" and a["like"] and not a["reply"] for a in likes.values())
+    assert len(found) == 7, [a["url"] for a in found]
+
+
+def test_a_like_only_name_is_found_in_the_replied_store_before_it_is_taken_as_a_handle():
+    replied = {"2132113253862137924": "JJVibe_real"}
+    assert coach._like_only_author("JJVibe", "2132113253862137924", "", replied) == "JJVibe_real"
+    assert coach._like_only_author("routt emoji", "1", "@routt31829 said", {}) == "routt31829"
+    assert coach._like_only_author("★ Sunday", "1", "", {}) == "", "a first word that is no handle"

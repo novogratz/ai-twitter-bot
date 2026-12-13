@@ -1,3 +1,12 @@
+2026-12-13, 10:15, the coach's new report layout is read — From 09:15 the coach heads its report "@thesimaximalist
+· 9:07 AM Toronto" (it was "... (Toronto time)") and starts each entry "@yywvip, 9:01 AM: ..." without a bullet, under
+"Comments on your posts", "Outward replies", "Like only", "BIG FRIENDS" and "OUTWARD REPLIES": the job read no report
+from 09:15 to 10:15 ("No report readable in the coach chat again"), and with the header alone it found 0 actions.
+Both wordings are a header now (`coach_page.has_header`), the new entries and sections are read (`coach._ENTRY`), and a
+"Like only" link labelled with a name ("routt emoji", "misko") takes the handle of the same report it starts, else the
+post's address in the Replied store, else the name itself (`coach._like_only_author`); the Like still goes through the
+coach's link, by the post's number. The live 09:07 report gives 55 actions: 41 Replies, 55 Likes, 2 Reposts.
+
 2026-12-13, 09:20, more Replies and an awake night — Benoit in the lab group at 09:13: "please do more replies today
 and don’t sleep tonight". From 08:00 to 09:00 the bot sent 20 ordinary Replies, 8 coach Replies and 6 comment answers
 and waited out the Reply spacing 36 times: the spacing of 18:55 on December 12 was the limit. Locally
