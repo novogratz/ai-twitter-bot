@@ -1,3 +1,11 @@
+2026-12-13, 13:25, a remake can start on its own seed — Benoit at 11:44: "get Trump delivering the pizza perfectly
+redo it multiple time until you are satisfied". Every launch on a redothat version takes the version's default seed
+("Seed 2" on the generation page): a second take of Kaia's Trump on the same settings (e9a5c87d) came back nearly the
+same as the first (8e683575: average PSNR 30.6 dB, the same red ties on the same seconds), no redo at all.
+`redothat.submit(..., seed=)` sets step 3's `input#graine` (a whole number from 0 to 2**31 - 1, read in redothat's
+remake form) before Start; a seed step 3 does not take starts nothing, one out of range opens nothing. The face-swap
+job's own starts keep the version's default.
+
 2026-12-13, 12:30, a face swap that loses its person for seconds is not posted — A Ref2VA remake of our pizza post
 (a4c92372, the mission of cd67958b) lost Trump in three of its 3-second parts, where a generic dark-haired face took
 his place (seen one frame a second), and still measured a likeness median of 0.48 against his floor of 0.35: the

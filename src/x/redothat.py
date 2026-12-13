@@ -387,18 +387,37 @@ _DESCRIBE = r"""(() => {
   return JSON.stringify(d.value === %s ? 'ok' : 'lost'); })()"""
 
 
+# 2026-12-13: every launch on a version takes its default seed ("Seed 2" on the generation page), so a second take of
+# Kaia's Trump on the same settings (e9a5c87d) came back nearly the same as the first (8e683575, average PSNR 30.6 dB,
+# the same red ties on the same seconds): no redo. Step 3's advanced settings hold the seed, `input#graine`, a whole
+# number from 0 to 2**31 - 1 that Start sends as typed (read in redothat's admin-flux-remake.html and
+# regles-remake.js).
+SEED_MAX = 2 ** 31 - 1
+_SEED = r"""(() => {
+  const g = document.querySelector('input#graine');
+  if (!g) return JSON.stringify('missing');
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(g, %s);
+  g.dispatchEvent(new Event('input', {bubbles: true}));
+  g.dispatchEvent(new Event('change', {bubbles: true}));
+  return JSON.stringify(g.value === %s ? 'ok' : 'lost'); })()"""
+
+
 def _description(text: str) -> str:
     """One line, no control characters, at most DESCRIPTION_MAX code points."""
     return " ".join(str(text or "").split())[:DESCRIPTION_MAX]
 
 
-def submit(link: str, profile: str, max_seconds: float = 0, recipe: str = "", description: str = "") -> dict:
+def submit(link: str, profile: str, max_seconds: float = 0, recipe: str = "", description: str = "",
+           seed: int | None = None) -> dict:
     """Start one remake of `link` with `profile`; returns {"id", "faces", "far", "seconds"}. `recipe` names the
     recipe to start on (its whole name on step 3, e.g. "Ref2VA 1344"), newest version first; none: Auto, then
-    Viggle on its refusal. `description` (with a named recipe only) goes in step 3's launch description.
+    Viggle on its refusal. `description` (with a named recipe only) goes in step 3's launch description. `seed`, when
+    given, replaces the version's default seed on step 3; a seed step 3 does not take starts nothing.
 
     Refuses before Start when the clip shows no face or more than two, or when more than
     `far_share` of it is filmed from far away (the Operator: "it cannot be from far away")."""
+    if seed is not None and not (isinstance(seed, int) and 0 <= seed <= SEED_MAX):
+        raise ValueError(f"seed must be a whole number from 0 to {SEED_MAX}, not {seed!r}")
     require_active()
     if not _open(HOST + "/remake"):
         raise RedothatError("remake page did not open")
@@ -525,6 +544,11 @@ def submit(link: str, profile: str, max_seconds: float = 0, recipe: str = "", de
         # December 6 read "0.0 s far away"), and the exact-text click it used could miss a label that carries
         # a second line.
         state["replaced"] = _js(_REPLACE)
+        if seed is not None:
+            said = _js(_SEED % (json.dumps(str(seed)), json.dumps(str(seed))))
+            if said != "ok":
+                raise RedothatError(f"seed not taken ({said})")
+            log.info("[FACESWAP] Seed %s set on step 3.", seed)
         time.sleep(1)
         if not _click("Start"):
             raise RedothatError("Start button missing")
