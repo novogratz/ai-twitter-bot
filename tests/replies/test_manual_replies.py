@@ -1,7 +1,7 @@
 """Operator, 2026-11-29: a post answered by hand (phone) is never answered by the bot."""
 import json
 
-from src.core import account
+from src.core import account, work_priority
 from src.guards import replied_store, reply_admission
 from src.replies import manual_replies
 from src.x import safari, scraper
@@ -46,3 +46,31 @@ def test_scraper_returns_none_on_an_empty_page(monkeypatch):
     monkeypatch.setattr(safari, "close_front_tab", lambda **k: None)
     monkeypatch.setattr(scraper.time, "sleep", lambda s: None)
     assert scraper.scrape_own_reply_parents(scroll_passes=1) is None
+
+
+def test_the_replies_tab_is_read_at_reply_priority(monkeypatch):
+    """2026-12-13: read as routine work, X's page budget refused it 25 times in 27 while the Reply lanes ran."""
+    seen = []
+    monkeypatch.setattr(scraper, "scrape_own_reply_parents", lambda: seen.append(work_priority.current_priority()) or [])
+    manual_replies.sync_manual_replies()
+    assert seen == [work_priority.REPLY]
+
+
+
+def test_the_replies_tab_opens_past_the_routine_reserve_of_x_s_page_budget(monkeypatch, settings_override):
+    """At 56 of 85 X page loads a routine page waits; the Replies tab still opens (2026-12-13: "X page waits (60 of 85
+    ...)" before 25 of 27 reads)."""
+    from src.x import page_loads
+    settings_override(X_PAGE_LOADS_PER_15_MIN=85)
+    monkeypatch.setattr(page_loads.time, "time", lambda: 1_800_000_000.0)
+    page_loads.reset()
+    with work_priority.scope(work_priority.BACKGROUND):
+        for _ in range(55):
+            assert page_loads.take("https://x.com/home")
+        assert not page_loads.take("https://x.com/home"), "routine work stops at 55 of 85"
+    opened = []
+    monkeypatch.setattr(scraper, "scrape_own_reply_parents",
+                        lambda: [] if page_loads.take("https://x.com/me/with_replies") and not opened.append(1) else None)
+    with work_priority.scope(work_priority.BACKGROUND):  # the job itself runs as routine work
+        manual_replies.sync_manual_replies()
+    assert opened == [1]
