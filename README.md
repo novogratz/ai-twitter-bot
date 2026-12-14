@@ -60,12 +60,12 @@
   that are 3 hours old or more and under that many views per hour of age, six a pass at most.
 - **Elon**: every new original liked and reposted at once, and answered with a Grok Imagine clip
   that quotes it.
-- **Coach** (`COACH_CHAT_URL`): the Grok coach's report is read every `COACH_READ_MINUTES` (10 locally),
+- **Coach** (`COACH_CHAT_URL`): the Grok coach's report is read every `COACH_READ_MINUTES` (5 locally),
   read on its grok.com page when `COACH_CHAT_URL` is there (each Like, Reply and Repost presses that page's own button; its post ideas go out at their times, a text post or a quote through its Post or Quote button), in X chat
   otherwise: opened when it comes as a document, scrolled up to its header when it comes as one long chat message; every Like and Reply it prepares is done through the coach's own links
   (`twitter_client.coach_like`, `coach_reply`: X's like sheet and X's reply box already holding the coach's line),
-  the Like link before the Reply link, newest comments first, then starred posts, big friends, other posts and
-  older comments, a bounded number a turn, ahead of the ordinary Reply lanes. Its ideas feed the studio.
+  the Like link before the Reply link. A post with a ready Reply goes first, then a fresh comment that has a line,
+  then the likes (2026-12-14), up to 30 Replies and 60 likes a turn, ahead of the ordinary Reply lanes. Its ideas feed the studio.
 - No video from anyone else is posted (no re-uploads, no Post Video shares).
 
 Start with `./bin/run.sh` (or `bin/watchdog.sh` to keep it alive); stop with `bin/stop_bot.sh`.
