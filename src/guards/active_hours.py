@@ -88,7 +88,7 @@ def awake_window():
         return None
     start = datetime.fromisoformat(start).astimezone(timezone.utc)
     zone = ZoneInfo(config.BOT_TIMEZONE)
-    return start.astimezone(zone), (start + timedelta(hours=72)).astimezone(zone)
+    return start.astimezone(zone), (start + timedelta(hours=settings.get("AWAKE_WINDOW_HOURS"))).astimezone(zone)
 
 
 def now_local() -> datetime:

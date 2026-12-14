@@ -807,7 +807,7 @@ def _start(cfg) -> bool:
         try:
             if start is not None:
                 link = f"{link}#t={start:g}"
-            started = redothat.submit(link, profile, max_seconds=longest)
+            started = redothat.submit(link, profile, max_seconds=longest, recipe=settings.get("FACESWAP_RECIPE"))
         except redothat.SignedOut:
             raise
         except redothat.RedothatError as exc:

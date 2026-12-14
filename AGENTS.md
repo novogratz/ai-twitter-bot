@@ -1,3 +1,15 @@
+2026-12-13, 23:05, face swaps on Ref2VA, five nights awake — Benoit in the lab group at 22:59: "Alright so try face
+swaps with Elon or Trump For the next 5 days all day all night", after posting by hand the pizza remake of Kaia's
+Trump made that evening on redothat's Ref2VA recipe (v21: 5 s parts, pinned join, keys pinned, a launch line naming
+only what is always on screen). The face-swap job started every remake on Auto, then Viggle on its refusal: none of
+the evening's redothat work (#54 5 s parts by default, the guard's re-renders on a seam or hidden cut #56, a
+drifting part's end #65, a stranger's face or the copied grey veil #68) reached it. `FACESWAP_RECIPE` (blank by
+default, Auto as before) names the recipe `faceswap._start` passes to `redothat.submit`, which picks its newest
+version on step 3; locally `FACESWAP_RECIPE=Ref2VA`. The awake window's length is a setting,
+`AWAKE_WINDOW_HOURS` (72 by default, 168 at most); locally `AWAKE_72H_START=2026-12-13T23:00:00-05:00` with
+`AWAKE_WINDOW_HOURS=120`: no sleep from tonight to December 18 at 23:00 (it replaces the window of 20:50, which
+began on December 14). Every rule on what a face swap posts stays (9/10, likeness, source following).
+
 2026-12-13, 20:50, four nights awake, Replies 15 s apart plus up to 15 s — Benoit in the lab group at 20:45:
 "let’s not sleep tonight on the response bot and let’s not sleep for the next 4 days", "Let’s push hard on replies my
 man". From 19:47 to 20:47 the bot sent 51 Replies (30 ordinary, 16 coach, 5 comment answers) and waited out the Reply

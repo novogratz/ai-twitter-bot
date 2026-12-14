@@ -100,6 +100,17 @@ def test_72_hours_are_elapsed_hours_across_dst(settings_override):
     assert end == datetime(2026, 11, 2, 21, tzinfo=TORONTO)
 
 
+def test_the_awake_window_can_cover_five_nights(settings_override):
+    """2026-12-13, Benoit: "for the next 5 days all day all night": one window of 120 hours."""
+    settings_override(AWAKE_72H_START="2026-12-13T23:00:00-05:00", AWAKE_WINDOW_HOURS=120, HOURLY_BREAK_MINUTES=0)
+    for day in (14, 15, 16, 17, 18):
+        assert hours.is_active(datetime(2026, 12, day, 2, tzinfo=TORONTO))
+    assert hours.is_active(datetime(2026, 12, 18, 22, 59, tzinfo=TORONTO))
+    assert not hours.is_active(datetime(2026, 12, 19, 2, tzinfo=TORONTO))
+    start, end = hours.awake_window()
+    assert end.timestamp() - start.timestamp() == 120 * 3600
+
+
 def test_seconds_until_bedtime_counts_the_minutes(monkeypatch):
     clock(monkeypatch, datetime(2026, 9, 20, 22, 30, tzinfo=TORONTO))
     assert hours.seconds_until_bedtime() == 3600

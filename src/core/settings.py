@@ -309,7 +309,8 @@ _declare("FEED_FOLLOWING_EVERY_CYCLES", int, 10, "In For You first mode, read Fo
 _declare("FEED_SCROLL_PASSES", int, 8, "Maximum scrolls per verified Home feed; collect each viewport before scrolling.", floor=1, ceiling=40)
 _declare("HOURLY_BREAK_MINUTES", int, 0, "Scheduled break length every three waking hours; 0 disables breaks.", floor=0, ceiling=10)
 _declare("SKIP_SLEEP_NIGHT_DATE", str, "", "Explicit Toronto evening date (YYYY-MM-DD) whose following midnight-to-wake sleep is skipped once. Blank disables; stop requests still win.")
-_declare("AWAKE_72H_START", str, "", "Explicit timezone-aware start of one 72-hour awake window. Restarts never extend it; blank disables.")
+_declare("AWAKE_72H_START", str, "", "Explicit timezone-aware start of one awake window, `AWAKE_WINDOW_HOURS` long. Restarts never extend it; blank disables.")
+_declare("AWAKE_WINDOW_HOURS", int, 72, "Length of the awake window that starts at `AWAKE_72H_START`, in elapsed hours (2026-12-13, Benoit: \"for the next 5 days all day all night\").", floor=1, ceiling=168)
 _declare("PRIORITY_WATCH_INTERVAL_SECONDS", int, 20, "Poll watched authors independently of generation; five seconds supports the selective first-minute path. Browser transactions can delay discovery; this is not a delivery guarantee.", floor=5)
 _declare("PRIORITY_WATCH_NOTIFICATIONS", bool, False, "Read watched-author status links from X notifications on each watch poll, then verify new exact originals for independent likes/reposts and any permitted Replies.", floor=False)
 _declare("MEME_REPOST_ENABLED", bool, False, "Allow visually reviewed funny AI video reposts discovered by existing scans.", floor=False)
@@ -359,6 +360,7 @@ _declare("FACESWAP_BEST_START", bool, False,
          "Start each face-swap clip at the first second where redothat's face floor holds (bin/redothat_start.sh, "
          "yt-dlp and the redothat clone, ~/redothat-work/redothat by default), with '#t=' on the link.")
 _declare("FACESWAP_MAX_SECONDS", int, 30, "Longest clip a face swap starts on, read on redothat before Start (Operator, 2026-12-05: \"only pick videos up to 30seconds max\").", floor=5, ceiling=120)
+_declare("FACESWAP_RECIPE", str, "", "redothat recipe the face-swap job starts on, by its whole name on step 3 (its newest version). Blank: Auto, then Viggle on its refusal (2026-12-13: Ref2VA with Kaia's settings and the guard's seam, tail, stranger and veil checks).")
 _declare("FACESWAP_REPORT_MINUTES", int, 30, "Minutes between the lab group's report of today's five best face-swap posts (views, likes, replies, reposts).", floor=10, ceiling=240)
 _declare("FACESWAP_MIN_RATING", int, 7, "A face-swap remake is posted only when the frame review rates it this high out of 10 (Operator, 2026-12-05: a semi-failed swap \"we may or may not post it, you have to give it a rating on /10 and if you think we should post we post\").", floor=1, ceiling=10)
 _declare("FACESWAP_LIKENESS_MIN", float, 0.0, "A face-swap remake is posted only when the face looks like its person: the median, over samples with a face of 60 px or more, of the best face's ArcFace likeness to the person's portrait (state/<account>/portraits/<person>.png or .jpg; bin/faceswap_likeness.py). 0 turns the check off. Benoit, 2026-12-10, 18:07, on a 7/10 Elon remake: \"we don't recognize Elon\" (it measured 0.38; the posted 8/10 remakes 0.55 to 0.78, failed swaps near 0).", floor=0.0, ceiling=1.0)
