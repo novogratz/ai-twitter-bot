@@ -1,6 +1,8 @@
 # Editorial policy — November 20, 2026
 
-2026-12-14, push hard — Benoit asked for a restart and a harder push. Replies are 8 seconds apart plus up to 4 seconds, the spacing floor. Searches run every 3 minutes and the feeds every 2. The coach sends up to 20 ready Replies a turn. The daily ceiling stays 1,500. Past X's page budget a Reply waits. What a Reply says stays. Grok Imagine and redothat stay off. No DMs.
+2026-12-14, the coach as far as he goes — Benoit asked to use the Grok coach as much as possible and to talk to him so the reports get better. The coach is read every 5 minutes. One turn sends up to 30 of his ready Replies and 60 likes, the ceilings. A post with a ready Reply is done before the fresh comments, and the likes after those, so a pile of comments we only like no longer fills the turn. He was asked to lead with outward replies and big friends, to list only first-level comments under our posts, and to put replies to our own Replies in Like only at the end. Grok Imagine and redothat stay off. No DMs.
+
+2026-12-14, push hard — Benoit asked for a restart and a harder push. Replies are 8 seconds apart plus up to 4 seconds, the spacing floor. Searches run every 3 minutes and the feeds every 2. The coach sent up to 20 ready Replies a turn (raised to 30 the same morning). The daily ceiling stays 1,500. Past X's page budget a Reply waits. What a Reply says stays. Grok Imagine and redothat stay off. No DMs.
 
 2026-12-14, new conversations, no DMs — Benoit gave the day full autonomy except DMs, and asked for more replies, more followers, and comments on new stuff. Searches now also look for today's model talk (GPT-6.3 Astra, Gemini 4, Nano Banana, Claude Fable, the OpenAI maths proofs, Grok in Tesla, Unitree with Claude or Codex). Every alternative stays on the AI niche. No direct messages. Grok Imagine and redothat stay off.
 

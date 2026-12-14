@@ -12,8 +12,8 @@ hitting replying".
 The coach (a Grok bot in X chat) posts a report every quarter or half hour; since 2026-12-08 3:15 PM it comes
 as a document (coach_page opens it). A report lists the unanswered comments on our posts, big friends and
 big posts to answer, each with a ready Reply line and a Like link, and post ideas. Every Reply and Like is
-done here, newest comments first, then the starred posts, the big friends, the other posts and the older
-comments, a bounded number per turn, through the ordinary chokepoints:
+done here, a post with a ready Reply first, then a fresh comment that has a line, then the likes
+(2026-12-14), a bounded number per turn, through the ordinary chokepoints:
 the coach's own links (2026-12-08, 22:40: "its not the same i want to use the coach links"):
 - every Like: twitter_client.coach_like opens the coach's Like link and presses X's Like on it;
 - every Reply: the coach's Like link first, then twitter_client.coach_reply opens the coach's Reply link (X's reply
@@ -288,15 +288,27 @@ def reply_actions(report: str) -> list:
 
 
 def ordered(found: list) -> list:
-    """The order the Operator's coach asks for: the newest comments, the starred posts, the big friends, the
-    other posts, then the older comments."""
+    """Ready Replies first, then fresh comments, then the likes.
+
+    2026-12-14, Benoit: use the coach as much as possible. A report listed about a hundred comments
+    ahead of the outward replies, and the newest of those were replies to our own Replies, liked and
+    not answered. They filled the turn and the lines he had written waited. A post with a ready Reply
+    goes first, then a comment under two hours that has a line, then a starred post or a big friend,
+    then the other posts, then the likes and the older comments."""
     def tier(action):
-        if action["kind"] == "comment":
-            age = x_urls.age(action["url"])
-            return 0 if age is not None and age <= timedelta(hours=RECENT_COMMENT_HOURS) else 4
-        if action["star"]:
+        age = x_urls.age(action["url"]) if action["kind"] == "comment" else None
+        fresh = age is not None and age <= timedelta(hours=RECENT_COMMENT_HOURS)
+        if action["kind"] == "post" and action.get("reply"):
+            return 0
+        if action["kind"] == "comment" and action.get("reply") and fresh:
             return 1
-        return 2 if action["section"] == "friend" else 3
+        if action["star"]:
+            return 2
+        if action["section"] == "friend":
+            return 3
+        if action["kind"] == "post":
+            return 4
+        return 5
     return sorted(found, key=tier)
 
 

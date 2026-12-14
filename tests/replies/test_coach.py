@@ -238,14 +238,17 @@ def test_a_document_report_yields_every_reply_and_like_the_coach_prepared():
     assert len(found) == 8
 
 
-def test_the_newest_comments_come_first_then_the_starred_posts_friends_posts_and_older_comments(monkeypatch):
+def test_a_ready_reply_comes_before_the_fresh_comments_and_the_like_pile(monkeypatch):
+    """2026-12-14: the comments we only like were filling the turn, and the outward lines waited."""
     from datetime import timedelta
     ages = {"2130496588015640961": timedelta(minutes=1), "2130493972229636318": timedelta(minutes=11),
             "2130348999236276435": timedelta(hours=9)}
     monkeypatch.setattr(coach.x_urls, "age", lambda url, *a: ages.get(url.rsplit("/", 1)[1], timedelta(hours=1)))
     order = [a["url"].rsplit("/", 1)[1] for a in coach.ordered(coach.actions(coach.latest_report(DOCUMENT)[1]))]
-    assert order[:2] == ["2130496588015640961", "2130493972229636318"]
-    assert order.index("2130477387557027941") < order.index("2130480583428149487") < order.index("2130348999236276435")
+    reply_posts = ["2130447073271246900", "2130477387557027941"]
+    fresh_comments = ["2130496588015640961", "2130493972229636318"]
+    assert order.index(reply_posts[0]) < order.index(reply_posts[1]) < order.index(fresh_comments[0])
+    assert order.index(fresh_comments[1]) < order.index("2130480583428149487") < order.index("2130348999236276435")
 
 
 @pytest.fixture
