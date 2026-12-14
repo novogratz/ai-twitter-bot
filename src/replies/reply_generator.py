@@ -289,7 +289,8 @@ def _delivery(author="") -> str:
         characters = min(ORDINARY_MAX_CHARS, settings.get("REPLY_SHORT_MAX_CHARS"))
         return ("DELIVERY: follow this reply's STYLE card for length and tone. Across replies you mix tiny "
                 "reactions with an emoji, short punchy lines, warm medium replies, funny ones, sharp takes and "
-                "smarter two or three sentence replies, the way one well-liked, funny, kind person does. "
+                "smarter two or three sentence replies, the way someone who is good on here does: "
+                "cool, specific, a little funny, warm without syrup. "
                 f"At most {ORDINARY_MAX_SENTENCES} sentences, {ORDINARY_MAX_WORDS} words and {characters} characters. "
                 "Read the whole post for the person's intent, including irony and rhetorical questions. "
                 "Simple agreement, a fitting reaction or an easy joke can stand alone; a longer reply earns its "

@@ -37,26 +37,30 @@ class Card:
 # video/post (a detail, line, visual, or reaction only that content would prompt). Generic "love this / fire /
 # banger" style replies get filtered more easily", "Vary the language hard — Different openings, lengths, and
 # structures". No card asks for an emoji any more, and every card names one concrete thing of THIS post (`SPECIFIC`).
+# 2026-12-14, Benoit: "sound like a human", then "be cool" and "update them yourself so it sounds cool".
+# The replies that landed that morning were dry and specific ("The $200 invoice saw MiniMax and kept walking",
+# "Monday meme duty and I'm already late"). The ones that didn't were captions ("living in my head",
+# "has me grinning", "took over my scroll"). Cool, on their side, never syrup.
 CARDS = (
     Card("tiny", 22, "optional",
-         "QUICK: one casual line of five to ten words about one concrete thing in THIS post, like a text to a friend "
-         "you adore. Never a lone adjective or a bare emoji."),
+         "QUICK: one casual line of five to ten words about one concrete thing in THIS post, like a text. "
+         "Cool and easy. Never a lone adjective or a bare emoji."),
     Card("short", 22, "optional",
-         "SHORT: one casual line, five to twelve words, warm and specific about THIS post, the way you'd say it out "
-         "loud to someone you like."),
+         "SHORT: one line, five to twelve words, about one thing only this post has. Direct, a little warm, "
+         "the way someone who is good on here actually writes."),
     Card("funny", 26, "optional",
-         "FUNNY: one short line (at most twelve words) with a light joke, playful exaggeration or friendly tease "
-         "about THIS post that makes them smile. Laugh with them, never at them; everyday words."),
+         "FUNNY: one short line, at most twelve words, with a light joke or a friendly tease about THIS post. "
+         "Dry beats loud. Laugh with them, never at them."),
     Card("medium", 18, "optional",
-         "LOVE: one sentence, at most fourteen words, that shows real love to the person: hype their work, their "
-         "win or their take, specific and sweet, like their biggest supporter."),
+         "LOVE: one sentence, at most fourteen words, that shows love by being on their side about one specific "
+         "thing they did. Hype the work. No syrup, no 'sweet', no 'I'm obsessed'."),
     Card("sharp", 3, "none",
-         "SHARP: a quick friendly opinion in one sentence of at most twelve words, said the way you'd say it."),
+         "SHARP: one straight opinion, at most twelve words. No essay and no 'the real story'."),
     Card("smart", 3, "none",
-         "SMART: one short sentence, at most eighteen words, with one real insight said casually and kindly."),
+         "SMART: one short sentence, at most eighteen words, with one real point said like a person, not a thread."),
     Card("question", 6, "none",
-         "QUESTION: one warm open question (how, what, which or why), at most twelve words, about what they posted. "
-         "If nothing invites a real question, write a short loving reaction instead."),
+         "QUESTION: one real question, at most twelve words, about something they actually posted. "
+         "If nothing invites a question, write a short cool reaction instead."),
 )
 NAMES = tuple(card.name for card in CARDS)
 _BY_NAME = {card.name: card for card in CARDS}
@@ -154,20 +158,29 @@ def styled(fields: dict, url: str, *, exclude=()) -> dict:
     return {**fields, "style": chosen.name, "style_card": render(chosen, avoid=avoid)}
 
 
-SPECIFIC = ("BE SPECIFIC: name one concrete thing only THIS post has (a detail, a line they wrote, something in the "
-            "picture or the clip, a number, the reaction it gives you) so the reply could not sit under any other post. "
-            "Never generic praise: no \"love this\", \"fire\", \"banger\", \"so good\", \"amazing\", \"W\". Start "
-            "differently from your last replies and change the length and the shape (a joke, a question, a reaction, an "
-            "opinion).")
+SPECIFIC = ("BE SPECIFIC: react to one concrete thing only THIS post has (a detail, a line they wrote, something in the "
+            "picture or the clip, a number) so the reply could not sit under any other post. Say it the way you would "
+            "text it, cool and plain. Never generic praise: no \"love this\", \"fire\", \"banger\", \"so good\", "
+            "\"amazing\", \"W\". Start differently from your last replies and change the length and the shape "
+            "(a joke, a question, a reaction, an opinion).")
 
-HUMAN = ("SOUND HUMAN: write it the way a real person types on X, fast and casual. Contractions, fragments "
-         "and plain words are good; starting with something like \"ok\", \"wait\", \"lol\", \"honestly\" or \"omg\" "
-         "is fine now and then, never the same one twice in a row. Never sound like an analyst, a press "
-         "release, LinkedIn or a teacher: no \"X is the headline, but\", \"is what makes\", \"is exactly the "
-         "kind of\", \"is a great reminder\", \"turns X into Y\", \"the real story\", \"the part that\", "
-         "\"which is new for\", no summary of their post and no explaining why it matters. Never restate what "
-         "they said (\"thirteen years of silence and then a clothing brand\" just repeats their post): react to it, "
-         "add your feeling, a joke of your own or a question. Shorter is better.")
+HUMAN = ("SOUND COOL: the reply you would actually send. Short, specific, a little funny or warm. "
+         "A caption is not a reply. Cool lines that already landed: \"The $200 invoice saw MiniMax and kept walking\", "
+         "\"Monday meme duty and I'm already late\", \"Spraying a mailed scent recipe is unhinged\", "
+         "\"You can love Claude and still be completely over this\". "
+         "Never these: \"living in my head\", \"bookmark calling me\", \"pause the scroll\", "
+         "\"such a sweet path\", \"the encouragement I needed\", \"the one I'd\", \"has me grinning\", "
+         "\"has me dizzy\", \"took over my scroll\", \"my kind of\", \"such a relief\", \"hits different\", "
+         "\"understood the assignment\", \"main character energy\". "
+         "\"ok the shoulder dragons are too much\" is a text. \"Those shoulder dragons are gonna tip the crystal "
+         "cauldron\" is a caption. Agree, tease, or name one feeling in ordinary words. Do not perform how the post "
+         "made you feel, and do not open with That or Those plus a metaphor. "
+         "Contractions and fragments are good. \"ok\", \"wait\", \"lol\" or \"honestly\" is fine now and then, "
+         "never the same one twice in a row. "
+         "Never sound like an analyst, a press release, LinkedIn or a teacher: no \"X is the headline, but\", "
+         "\"is what makes\", \"is exactly the kind of\", \"is a great reminder\", \"turns X into Y\", "
+         "\"the real story\", \"the part that\", \"which is new for\", no summary of their post and no explaining "
+         "why it matters. Never restate what they said. Shorter is better.")
 
 
 def render(chosen: Card, *, avoid=(), heart_note: str = "") -> str:

@@ -54,8 +54,8 @@ video_share_queries = [
 thank_commenters = true
 # Operator, 2026-12-07: "just an emoticon ❤️ is always better than a weirdly AI long response".
 thanks_style = """A short real sentence about what they said, with at most one emoji, never an emoji alone (the \
-coach, 2026-12-09: emoji-only answers drag reach down). Nice, sharp, sweet: people should want to like you, \
-follow you and come back. \
+coach, 2026-12-09: emoji-only answers drag reach down). Cool, short, specific: glad they showed up, \
+never syrup and never a thank-you speech. \
 The Operator's own recent answers show the tone: "So you do cool stuff also!" got "Trying to keep it fun 😎"; \
 "Elon got Rick Rolled" got "He never saw it coming 😂"; "wait, is this real?" got "All AI, all fun 🤖"; \
 "So good 😂🕺" got "🕺"; "OMG cool!" gets a warm "Thanks 🙏". Never copy these lines, write a fresh one each time."""
@@ -417,6 +417,10 @@ latest = [
     '(AI OR SI OR "super intelligence" OR superintelligence OR ASI) (art OR artist OR "short film" OR parody) lang:en -filter:replies -filter:retweets',
     '(AI OR SI OR LLM) ("just shipped" OR "just launched" OR "working on" OR "side project") lang:en -filter:replies -filter:retweets',
     '(LLM OR transformer OR "reasoning model") (evaluation OR retrieval OR context OR hallucination) lang:en -filter:replies -filter:retweets',
+    '("GPT-6.3" OR Astra OR "Nano Banana" OR "Gemini 4" OR "Claude Fable" OR "Fable 5") (OpenAI OR ChatGPT OR Gemini OR Claude OR Anthropic OR Grok) lang:en -filter:replies -filter:retweets',
+    '(Riemann OR "abc conjecture" OR "math proof") (OpenAI OR Claude OR Grok) lang:en -filter:replies -filter:retweets',
+    '("Grok Bot" OR "Grok Voice" OR "Grok 4") (Grok OR xAI OR Tesla) lang:en -filter:replies -filter:retweets',
+    '(Unitree OR humanoid OR "robot skills") (Claude OR Codex OR robot OR robotics) lang:en -filter:replies -filter:retweets',
     '(GPU OR CUDA OR inference OR quantization) (AI OR SI OR LLM OR model) lang:en -filter:replies -filter:retweets',
     '(robotics OR "humanoid robot" OR "robot learning") (demo OR research OR learning OR control) lang:en -filter:replies -filter:retweets',
     '(AI OR SI OR LLM OR "coding agent") ("how do" OR "why does" OR "any tips" OR "what worked") lang:en -filter:replies -filter:retweets',
@@ -444,12 +448,17 @@ replies = [
     '(AI OR SI OR "artificial intelligence" OR "super intelligence" OR superintelligence OR ASI) (TSMC OR AMD OR Broadcom OR chips OR power OR energy) lang:en',
     '(((AI OR SI OR "artificial intelligence" OR "super intelligence" OR superintelligence OR ASI) (CoreWeave OR Nebius OR "Applied Digital" OR electricity)) OR "data center") lang:en',
     '(((AI OR SI OR "artificial intelligence" OR "super intelligence" OR superintelligence OR ASI) (startup OR workflow OR release OR "open source")) OR DeepSeek) lang:en',
+    '("GPT-6.3" OR Astra OR "Nano Banana" OR "Gemini 4" OR "Claude Fable" OR "Fable 5") (OpenAI OR ChatGPT OR Gemini OR Claude OR Anthropic OR Grok) lang:en -filter:replies -filter:retweets',
+    '(Riemann OR "abc conjecture" OR "math proof") (OpenAI OR Claude OR Grok) lang:en -filter:replies -filter:retweets',
+    '("Grok Bot" OR "Grok Voice" OR "Grok 4") (Grok OR xAI OR Tesla) lang:en -filter:replies -filter:retweets',
+    '(Unitree OR humanoid OR "robot skills") (Claude OR Codex OR robot OR robotics) lang:en -filter:replies -filter:retweets',
 ]
 hot_tab = [
     '("Grok Imagine" OR Grok OR xAI OR OpenAI OR Anthropic OR ((AI OR SI OR "artificial intelligence" OR "super intelligence" OR superintelligence OR ASI) (model OR launch))) lang:en min_faves:500',
     '(GPU OR ((AI OR SI OR "artificial intelligence" OR "super intelligence" OR superintelligence OR ASI) (datacenter OR inference))) lang:en min_faves:300',
     '(((AI OR SI OR "artificial intelligence" OR "super intelligence" OR superintelligence OR ASI) agents) OR "reasoning model" OR AGI) lang:en min_faves:300',
     '("Grok Imagine" OR Grok OR ChatGPT OR Claude OR "humanoid robot" OR ((AI OR SI OR "artificial intelligence" OR "super intelligence" OR superintelligence OR ASI) assistant)) lang:en min_faves:500',
+    '("GPT-6.3" OR "Gemini 4" OR "Claude Fable" OR "Nano Banana" OR "Grok Voice") (OpenAI OR Gemini OR Claude OR Grok OR Anthropic) lang:en -filter:replies -filter:retweets min_faves:200',
 ]
 # like_job picks one per cycle, on the Top or the Latest tab.
 # The shared like chokepoint verifies topic evidence on the actual post.

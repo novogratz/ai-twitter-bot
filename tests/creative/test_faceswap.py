@@ -192,7 +192,7 @@ def test_a_semi_fail_rated_high_enough_is_posted_with_the_video_shown_to_the_lab
 
 def test_the_lab_group_is_found_and_its_links_become_the_next_remakes(settings_override, monkeypatch):
     from src.creative import lab_chat
-    settings_override(TELEGRAM_FACESWAP_TOKEN="1:abc")
+    settings_override(TELEGRAM_FACESWAP_TOKEN="1:abc", FACESWAP_ENABLED=True)
     updates = [{"update_id": 5, "my_chat_member": {"chat": {"id": -100, "type": "group", "title": "Lab"}}},
                {"update_id": 6, "message": {"message_id": 9, "chat": {"id": -100, "type": "group"},
                 "from": {"first_name": "Benoit"}, "text": "do this one with jensen https://www.tiktok.com/@a/video/123"}},
@@ -788,7 +788,7 @@ def test_our_own_posts_and_delete_requests_never_become_face_swaps(settings_over
     """2026-12-05, 20:20: Benoit sent our post with "This is shit please delete": it was queued as a face swap
     and the bot answered "your clip is next in line"."""
     from src.creative import lab_chat
-    settings_override(TELEGRAM_FACESWAP_TOKEN="1:abc")
+    settings_override(TELEGRAM_FACESWAP_TOKEN="1:abc", FACESWAP_ENABLED=True)
     lab_chat.STATE.write({"chat": -100, "offset": 0, "inbox": [], "requests": [], "ideas": []})
     texts = ["@RedothatAiBot https://x.com/thesimaximalist/status/2129385093966033351?a=o4 This is shit please delete",
              "look at ours https://x.com/TheSIMaximalist/status/2129385093966033351",
@@ -804,6 +804,33 @@ def test_our_own_posts_and_delete_requests_never_become_face_swaps(settings_over
     assert [r["url"] for r in lab_chat.STATE.read()["requests"]] == ["https://www.tiktok.com/@a/video/123"]
     assert lab_chat.own_posts(texts[0]) == ["https://x.com/thesimaximalist/status/2129385093966033351"]
     assert lab_chat.own_posts(texts[4]) == ["https://x.com/thesimaximalist/status/2129736363667050515"]
+
+
+def test_a_link_is_not_queued_while_face_swaps_are_off(settings_override, monkeypatch):
+    """2026-12-14, Benoit: remove redothat generation. A clip link is not "next in line"."""
+    from src.creative import lab_chat
+    settings_override(TELEGRAM_FACESWAP_TOKEN="1:abc", FACESWAP_ENABLED=False)
+    lab_chat.STATE.write({"chat": -100, "offset": 0, "inbox": [], "requests": [], "ideas": []})
+    updates = [{"update_id": 1, "message": {"message_id": 1, "chat": {"id": -100, "type": "group"},
+                "from": {"first_name": "Benoit"}, "text": "do this one with trump https://www.tiktok.com/@a/video/123"}}]
+    monkeypatch.setattr(lab_chat, "_call", lambda method, fields=None, **k: updates if method == "getUpdates" else {})
+    [row] = lab_chat.poll()
+    assert row.get("generation_off") is True and "queued" not in row
+    assert lab_chat.STATE.read()["requests"] == []
+
+
+def test_a_clip_idea_is_not_queued_while_grok_imagine_is_off(clock, settings_override, monkeypatch):
+    """2026-12-14: the lab does not queue a Grok Imagine clip while the studio is off."""
+    said = []
+    settings_override(CREATIVE_ENABLED=False)
+    _lab(monkeypatch, said, lambda prompt: {
+        "reply": "On it, next clip.", "action": "clip", "idea": "Elon rides a dragon."})
+    monkeypatch.setattr(faceswap.lab_chat, "poll", lambda: [
+        {"id": 1, "from": "Benoit F.", "text": "make a clip of elon riding a dragon"}])
+    faceswap.run_lab_chat_cycle()
+    assert "Grok Imagine is off" in said[0]
+    assert "Queued as the next Grok Imagine clip" not in said[0]
+    assert faceswap.lab_chat.next_idea() == {}
 
 
 def test_benoit_deletes_one_of_our_posts_from_the_group(clock, settings_override, monkeypatch):

@@ -1,21 +1,21 @@
 # The SI Maximalist · @thesimaximalist
 
-**Current setup (December 4, 2026):** "I make AI videos & cover AI news daily."
+**Current setup (December 14, 2026):** Replies and the SI coach. Grok Imagine and redothat generation are off locally (`CREATIVE_ENABLED=0`, `FACESWAP_ENABLED=0`) until Benoit turns them back on. The coach's Likes, Replies and Reposts stay.
 
-- **Replies** on Grok `grok-4.7` (posts under 30 minutes first, 3+ likes, authors with 2,000+ followers): about 50 an hour locally since 2026-12-12, 18:55 (target 700–1,000 a day, 1,200 at most), 45–90 seconds apart, short,
-  casual and specific (160 characters at most; analyst tone, generic praise and an emoji alone refused), a different style card for each
+- **Replies** on Grok `grok-4.7` (posts under 30 minutes first, 3+ likes, authors with 1,000+ followers, big AI authors preferred when several are ready; today's model talk is in the search rotation): 8 seconds apart plus up to 4 locally since 2026-12-14 (the spacing floor) (target 1,200–1,500 a day, 1,500 at most), short,
+  cool and specific (160 characters at most; caption slop, performed feelings, analyst tone, generic praise and an emoji alone refused), a different style card for each
   (quick, short, warm, funny, now and then sharp, each naming one concrete thing of the post), anti-repetition checks (a new first word each time), one Reply per post for ever (an author may be answered on each of their posts since 2026-12-11), never a
   post already answered by hand. Replies to our Replies get a heart, never a second Reply. A comment of emoji alone
   under our post is answered with emoji in its mood (2026-12-13); every other answer has words.
   The `grok` CLI is found in `~/.grok/bin` or `~/.local/bin` even when the launcher's PATH lacks them.
-- **Studio** (`CREATIVE_ENABLED`, `accounts/theaishrink/creative.toml`): twenty Grok Imagine slots a day
+- **Studio** (off locally since 2026-12-14, `CREATIVE_ENABLED=0`; `accounts/theaishrink/creative.toml`): twenty Grok Imagine slots a day
   (five 30 s dances on the Operator's songs, every other one a breakdance battle, mostly at the White House;
   four majestic Elon & Optimus episodes in WoW Forever; three funny clips: an epic scene with one cool twist;
   and the Operator's daily series, two episodes each: Elon & Shivon, a cute couple moment; Elon, Optimus and Trump
   in GTA 6; a cinematic showcase; a remake of a viral clip, quoting it), Elon and Optimus in the middle of every
   clip and no Trump outside GTA 6, no narrator, made on grok.com/imagine in Safari and
   posted with Grok's own "Post to X" so X shows "Made with Grok Imagine"; six AI news takes quoting
-  the hottest fresh AI post; up to six extra posts from the coach's ideas (`COACH_EXTRA_POSTS_PER_DAY` locally). With `CREATIVE_60FPS` each
+  the hottest fresh AI post; extra posts from the coach's ideas (`COACH_EXTRA_POSTS_PER_DAY`, 0 while generation is off). With `CREATIVE_60FPS` each
   clip is made in Grok's Agent mode (with `CREATIVE_STILL_FIRST`, from an opening still ChatGPT draws in its
   own Safari tab), converted by the Agent with ffmpeg to 1080p at 60 fps, and posted
   only once its frame rate measures 50 fps or more. With `CREATIVE_REVIEW` an agent first rates the 60 fps
@@ -23,7 +23,7 @@
   saying a line twice, it is made once more from a storyboard rewritten from the review, and dropped (kept in
   `creative_renders.json`) when that one fails too. The songs stay in `accounts/<account>/dance_music/`,
   out of git.
-- **Face swaps** (`FACESWAP_ENABLED`, 2026-12-05): viral clips with one or two big, clear faces
+- **Face swaps** (off locally since 2026-12-14, `FACESWAP_ENABLED=0`; 2026-12-05): viral clips with one or two big, clear faces
   remade on redothat.ai in Safari with Elon and Trump in turn (sports and dance clips first, any clip under 30 s with a person; redothat's painted frames are accepted so the remake renders), reviewed on sampled
   frames, then posted with the original's caption plus the name; up to `FACESWAP_PER_DAY` (6) a day.
   Two renders run at once and a failed one is replaced by a new clip (`FACESWAP_STARTS_PER_DAY`, 24); a new
@@ -44,8 +44,8 @@
   Every caption is checked before it posts (2026-12-07): no innuendo, no women the person picks or lists, no
   lists, files, islands, scandals, crimes, courts or jail, nothing that mocks him; a refused caption gets one
   rewrite, and a second refusal leaves the remake unposted.
-- **Growth** (`GROWTH_FOLLOW_ENABLED`, 2026-12-05): up to 15 relevant big AI accounts a day, spread from
-  07:00 to 21:30, and up to 15 verified accounts that liked or reposted our posts: each is followed, its
+- **Growth** (`GROWTH_FOLLOW_ENABLED`, 2026-12-05; ceilings since 2026-12-14): up to 20 relevant big AI accounts a day, spread from
+  07:00 to 21:30, and up to 20 verified accounts that liked or reposted our posts: each is followed, its
   pinned post liked and answered once, and one other recent post liked.
 - **Comments on our posts**: each first-level comment gets one answer (a reply to our answer gets a
   heart); answers wait for the next Reply slot ahead of ordinary Replies, up to 10 a pass.

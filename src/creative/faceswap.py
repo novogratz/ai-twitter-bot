@@ -1170,6 +1170,10 @@ def _lab_answer(message: dict) -> str:
         "- A link to someone else's X, TikTok or Instagram video becomes the next face swap; \"report\" and \"status\"",
         "  are answered separately (tell him he can use them). A link to one of OUR OWN posts (@thesimaximalist) is",
         "  feedback on that post, never a face swap: never say it is next in line.",
+        *(["Grok Imagine is OFF. Never use action clip. If he asks for a clip, say it is off: Replies and the "
+           "SI coach are the work right now."] if not settings.get("CREATIVE_ENABLED") else []),
+        *(["Face swaps are OFF. A link is not the next remake. Say face swaps are off: Replies and the SI coach "
+           "are the work right now."] if not settings.get("FACESWAP_ENABLED") else []),
         "Anything else (changing schedules, rules, report format, reply style, posting a rejected video): say you",
         "passed it to the operator's coding session, which reads every message here.",
         "Asked about code changes or PRs, answer from the merged pull requests in the live facts: you write no code",
@@ -1186,15 +1190,19 @@ def _lab_answer(message: dict) -> str:
     if not reply:
         return f"📝 Noted {message['from']}. Kept for the operator's next session."
     if operator and answer.get("action") == "clip":
-        idea = " ".join(str(answer.get("idea") or "").split())[:1200]
-        if idea:
-            lab_chat.add_idea(idea, message["from"])
-            reply += "\n🎬 Queued as the next Grok Imagine clip."
+        if not settings.get("CREATIVE_ENABLED"):
+            reply += "\nGrok Imagine is off. Replies and the SI coach are the work right now."
+        else:
+            idea = " ".join(str(answer.get("idea") or "").split())[:1200]
+            if idea:
+                lab_chat.add_idea(idea, message["from"])
+                reply += "\n🎬 Queued as the next Grok Imagine clip."
     return reply
 
 
 def run_lab_report_cycle() -> None:
-    if not lab_chat.enabled() or not lab_chat.chat_id() or not active_hours.may_act():
+    # 2026-12-14: with face swaps off, the half-hour report does not spend an X page read.
+    if not settings.get("FACESWAP_ENABLED") or not lab_chat.enabled() or not lab_chat.chat_id() or not active_hours.may_act():
         return
     lab_chat.say(report_text())
 
@@ -1234,6 +1242,8 @@ def run_lab_chat_cycle() -> None:
         ours = lab_chat.own_posts(text)
         if ours and lab_chat.is_operator(message) and lab_chat.DELETE.search(text):
             lab_chat.say(_delete_for_operator(ours))
+        elif message.get("generation_off"):
+            lab_chat.say("Face swaps are off. Replies and the SI coach are the work right now.")
         elif message.get("queued"):
             lab_chat.say(f"👍 Got it {message['from']}, your clip is next in line.")
         elif re.match(r"^\s*/?status\b", text, re.I):

@@ -329,6 +329,45 @@ def test_the_coach_s_exact_line_skips_the_style_rules_of_our_own_drafts(settings
     assert reply_selection.text_refusal("cb_doge", "x " * 41, coach=True)   # 40 words at most since 2026-12-13
 
 
+def test_a_caption_metaphor_is_refused_and_a_text_is_not(settings_override):
+    """2026-12-14, Benoit: "sound like a human all the time not a fucking slop bot". The morning's Replies were captions
+    glued to the post ("living in my head", "bookmark calling me", "pause the scroll", "such a sweet path")."""
+    from src.guards import reply_selection
+    from src.replies import reply_style
+    settings_override(REPLY_CURATED_MODE=True, REPLY_BROAD_DISCOVERY=True)
+    shipped = (
+        "That snow dragon fight is living in my head",
+        "Riley's three-model edit split is the bookmark calling me.",
+        "Naatu Naatu is the one I'd pause the scroll for",
+        "Bringing Kubernetes into inference with you is such a sweet path",
+        "That closer-to-95% framing is the encouragement I needed",
+    )
+    for line in shipped:
+        assert "caption slop" in reply_selection.text_refusal("someone", line)
+    more = (
+        "Your zombie Japanese street prompt has me grinning",
+        "Kling 4.5 fight scenes just took over my scroll",
+        "Four yeses before it renders, that's my kind of careful",
+        "Picking the job back up is such a relief",
+    )
+    for line in more:
+        assert "caption slop" in reply_selection.text_refusal("someone", line)
+    cool = (
+        "ok the shoulder dragons are too much",
+        "Agree, it's too slow.",
+        "The $200 invoice saw MiniMax and kept walking",
+        "Monday meme duty and I'm already late",
+        "Spraying a mailed scent recipe is unhinged",
+        "You can love Claude and still be completely over this",
+    )
+    for line in cool:
+        assert reply_selection.slop_refusal(line) == ""
+        assert reply_selection.text_refusal("someone", line) == ""
+    assert reply_selection.text_refusal("someone", shipped[0], coach=True) == ""
+    assert "living in my head" in reply_style.HUMAN and "ok the shoulder dragons" in reply_style.HUMAN
+    assert "shows love" in reply_style.card("medium").direction
+
+
 def test_the_coach_s_longer_lines_go_out_up_to_40_words_and_220_characters():
     """2026-12-13, Benoit: "I'm cool following the grok bot advices", "push harder and do more reply": 5 of the coach's
     41 lines that morning were over the 30 words and 160 characters of the ordinary Reply length."""
