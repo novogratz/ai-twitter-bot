@@ -1,3 +1,10 @@
+2026-12-14, 00:30, a coach report read again without its links keeps its full read — At 00:14 the coach page was
+reloaded after 40 minutes without a new report and read before its links were drawn: the 11:08 PM report came back
+with 0 actions ("Nothing to act on in report 11:08PM"), which the lab group's issue alert reports as an unreadable
+coach, ten minutes after a full read of the same report (73 comments, 72 ready Replies). A read of the same report
+that finds no action after one that found some (`coach._read`) keeps the full read's actions, logs "read without its
+links", and reads the page again a minute later; a new report with no action is still reported.
+
 2026-12-13, 23:30, four more dance searches — Benoit in the lab group at 22:59: "try face swaps with Elon or Trump
 For the next 5 days all day all night". From the 23:15 restart every face-swap search found only clips already tried or
 declined at the opening frame (11 of the day's 37 searches found a usable clip), and no remake started. creative.toml

@@ -405,6 +405,27 @@ def test_a_chat_read_before_the_reports_load_is_tried_again_in_a_minute(monkeypa
     assert clock["t"] - coach._state["read_at"] < 10 * 60           # a second empty read waits the full ten
 
 
+def test_a_report_read_again_without_its_links_keeps_the_full_read(monkeypatch, settings_override, caplog):
+    """2026-12-14, 00:14: the reload read the 11:08 PM report before its links were drawn: 0 actions and "Nothing to
+    act on", ten minutes after a full read of the same report (72 ready Replies)."""
+    settings_override(COACH_READ_MINUTES=10)
+    clock = {"t": 20_000.0}
+    monkeypatch.setattr(coach.time, "monotonic", lambda: clock["t"])
+    pages = iter(["chat\n" + DOCUMENT, "chat\n" + DOCUMENT.split("🛡️")[0]])
+    monkeypatch.setattr(coach.coach_page, "read", lambda url: next(pages))
+    coach._state.update(report="", read_at=-1e9, actions=[], empty=0)
+    coach._read("https://x.com/i/chat/bots/coach")
+    full = list(coach._state["actions"])
+    assert full
+    clock["t"] += 600
+    caplog.clear()
+    coach._read("https://x.com/i/chat/bots/coach")
+    assert coach._state["actions"] == full
+    assert "Nothing to act on" not in caplog.text and "read without its links" in caplog.text
+    clock["t"] += 61
+    assert clock["t"] - coach._state["read_at"] >= 10 * 60          # read again a minute later
+
+
 def test_the_chat_is_read_once_a_report_header_shows_not_at_the_first_400_characters(monkeypatch):
     import json as _json
     from src.x import coach_page

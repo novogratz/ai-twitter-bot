@@ -419,6 +419,14 @@ def _read(url: str) -> None:
         for line in warnings(report):
             log.warning("[COACH] %s", line[:300])
     found = ordered(actions(report))
+    if not found and not logged and _state["actions"]:
+        # 2026-12-14, 00:14: the reload after 40 minutes without a new report read the 11:08 PM report before its links
+        # were drawn ("0 comments and 0 posts", "Nothing to act on"), ten minutes after reading the same report with 72
+        # ready Replies: the actions of the full read are kept, the group is not told, and the page is read again soon.
+        log.info("[COACH] Report %s read without its links (the page still drawing); reading it again in a minute.",
+                 clock)
+        _state["read_at"] = time.monotonic() - settings.get("COACH_READ_MINUTES") * 60 + 60
+        return
     _state["actions"] = found
     for action in found:
         if action["kind"] == "post" and action["reply"]:
