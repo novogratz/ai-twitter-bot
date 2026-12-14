@@ -2182,3 +2182,19 @@ def test_a_seed_out_of_redothat_s_range_opens_nothing(monkeypatch, seed):
     with pytest.raises(ValueError, match="seed must be a whole number"):
         redothat.submit(CLIP, "Donald Trump", max_seconds=30, recipe="Ref2VA", seed=seed)
     assert not opened and not clicks
+
+
+def test_the_job_starts_on_the_recipe_it_is_told(clock, settings_override, monkeypatch):
+    """2026-12-13: FACESWAP_RECIPE names the recipe the job's remakes start on; blank keeps Auto."""
+    from src.creative import lab_chat
+    from src.x import redothat
+    settings_override(TELEGRAM_FACESWAP_TOKEN="1:abc", FACESWAP_RECIPE="Ref2VA")
+    lab_chat.STATE.write({"chat": -100, "offset": 0, "inbox": [], "requests": [
+        {"url": "https://www.tiktok.com/@a/video/124", "person": "Donald Trump", "from": "Benoit", "message": 4, "state": "queued"}]})
+    monkeypatch.setattr(faceswap, "candidates", lambda cfg: pytest.fail("searched X"))
+    asked = []
+    monkeypatch.setattr(redothat, "submit", lambda url, profile, **k: asked.append(k) or {
+        "id": "15cbae96-a197-4d3f-8451-5aa3cc00f2d9", "faces": 1, "far": 0, "seconds": 12})
+    monkeypatch.setattr(lab_chat, "say", lambda text: True)
+    faceswap._start(config.load())
+    assert asked and asked[0]["recipe"] == "Ref2VA"

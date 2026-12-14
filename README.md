@@ -27,7 +27,8 @@
   remade on redothat.ai in Safari with Elon and Trump in turn (sports and dance clips first, any clip under 30 s with a person; redothat's painted frames are accepted so the remake renders), reviewed on sampled
   frames, then posted with the original's caption plus the name; up to `FACESWAP_PER_DAY` (6) a day.
   Two renders run at once and a failed one is replaced by a new clip (`FACESWAP_STARTS_PER_DAY`, 24); a new
-  start and a render check take turns, and "Replace them anyway" is picked on every remake.
+  start and a render check take turns, and "Replace them anyway" is picked on every remake. `FACESWAP_RECIPE` names the
+  redothat recipe a remake starts on (its newest version; blank: Auto, then Viggle); locally Ref2VA (2026-12-13).
   Clips of 30 s at most. Each remake is rated /10 (posted from 7) and reported with its video to the Telegram group "redothat.ai" (@RedothatAiBot), with a report every 30 minutes of every post of the day, redothat.ai's share of the views and the best three
   (`TELEGRAM_FACESWAP_TOKEN`), where links from the Operator and Pierre jump the queue.
   A remake refused at the post is set aside with its reason (a near-duplicate caption is rewritten
