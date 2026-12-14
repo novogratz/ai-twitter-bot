@@ -152,12 +152,19 @@ def poll() -> list:
             # face swap and the bot answered "your clip is next in line". A link to one of our posts, or any link
             # in a message asking to delete, is never a face-swap source.
             # 2026-12-07, 20:03: "you are missing so many replies like <link>" sent a comment under our post to redothat.
+            # 2026-12-14, Benoit: face-swap generation is out of the algo. A link is not queued, and the
+            # lab answer says so, instead of "your clip is next in line" for a remake that will not start.
+            incoming = []
             if not DELETE.search(text) and not NOT_A_CLIP.search(text):
                 for link in LINK.findall(text):
                     if not _ours(link.rstrip(").,")):
-                        data["requests"].append({"url": link.rstrip(").,"), "person": _person(text), "from": row["from"],
-                                                 "message": row["id"], "state": "queued"})
-                        row["queued"] = row.get("queued", 0) + 1
+                        incoming.append({"url": link.rstrip(").,"), "person": _person(text), "from": row["from"],
+                                         "message": row["id"], "state": "queued"})
+            if incoming and settings.get("FACESWAP_ENABLED"):
+                data["requests"].extend(incoming)
+                row["queued"] = len(incoming)
+            elif incoming:
+                row["generation_off"] = True
             fresh.append(row)
         STATE.write(data)
     return fresh

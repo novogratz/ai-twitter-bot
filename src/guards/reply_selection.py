@@ -349,6 +349,41 @@ def generic_refusal(text: str) -> str:
     return ""
 
 
+# Caption poetry and performed feelings that shipped on the morning of 2026-12-14
+# ("living in my head", "bookmark calling me", "pause the scroll", "such a sweet path",
+# "the encouragement I needed", "has me grinning", "took over my scroll", "my kind of careful").
+# Benoit: sound like a person, then "be cool". A dry line does not match
+# ("The $200 invoice saw MiniMax and kept walking", "Monday meme duty and I'm already late",
+# "ok the shoulder dragons are too much", "Agree, it's too slow").
+SLOP = re.compile(
+    r"\bliving in my head\b"
+    r"|\bpause the scroll\b"
+    r"|\bbookmark calling me\b"
+    r"|\bsuch a sweet\b"
+    r"|\bsuch a relief\b"
+    r"|\bthe encouragement I needed\b"
+    r"|\bis the one I(?:'d| would)\b"
+    r"|\bliving rent[- ]free\b"
+    r"|\bate and left no crumbs\b"
+    r"|\bunderstood the assignment\b"
+    r"|\bhits different\b"
+    r"|\bmain character energy\b"
+    r"|\bhas me (?:grinning|dizzy|smiling|weak)\b"
+    r"|\btook over my scroll\b"
+    r"|\bmy kind of\b"
+    r"|\bi(?:'m| am) (?:so |absolutely |literally )?obsessed\b"
+    r"|\bcan(?:not|'t) stop (?:thinking|watching)\b",
+    re.I)
+
+
+def slop_refusal(text: str) -> str:
+    """A caption glued onto their post: a cute stock metaphor instead of something a person would text."""
+    if SLOP.search(text or ""):
+        return ("caption slop, not a text a person would send; react in plain words "
+                "(agree, tease, ask, or the feeling), never '[their thing] is [a cute metaphor]'")
+    return ""
+
+
 def recap_refusal(text: str, source: str) -> str:
     """A Reply that mostly restates the author's own post (2026-12-04: "Thirteen years of silence and
     then a clothing brand, somehow 😂" on a post about exactly that)."""
@@ -399,6 +434,8 @@ def text_refusal(author, text, *, url="", coach=False):
             return why
         if not watched and ROBOTIC.search(text):
             return "sounds like an analyst or a press release, not a person"
+        if why := slop_refusal(text):
+            return why
         if not watched and (why := generic_refusal(text)):
             return why
         if not watched and url and (why := recap_refusal(text, _sources.get(url, {}).get("text", ""))):

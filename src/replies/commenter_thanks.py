@@ -31,14 +31,14 @@ SOURCE = "THANKS"
 # Operator, 2026-12-07, in the lab group: "We got flagged there [blockedforaireply.com] so let's be smart when we
 # reply and not look weird. Especially when people reply on our posts, just an emoticon ❤️ is always better than
 # a weirdly AI long response."
-PROMPT = """Someone commented on YOUR post. Answer them once, the way a creator who is glad they came by would.
+PROMPT = """Someone commented on YOUR post. Answer them once, the way you would if you were glad they showed up and good at this.
 
 Your post: "{original_tweet}"
 Their comment (from @{author}): "{tweet_text}"
 
 {thanks_style}
-- Answer with one short real sentence about what they said (4 to 12 words), warm and specific, the way a creator
-  types on a phone, with at most one emoji at the end. Never an emoji alone: the coach found emoji-only answers drag
+- Answer with one short real sentence about what they said (4 to 12 words), cool and specific, the way you
+  would actually type it, with at most one emoji at the end. Never an emoji alone: the coach found emoji-only answers drag
   reach down, and real sentences travel (2026-12-09). At most {max_words} words and {max_chars} characters. Never a
   thank-you speech, never "Thanks for ...".
 - Your last answers were: {recent}. Vary them the way a person does.

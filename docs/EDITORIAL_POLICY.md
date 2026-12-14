@@ -1,5 +1,15 @@
 # Editorial policy — November 20, 2026
 
+2026-12-14, push hard — Benoit asked for a restart and a harder push. Replies are 8 seconds apart plus up to 4 seconds, the spacing floor. Searches run every 3 minutes and the feeds every 2. The coach sends up to 20 ready Replies a turn. The daily ceiling stays 1,500. Past X's page budget a Reply waits. What a Reply says stays. Grok Imagine and redothat stay off. No DMs.
+
+2026-12-14, new conversations, no DMs — Benoit gave the day full autonomy except DMs, and asked for more replies, more followers, and comments on new stuff. Searches now also look for today's model talk (GPT-6.3 Astra, Gemini 4, Nano Banana, Claude Fable, the OpenAI maths proofs, Grok in Tesla, Unitree with Claude or Codex). Every alternative stays on the AI niche. No direct messages. Grok Imagine and redothat stay off.
+
+2026-12-14, followers and likes — Benoit set the goal as lots of followers and likes. Ordinary Replies prefer the Account's big AI authors when several posts are ready, then likes, one author per round. Follow-backs of accounts that already liked or reposted us, and relevant picks, sit at the coded ceilings (20 and 20, 40 follows a day). A Reply never asks for a follow, a like, or a repost. The voice is live on the next draft. The ranking and follow counts load on the next restart. Grok Imagine and redothat stay off.
+
+2026-12-14, cool Replies — Benoit asked to review the messages and make them sound cool. Ordinary Replies and comment answers aim at a short, specific, dry line, warm by being on the person's side. Caption stock and performed feelings ("has me grinning", "took over my scroll", "my kind of", "such a relief", and the earlier caption list) are refused. The coach's line is still sent as written.
+
+2026-12-14, Grok Imagine and redothat off; harder Replies; no caption slop — Benoit asked to take Grok Imagine and redothat generation out of the algo and focus on Replies and the SI coach, then to push hard on Replies and sound like a person. The studio and the face-swap job do not run. Replies are 10 seconds apart plus up to 8 seconds, targets 1,200 to 1,500, ceiling 1,500. A Reply that is a caption glued to the post ("living in my head", "pause the scroll", "such a sweet", and the same stock) is refused; the coach's line is still sent as written. What a Reply may say otherwise stays.
+
 2026-12-13, 16:05, emoji back for emoji — Benoit at 16:00 asked that comments of emoji alone under our posts be
 answered with emoji. They are answered with one or two emoji in their mood, after a like; any other comment answer and
 every Reply keep words. This reverses the like-only rule of 2026-12-12, 15:50 for those comments, at the Operator's
