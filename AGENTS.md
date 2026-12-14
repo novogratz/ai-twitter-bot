@@ -1,3 +1,12 @@
+2026-12-13, 20:50, four nights awake, Replies 15 s apart plus up to 15 s — Benoit in the lab group at 20:45:
+"let’s not sleep tonight on the response bot and let’s not sleep for the next 4 days", "Let’s push hard on replies my
+man". From 19:47 to 20:47 the bot sent 51 Replies (30 ordinary, 16 coach, 5 comment answers) and waited out the Reply
+spacing before 46 of them (25 s on average): the spacing of 11:00 was the limit, with X's page budget close behind (69
+to 75 of 85). Locally `MIN_SECONDS_BETWEEN_REPLIES=15` and `REPLY_JITTER_SECONDS=15` (20 and 20), and
+`AWAKE_72H_START=2026-12-14T23:00:00-05:00` beside `SKIP_SLEEP_NIGHT_DATE=2026-12-13`: no sleep the nights of December
+13 to 16, the usual 23:30 bedtime again on December 17. X's page budget (`X_PAGE_LOADS_PER_15_MIN`, 85) is unchanged:
+past X's own 100 a quarter of an hour every X page stays black (2026-12-09). Every rule on what a Reply says stays.
+
 2026-12-13, 17:30, our Replies tab read at Reply priority — From 13:00 to 17:20 the read of our Replies tab
 (`manual_replies_job`, every ten minutes) came back "Replies tab unreadable" 25 times in 27: it ran as routine work,
 which X's page budget refuses from 55 of 85 loads, and the Reply lanes kept the count above that ("X page waits (60 of
