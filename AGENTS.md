@@ -1,3 +1,9 @@
+2026-12-13, 23:30, four more dance searches — Benoit in the lab group at 22:59: "try face swaps with Elon or Trump
+For the next 5 days all day all night". From the 23:15 restart every face-swap search found only clips already tried or
+declined at the opening frame (11 of the day's 37 searches found a usable clip), and no remake started. creative.toml
+`faceswap_queries` adds four dance searches (partner dances, dance practice and covers, street and happy dances, robot
+and tap dances), 16 in all, each still leaving out film, interviews and podcasts, in English, from 2,000 likes.
+
 2026-12-13, 23:05, face swaps on Ref2VA, five nights awake — Benoit in the lab group at 22:59: "Alright so try face
 swaps with Elon or Trump For the next 5 days all day all night", after posting by hand the pizza remake of Kaia's
 Trump made that evening on redothat's Ref2VA recipe (v21: 5 s parts, pinned join, keys pinned, a launch line naming

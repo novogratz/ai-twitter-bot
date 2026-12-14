@@ -207,6 +207,13 @@ faceswap_queries = [
   "(\"got talent\" OR audition OR \"talent show\" OR \"golden buzzer\") (dance OR dancer OR dancing) filter:native_video -filter:replies min_faves:2000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(\"viral dance\" OR \"new dance\" OR \"dance video\" OR \"he can dance\" OR \"she can dance\") filter:native_video -filter:replies min_faves:2000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
   "(\"dad dance\" OR \"grandpa dancing\" OR \"old man dancing\" OR \"dance moves\" OR \"funny dance\") filter:native_video -filter:replies min_faves:2000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
+# 2026-12-13, 23:30: Benoit at 22:59, "try face swaps with Elon or Trump For the next 5 days all day all night".
+# Since 23:15 every search found only clips already tried (11 of 37 searches that day found a usable clip): four
+# more dance searches (partner dances, dance practice and covers, street and happy dances, robot and tap dances).
+  "(\"salsa dance\" OR bachata OR tango OR ballroom OR \"swing dance\" OR \"partner dance\") (dance OR dancing OR dancer) filter:native_video -filter:replies min_faves:2000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
+  "(\"dance practice\" OR \"random dance\" OR \"kpop dance\" OR \"dance cover\" OR \"mirrored dance\") (dance OR dancing) filter:native_video -filter:replies min_faves:2000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
+  "(\"street dance\" OR \"dancing in the street\" OR \"dance in the rain\" OR \"happy dance\" OR \"victory dance\") (dance OR dancing) filter:native_video -filter:replies min_faves:2000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
+  "(\"robot dance\" OR tutting OR waacking OR voguing OR \"tap dance\" OR \"irish dance\") (dance OR dancing OR dancer) filter:native_video -filter:replies min_faves:2000 lang:en -movie -film -scene -trailer -netflix -episode -series -anime -interview -podcast -\"press conference\" -presser -analysis -breakdown -reacts",
 ]
 # 2026-12-12, 09:25: the searches ask for 2,000 likes since 09:00 (#614), and this floor still dropped them
 # ("under the like floor" 8 in one search); it follows them.
