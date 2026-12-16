@@ -309,12 +309,27 @@ def ordered(found: list) -> list:
     not answered. They filled the turn and the lines he had written waited. A post with a ready Reply
     goes first, then a comment under two hours that has a line, then a starred post or a big friend,
     then the other posts, then the likes and the older comments."""
+    # 2026-12-16, 18:15: a post or comment we answered before (the coach lists it again report after report), or
+    # whose line will not be sent (emoji alone, the words of a recent Reply), only gets a like. Eight of those went
+    # first, a like every 45 s, while 164 comments waited: they go with the likes.
+    from ..guards import replied_store
+    try:
+        replied = replied_store.load_replied()
+    except Exception:
+        replied = ()
+
+    def line(action):
+        text = action.get("reply")
+        if not text or action["url"] in replied or content_guard.wordless(text) or _repeats(text):
+            return ""
+        return text
+
     def tier(action):
         age = x_urls.age(action["url"]) if action["kind"] == "comment" else None
         fresh = age is not None and age <= timedelta(hours=RECENT_COMMENT_HOURS)
-        if action["kind"] == "post" and action.get("reply"):
+        if action["kind"] == "post" and line(action):
             return 0
-        if action["kind"] == "comment" and action.get("reply") and fresh:
+        if action["kind"] == "comment" and line(action) and fresh:
             return 1
         if action["star"]:
             return 2

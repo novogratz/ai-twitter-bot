@@ -2807,6 +2807,9 @@ def _comment_page(url: str, *, click: bool = False, expected_text: str = "", com
       }
       const matches = articles.filter(a => status(permalink(a))?.[2] === id);
       const index = articles.indexOf(matches[0]);
+      // 2026-12-16, 18:19: a comment directly under our post was refused 'comment_position': the hidden reader had
+      // our post on the page and not yet the comment. A comment not drawn yet is read again, like its parent.
+      if (!matches.length) return refused('parent_not_drawn');
       if (matches.length !== 1 || index < 1) return refused(index === 0 ? 'parent_not_drawn' : 'comment_position');
       const article = articles[index], parent = articles[index - 1];
       if (who(article) !== author || self.includes(author)) return refused('comment_author');

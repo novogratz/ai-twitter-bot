@@ -1014,3 +1014,14 @@ def test_the_reposts_come_after_the_turns_replies(monkeypatch):
     coach._work()
     assert len(order) == 5
     coach._finished.clear(); coach._answered.clear()
+
+
+def test_what_was_answered_before_goes_with_the_likes(monkeypatch):
+    """2026-12-16, 18:15: eight posts answered earlier were liked first, 45 s each, ahead of 164 comments."""
+    from src.guards import replied_store
+    def action(kind, n, reply="a real line"):
+        return {"kind": kind, "url": f"https://x.com/a/status/{n}", "reply": reply, "star": False, "section": ""}
+    old, new, emoji = action("post", 1), action("post", 2), action("post", 3, "😂😂")
+    monkeypatch.setattr(replied_store, "load_replied", lambda: {old["url"]})
+    monkeypatch.setattr(coach, "_repeats", lambda text: False)
+    assert [a["url"][-1] for a in coach.ordered([old, emoji, new])] == ["2", "1", "3"]
