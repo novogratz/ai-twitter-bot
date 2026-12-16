@@ -86,7 +86,13 @@ def run(tag: str, outcomes: type[O], *, would: Callable[[], str], rows: Rows,
             if outcome is not None:
                 return outcome
             outcome = steps()
-            action_pace.done(tag, key)
+            # 2026-12-16, 18:05: a post already reposted (REFUSED: nothing pressed) restarted the clock, so the
+            # coach's list spent a minute on each and sent no Reply. Only an action that left the page, or may
+            # have, starts the next gap.
+            if outcome or getattr(outcome, "name", "") == "UNCONFIRMED":
+                action_pace.done(tag, key)
+            else:
+                action_pace.spared(turn)
             if not outcome:
                 account_hold.look()
             if outcome:

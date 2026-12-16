@@ -58,3 +58,19 @@ def test_an_action_held_up_behind_another_waits_a_full_gap_again(clock):
     before = clock["t"]
     assert action_pace.mine(_REAL_WAIT("REPLY", "1"))
     assert clock["t"] - before >= 60
+
+
+def test_a_turn_that_pressed_nothing_does_not_restart_the_clock(clock):
+    """2026-12-16, 18:05: "Already reposted" three times in a row, a minute each, and no Reply."""
+    _REAL_WAIT("LIKE", "1")
+    action_pace.done("LIKE", "1")
+    clock["t"] += 200
+    turn = _REAL_WAIT("REPOST", "2")          # the gap is long over: let through at once
+    action_pace.spared(turn)                  # the post was already reposted
+    before = clock["t"]
+    _REAL_WAIT("REPLY", "3")
+    assert clock["t"] - before < 1            # the Reply does not wait for a repost that never happened
+    action_pace.done("REPLY", "3")
+    before = clock["t"]
+    _REAL_WAIT("LIKE", "4")
+    assert clock["t"] - before >= 60          # a real action still starts a full gap

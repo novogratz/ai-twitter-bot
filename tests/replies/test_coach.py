@@ -52,7 +52,7 @@ def following(settings_override, monkeypatch):
     settings_override(COACH_CHAT_URL="https://x.com/i/chat/bots/coach", COACH_READ_MINUTES=15, COACH_REPLIES_PER_REPORT=8)
     monkeypatch.setattr(coach.active_hours, "may_reply", lambda: True)
     coach._state.update(report="", read_at=-1e9, actions=[])
-    coach._finished.clear(); coach._tries.clear()
+    coach._finished.clear(); coach._answered.clear(); coach._tries.clear()
     coach_picks.clear(); ideas.clear()
     monkeypatch.setattr(coach.coach_page, "read", lambda url: REPORT)
     monkeypatch.setattr(coach.x_urls, "age", lambda url, *a: timedelta(minutes=20))
@@ -261,7 +261,7 @@ def doing(settings_override, monkeypatch):
                       COACH_REPLIES_PER_REPORT=12, COACH_LIKES_PER_RUN=30)
     monkeypatch.setattr(coach.active_hours, "may_reply", lambda: True)
     coach._state.update(report="", read_at=-1e9, actions=[])
-    coach._finished.clear(); coach._tries.clear(); coach_picks.clear(); ideas.clear()
+    coach._finished.clear(); coach._answered.clear(); coach._tries.clear(); coach_picks.clear(); ideas.clear()
     monkeypatch.setattr(coach.coach_page, "read", lambda url: DOCUMENT)
     monkeypatch.setattr(coach.x_urls, "age", lambda url, *a: timedelta(minutes=30))
     monkeypatch.setattr(reply_selection, "source_refusal", lambda url, text: "")
@@ -758,7 +758,7 @@ def test_a_full_page_budget_waits_instead_of_burning_the_report(monkeypatch):
               "reply_href": "https://x.com/intent/post?text=A%20line&in_reply_to=2132619450667212964",
               "like": True, "like_href": "https://x.com/intent/like?tweet_id=2132619450667212964"}
     nxt = dict(action, url="https://x.com/prathkum/status/2132617934023655805")
-    coach._finished.clear()
+    coach._finished.clear(); coach._answered.clear()
     coach._tries.clear()
     coach._undrawn["streak"] = 0
     coach._state["actions"] = [action, nxt]
@@ -956,7 +956,7 @@ def test_the_backlog_comes_first_once_then_the_usual_loops(monkeypatch):
     action = _emoji_row("https://x.com/a/status/9", "nice one")
     monkeypatch.setattr(coach, "_catch_up", {"since": 0.0, "done": False})
     monkeypatch.setitem(coach._state, "actions", [action])
-    coach._finished.clear()
+    coach._finished.clear(); coach._answered.clear()
     assert coach.catching_up() is False            # nothing read yet: nobody waits
     coach._catch_up["since"] = coach.time.monotonic()
     assert coach.catching_up() is True
@@ -993,3 +993,24 @@ def test_a_repost_settled_once_is_not_opened_again_for_the_next_report(monkeypat
     assert coach._repost(first) == "done" and len(calls) == 2
     second = {"url": "https://x.com/a/status/2", "repost_href": "https://x.com/intent/retweet?tweet_id=2"}
     assert coach._repost(second) == "done" and coach._repost(second) == "done" and len(calls) == 3
+
+
+def test_the_reposts_come_after_the_turns_replies(monkeypatch):
+    """2026-12-16: three posts already reposted went first, a minute each, and no Reply was sent in four minutes."""
+    order = []
+    coach._finished.clear(); coach._answered.clear()
+    posts = [{"kind": "post", "url": f"https://x.com/a/status/{n}", "repost_href": "r", "reply": "x", "like": True}
+             for n in (1, 2)]
+    comment = {"kind": "comment", "url": "https://x.com/b/status/3", "reply": "y", "like": True}
+    monkeypatch.setitem(coach._state, "actions", posts + [comment])
+    monkeypatch.setattr(coach.active_hours, "may_reply", lambda: True)
+    monkeypatch.setattr(coach, "_answer", lambda action, budget: order.append("answer " + action["url"][-1]) or "done")
+    monkeypatch.setattr(coach, "_comment", lambda action, budget: order.append("comment " + action["url"][-1]) or "done")
+    monkeypatch.setattr(coach, "_repost", lambda action: order.append("repost " + action["url"][-1]) or "done")
+    assert not coach.catching_up() or True
+    coach._work()
+    assert order == ["answer 1", "answer 2", "comment 3", "repost 1", "repost 2"]
+    assert all(coach._key(a) in coach._finished for a in posts + [comment]) and not coach._answered
+    coach._work()
+    assert len(order) == 5
+    coach._finished.clear(); coach._answered.clear()

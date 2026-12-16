@@ -61,7 +61,7 @@ def wait(tag: str, key: str = ""):
                 left = _remaining(key, now)
                 same = bool(key) and key == _last["key"]
                 if left <= 0 and (same or ticket == min(_waiting)):
-                    _last.update(at=now, key=key, turn=_last["turn"] + 1)
+                    _last.update(before=(_last["at"], _last["key"]), at=now, key=key, turn=_last["turn"] + 1)
                     _draw()
                     return _last["turn"]
             if left > 5 and not told:
@@ -84,6 +84,16 @@ def done(tag: str, key: str = "") -> None:
     if tag in PACED:
         with _guard:
             _last.update(at=time.time(), key=key, turn=_last["turn"] + 1)
+
+
+def spared(turn) -> None:
+    """This turn pressed nothing (a post already reposted, a page X never drew): the clock goes back to the last
+    real action, so the next one does not wait a gap for nothing (2026-12-16, 18:05: a minute for each post the
+    coach listed again, and no Reply in four minutes)."""
+    with _guard:
+        if turn is not None and turn == _last["turn"] and _last.get("before"):
+            at, key = _last["before"]
+            _last.update(at=at, key=key, before=None)
 
 
 def reset() -> None:
