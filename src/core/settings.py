@@ -194,6 +194,8 @@ _declare("MAX_ORIGINALS_PER_DAY", int, 8, "Originals per Toronto day.", floor=0,
 _declare("MIN_SECONDS_BETWEEN_POSTS", int, 1200, "Minimum gap between two Profile publications.", floor=1200)
 _declare("POST_JITTER_SECONDS", int, 0, "Random delay added to the post spacing.", floor=0)
 _declare("MIN_SECONDS_BETWEEN_REPLIES", int, 8, "Minimum gap between two Replies.", floor=8)
+_declare("ACTION_GAP_SECONDS", int, 60, "Minimum gap between two actions on different posts: likes, Replies, reposts, quotes and follows share it.", floor=30)
+_declare("ACTION_GAP_JITTER_SECONDS", int, 120, "Random delay added to the gap between two actions.", floor=15)
 _declare("MAX_REPLIES_PER_DAY", int, 1400, "Maximum Replies per Toronto day, including unresolved submissions; the explicit upper ceiling is 1500, with lower mode-specific limits retained.", floor=0, ceiling=1500)
 _declare("REPLY_ALL_DAY", bool, False, "Allow Reply workers and required parent likes at all hours; stop requests and daily limits still apply.", floor=False)
 _declare("REPLY_JITTER_SECONDS", int, 7, "Random delay added to the Reply spacing.", floor=0)
@@ -373,6 +375,14 @@ _declare("FACESWAP_FOLLOW_MIN", float, 0.0, "Share of a face-swap remake's sampl
          "source clip's scene (colour or shape match of 0.5 or more against some moment of the source) for it to post; 0 off. "
          "2026-12-11: every remake of December 9 to 11 kept 98% to 100%, a Ref2VA render that left the clip for the "
          "profile's portrait kept 49%.", floor=0.0, ceiling=1.0)
+_declare("BANGER_FACTORY_ENABLED", bool, False, "Daily Banger Factory (2026-12-14): from 06:00, read the operator's existing ChatGPT task result, check the ZIP, and post the qualifying videos on the day's slots. Off leaves the reply bot unchanged.")
+_declare("BANGER_FACTORY_ROOT", str, "", "Folder for the factory inbox, processing, ready, published, failed, logs and state.db. Empty uses ~/BangerFactory. The media stays outside the repo.")
+_declare("BANGER_CHATGPT_CHAT", str, "", "ChatGPT conversation to open in the signed-in Safari session for the morning ZIP. Empty: the factory does not browse. It never types or starts a task.")
+_declare("BANGER_CHATGPT_TASK", str, "Daily Banger Factory", "Name of the ChatGPT scheduled task whose latest ZIP the factory downloads. The factory does not start a second task.")
+_declare("BANGER_PER_DAY", int, 10, "Most factory videos posted on one Toronto day, uncertain uploads included. Fewer qualifying files means fewer posts.", floor=0, ceiling=10)
+_declare("BANGER_CHECK_MINUTES", int, 15, "Minutes between looks for today's ChatGPT ZIP when it is not in yet. A look never starts a generation.", floor=5, ceiling=60)
+_declare("BANGER_MIN_GAP_MINUTES", int, 20, "Minutes after a factory post before the next one can go out, so a late queue cannot publish in a burst.", floor=10, ceiling=120)
+_declare("BANGER_LATE_GRACE_MINUTES", int, 15, "A slot this many minutes in the past can still be used. Older ready videos move to the next free slot or are skipped.", floor=0, ceiling=60)
 _declare("TELEGRAM_FACESWAP_TOKEN", str, "", "Bot token of the face-swap lab's Telegram bot (Operator, 2026-12-05): it reports every remake to the Operator and Pierre's group, with the video, its rating and the review, and takes their links and notes. Empty: no Telegram.")
 _declare("POST_CLEANUP_ENABLED", bool, False, "Delete a new post of ours that has too few views after a while (Operator, 2026-12-05: \"when we do a new post with this bot, if it does less than 1000 views in 8hours, delete it, otherwise leave it\"). Only the bot's own studio and face-swap posts made after the rule started; never Replies or the pinned post.")
 _declare("POST_CLEANUP_MANUAL", bool, False, "The view rule also judges the posts made by hand on the profile from the moment it is on (Operator, 2026-12-06: \"you should delete even the manual posts if they dont meet the 1k views in 16hours\"); Replies and the pinned post never.")

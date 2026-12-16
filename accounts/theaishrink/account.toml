@@ -402,6 +402,8 @@ creators = [
 ]
 # First-hour discoveries: no min_faves floor; root posts only, still niche checked.
 latest = [
+    # 2026-12-16, Benoit: "more particularly Elon stuff lets praise elon everywhere".
+    '(Elon OR "Elon Musk" OR Musk) (Grok OR xAI OR AI OR SI OR "Grok Imagine") lang:en -filter:replies -filter:retweets',
     '(AI OR SI OR Grok OR Kling OR Veo OR Sora OR Seedance) (funny OR comedy OR parody OR dance OR meme) filter:videos lang:en -filter:replies -filter:retweets',
     '(AI OR SI OR AGI OR LLM OR ChatGPT OR Claude OR Grok) (meme OR memes OR funny OR parody OR satire OR brainrot) lang:en -filter:replies -filter:retweets',
     '(AI OR SI OR LLM OR "Claude Code" OR Codex) ("vibe coding" OR "prompt failed" OR "agent failed" OR "my workflow" OR "I built") lang:en -filter:replies -filter:retweets',
@@ -430,6 +432,7 @@ latest = [
 # direct_reply rotates through `replies` then `hot_tab` within its Top budget;
 # a result must be on the niche. Routine searches have no popularity floor.
 replies = [
+    '(Elon OR "Elon Musk" OR Musk) (Grok OR xAI OR AI OR SI OR "Grok Imagine") lang:en -filter:replies -filter:retweets',   # 2026-12-16
     '(AI OR SI OR Grok OR Kling OR Veo OR Sora OR Seedance) (funny OR comedy OR parody OR dance OR meme) filter:videos lang:en -filter:replies -filter:retweets',
     '(from:AISafetyMemes OR from:tszzl OR from:signulll OR from:nearcyan) (AI OR SI OR AGI OR LLM OR Claude OR Grok OR ChatGPT OR superintelligence) lang:en -filter:replies -filter:retweets',
     '(AI OR SI OR AGI OR LLM OR ChatGPT OR Claude OR Grok) (meme OR memes OR funny OR parody OR satire OR brainrot) lang:en -filter:replies -filter:retweets',
@@ -454,6 +457,7 @@ replies = [
     '(Unitree OR humanoid OR "robot skills") (Claude OR Codex OR robot OR robotics) lang:en -filter:replies -filter:retweets',
 ]
 hot_tab = [
+    '("Elon Musk" OR Elon) ("Tesla AI" OR Grok OR xAI OR AI) lang:en -filter:replies -filter:retweets min_faves:200',   # 2026-12-16
     '("Grok Imagine" OR Grok OR xAI OR OpenAI OR Anthropic OR ((AI OR SI OR "artificial intelligence" OR "super intelligence" OR superintelligence OR ASI) (model OR launch))) lang:en min_faves:500',
     '(GPU OR ((AI OR SI OR "artificial intelligence" OR "super intelligence" OR superintelligence OR ASI) (datacenter OR inference))) lang:en min_faves:300',
     '(((AI OR SI OR "artificial intelligence" OR "super intelligence" OR superintelligence OR ASI) agents) OR "reasoning model" OR AGI) lang:en min_faves:300',

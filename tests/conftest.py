@@ -347,8 +347,17 @@ def _fresh_job_memory(monkeypatch):
     monkeypatch.setattr(_cg, "_RECENT_NORM", [])
     from src.x import search_budget as _searches   # 2026-12-09: X's 50 searches a quarter of an hour, counted
     from src.x import page_loads as _loads         # 2026-12-09: X's 100 app loads a quarter of an hour, counted
+    from src.guards import action_pace as _pace     # 2026-12-16: the wait between two actions; its own test runs it
+    from src.x import account_hold as _hold
+    from src.x import twitter_client as _client     # what one write just read on a post's page
+    for _memory in (_client._likes_seen, _client._click_reads, _client._comment_clicks):
+        _memory.clear()
     _searches.reset()
     _loads.reset()
+    _pace.reset()
+    _hold.reset()
+    monkeypatch.setattr(_hold, "look", lambda: "")
+    monkeypatch.setattr(_pace, "wait", lambda tag, key="": None)
     yield
     _searches.reset()
     _loads.reset()

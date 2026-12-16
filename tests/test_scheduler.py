@@ -166,7 +166,7 @@ def test_invited_mode_registers_only_help_even_with_other_features_enabled(setti
     settings_override(REPLY_INVITED_ONLY=True, REPLY_REVIEW_ONLY=False, VIDEO_ENABLED=True, VIDEO_LIVE=True,
                       NEWS_ENABLED=True, NEWS_AUTO_PUBLISH=True, MEME_REPOST_ENABLED=True, ENABLE_REPLY_SEARCH=True)
     jobs = main.build_scheduler(startup_publications=True).get_jobs()
-    assert [job.id for job in jobs] == ["invited_help_job"]
+    assert [job.id for job in jobs] == ["invited_help_job", "tab_trim_job"]
     assert jobs[0].trigger.interval.total_seconds() == 180
     assert not config.live()
     assert not main.build_scheduler(post_only=True).get_jobs()
@@ -280,7 +280,8 @@ def test_automatic_broad_mode_runs_reply_workers_without_using_the_manual_inbox(
     scheduler = main.build_scheduler()
     jobs = {job.id for job in scheduler.get_jobs()}
     assert jobs == {"direct_reply_job", "feed_sweep_job", "opt_out_mentions_job", "manual_replies_job",
-                    "priority_watch_job", "priority_actions_job", "curated_repost_job", "priority_reply_job"}
+                    "priority_watch_job", "priority_actions_job", "curated_repost_job", "priority_reply_job",
+                    "tab_trim_job"}
     assert inspect.unwrap(scheduler.get_job("direct_reply_job").func) is direct_reply.run_direct_reply_cycle
     assert inspect.unwrap(scheduler.get_job("feed_sweep_job").func) is feed_sweeper_bot.run_feed_sweep_cycle
     assert scheduler.get_job("direct_reply_job").next_run_time is not None
@@ -309,6 +310,7 @@ def test_for_you_runs_first_and_secondary_search_waits_its_interval(
         "opt_out_mentions_job": (600, 1), "manual_replies_job": (600, 1),
         "priority_watch_job": (5, 1), "priority_actions_job": (2, 2),
         "curated_repost_job": (2, 2), "priority_reply_job": (2, 2),
+        "tab_trim_job": (300, 90),
     }
     assert {job.id for job in scheduler.get_jobs()} == set(expected)
     for job_id, (interval, first) in expected.items():
@@ -328,8 +330,8 @@ def test_for_you_priority_preserves_cli_mode_boundaries(settings_override, watch
                       REPLY_FOR_YOU_FIRST=True, REPLY_REVIEW_ONLY=False,
                       REPLY_MANUAL_ORDINARY=False, REPLY_MANUAL_DISCOVERY=False)
     jobs = {job.id for job in main.build_scheduler(post_only=post_only, reply_only=reply_only).get_jobs()}
-    assert jobs == (set() if post_only else {"direct_reply_job", "feed_sweep_job", "opt_out_mentions_job",
-                                                "manual_replies_job"})
+    assert jobs == (set() if post_only else {
+        "direct_reply_job", "feed_sweep_job", "opt_out_mentions_job", "manual_replies_job", "tab_trim_job"})
 
 
 def test_for_you_flag_does_not_change_the_nonbroad_legacy_scheduler(settings_override):

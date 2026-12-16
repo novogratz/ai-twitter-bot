@@ -70,6 +70,45 @@ def test_the_loads_are_reported_by_job_every_ten_minutes(clock, caplog):
 
 
 
+def test_only_the_coach_opens_pages_while_its_backlog_runs(clock, monkeypatch):
+    """2026-12-16: the coach's backlog first after a start, then every loop again."""
+    waiting = {"on": True}
+    monkeypatch.setitem(page_loads._catching_up, "ask", lambda: waiting["on"])
+    for job, allowed in (("coach", True), ("manual_replies", True), ("feed_sweep", False), ("priority_watch", False)):
+        with work_priority.job(job):
+            assert page_loads.take("https://x.com/home", job) is allowed
+    waiting["on"] = False
+    with work_priority.job("priority_watch"):
+        assert page_loads.take("https://x.com/elonmusk", "watch") is True
+
+
+def test_pages_that_never_draw_past_x_window_mean_a_wedged_safari(clock, monkeypatch):
+    """2026-12-16, 02:39-08:11: failed loads kept the budget "spent", so Safari was never restarted."""
+    from src.x import safari_hygiene
+    now = {"t": 1_000_000.0}
+    monkeypatch.setattr(page_loads.time, "time", lambda: now["t"])
+    with work_priority.scope(work_priority.WATCH):
+        for _ in range(70):
+            page_loads.take("https://x.com/home")
+            now["t"] += 10
+    assert page_loads.spent() and not page_loads.dead()      # under X's window: it may still be X's own limit
+    with work_priority.scope(work_priority.WATCH):
+        for _ in range(60):
+            page_loads.take("https://x.com/home")
+            now["t"] += 10
+    assert page_loads.spent() and page_loads.dead()
+    page_loads.drew()
+    assert not page_loads.dead()
+    asked = []
+    monkeypatch.setattr(safari_hygiene, "restart_safari", lambda reason="": asked.append(reason))
+    monkeypatch.setattr(safari_hygiene.safari, "close_spare_x_tabs", lambda: asked.append("tabs"))
+    monkeypatch.setattr(page_loads, "dead", lambda: True)
+    safari_hygiene.run_tab_care()
+    monkeypatch.setattr(page_loads, "dead", lambda: False)
+    safari_hygiene.run_tab_care()
+    assert asked == ["no X page drawn", "tabs"]
+
+
 def test_seconds_until_room_counts_the_oldest_loads_leaving_the_window(clock):
     with work_priority.scope(work_priority.WATCH):
         for i in range(76):

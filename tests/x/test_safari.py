@@ -274,3 +274,54 @@ def test_the_front_tab_cleanup_never_closes_a_hidden_read(monkeypatch):
     script = scripts[0]
     guard = script.index("if inflight contains here then set allowed to false")
     assert script.index('set inflight to {"https://x.com/a/status/1"}') < guard < script.index("close current tab")
+
+
+def test_spare_x_tabs_leave_the_front_tab_the_reader_home_and_other_sites():
+    """2026-12-15: close some leftover X tabs, never the coach, ChatGPT, Telegram, home, the reader or the front tab.
+    A reader at status/1 must not keep status/10."""
+    from src.x import safari
+
+    tabs = [
+        (1, "https://grok.com/", False),
+        (2, "https://chatgpt.com/", False),
+        (3, "https://web.telegram.org/a/", False),
+        (4, "https://x.com/home", False),
+        (5, "https://grok.com/bot/abc", False),
+        (6, "https://x.com/someone/status/1", False),
+        (7, "https://x.com/someone/status/10", False),
+        (8, "https://x.com/a/status/2", True),
+        (9, "https://x.com/b/status/3", False),
+        (10, "https://x.com/c/status/4?s=20", False),
+    ]
+    assert safari.spare_x_indexes(tabs, ["https://x.com/someone/status/1"]) == [10, 9, 7]
+    many = [(i, f"https://x.com/u/status/{i}", False) for i in range(1, 12)]
+    assert safari.spare_x_indexes(many) == [8, 7, 6, 5, 4, 3, 2, 1]
+
+
+def test_close_spare_x_tabs_closes_only_the_leftovers(monkeypatch):
+    from src.x import safari
+
+    scripts = []
+    monkeypatch.setattr(safari, "require_active", lambda: None)
+    monkeypatch.setattr(safari, "_front_tabs", lambda: [
+        (1, "https://grok.com/", False),
+        (2, "https://x.com/home", False),
+        (3, "https://x.com/old/status/9", False),
+        (4, "https://x.com/new/status/8", True),
+    ])
+    monkeypatch.setattr(safari, "_run_applescript", lambda script, **k: scripts.append(script) or True)
+    monkeypatch.setattr(safari, "_READER", {"url": "", "uses": 0, "born": 0.0})
+    with safari._in_flight_lock:
+        safari._in_flight.clear()
+    assert safari.close_spare_x_tabs() == 1
+    assert "close tab 3" in scripts[0]
+    assert "close tab 1" not in scripts[0]
+    assert "close tab 2" not in scripts[0]
+    assert "close tab 4" not in scripts[0]
+    scripts.clear()
+    monkeypatch.setattr(safari, "_front_tabs", lambda: [
+        (1, "https://chatgpt.com/", False),
+        (2, "https://x.com/home", True),
+    ])
+    assert safari.close_spare_x_tabs() == 0
+    assert scripts == []

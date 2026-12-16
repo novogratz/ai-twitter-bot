@@ -499,8 +499,16 @@ _COMPOSER = r"""(() => {
   const vis = e => !!e && e.getClientRects().length > 0;
   const all = [...document.querySelectorAll('[role="dialog"]')].filter(vis);
   const inner = all.filter(d => !all.some(o => o !== d && d.contains(o)));
-  const dialogs = inner.filter(d => d.querySelector('[data-testid^="tweetTextarea_"][contenteditable="true"]'));
-  const d = dialogs.length === 1 ? dialogs[0] : null;
+  let dialogs = inner.filter(d => d.querySelector('[data-testid^="tweetTextarea_"][contenteditable="true"]'));
+  let d = dialogs.length === 1 ? dialogs[0] : null;
+  // 2026-12-16: X's intent reply page draws the line and the Reply button on the page, not in a
+  // dialog. Looking only inside a dialog left every coach Reply unsent while the box sat open.
+  const composePath = /^\/(intent|compose)\//.test((typeof location !== 'undefined' && location.pathname) || '');
+  if (!d && dialogs.length === 0 && composePath) {
+    const editors = [...document.querySelectorAll('[data-testid^="tweetTextarea_"][contenteditable="true"]')].filter(vis);
+    const buttons = [...document.querySelectorAll('[data-testid="tweetButton"]')].filter(vis);
+    if (editors.length === 1 && buttons.length === 1) { d = document.body; dialogs = [d]; }
+  }
   const editor = d?.querySelector('[data-testid^="tweetTextarea_"][contenteditable="true"]');
   const button = d ? [...d.querySelectorAll('[data-testid="tweetButton"]')].filter(vis) : [];
   const uploading = [...(d?.querySelectorAll('[role="progressbar"]') || [])].some(p => {
@@ -603,11 +611,18 @@ def _ready_composer(post_id: str, handle: str, *, timeout: int, files=(), replyi
 
 def focus_editor() -> bool:
     return safari._run_js(
-        "(() => { const all=[...document.querySelectorAll('[role=\"dialog\"]')].filter(e=>e.getClientRects().length);"
+        "(() => { const vis=e=>!!e&&e.getClientRects().length>0;"
+        " const all=[...document.querySelectorAll('[role=\"dialog\"]')].filter(vis);"
         " const inner=all.filter(d=>!all.some(o=>o!==d&&d.contains(o)));"
         " const ds=inner.filter(d=>d.querySelector('[data-testid^=\"tweetTextarea_\"][contenteditable=\"true\"]'));"
-        " if(ds.length!==1) return 'dialogs:'+ds.length;"
-        " const e=ds[0].querySelector('[data-testid^=\"tweetTextarea_\"][contenteditable=\"true\"]'); e.focus(); return 'ok'; })()",
+        " let root=ds.length===1?ds[0]:null;"
+        " const compose=/^\\/(intent|compose)\\//.test((typeof location!=='undefined'&&location.pathname)||'');"
+        " if(!root&&ds.length===0&&compose){"
+        " const editors=[...document.querySelectorAll('[data-testid^=\"tweetTextarea_\"][contenteditable=\"true\"]')].filter(vis);"
+        " if(editors.length===1) root=document; }"
+        " if(!root) return 'dialogs:'+ds.length;"
+        " const e=root.querySelector('[data-testid^=\"tweetTextarea_\"][contenteditable=\"true\"]');"
+        " if(!e) return 'missing'; e.focus(); return 'ok'; })()",
         8, log_prefix="[IMAGINE]") == "ok"
 
 

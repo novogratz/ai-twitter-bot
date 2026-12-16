@@ -12,9 +12,9 @@ from typing import Callable, Sequence, TypeVar
 
 from ..core import config, settings
 from ..core.logger import log
-from ..guards import action_guard
+from ..guards import action_guard, action_pace
 from ..guards.active_hours import OutsideActiveHours
-from . import safari
+from . import account_hold, safari
 
 
 class WriteOutcome(Enum):
@@ -76,28 +76,52 @@ def run(tag: str, outcomes: type[O], *, would: Callable[[], str], rows: Rows,
     outcome = _admit(tag, outcomes, would, rows, before_lock)
     if outcome is not None:
         return outcome
-    with safari._safari_lock:
-        outcome = _admit(tag, outcomes, would, rows, under_lock)
-        if outcome is not None:
-            return outcome
-        outcome = steps()
-        if outcome:
-            _record(rows())
-            if after_record is not None:
-                after_record()
-        if close_tab:
-            try:
-                safari.close_front_tab()
-            except OutsideActiveHours:
-                if not outcome:
-                    raise
+    key = _pace_key(tag, rows)
+    while True:
+        turn = action_pace.wait(tag, key)   # before the lock: the others keep reading while this one waits
+        with safari._safari_lock:
+            if not action_pace.mine(turn):
+                continue   # another action went out while this one waited for Safari: wait a full gap again
+            outcome = _admit(tag, outcomes, would, rows, under_lock)
+            if outcome is not None:
+                return outcome
+            outcome = steps()
+            action_pace.done(tag, key)
+            if not outcome:
+                account_hold.look()
+            if outcome:
+                _record(rows())
+                if after_record is not None:
+                    after_record()
+            if close_tab:
+                try:
+                    safari.close_front_tab()
+                except OutsideActiveHours:
+                    if not outcome:
+                        raise
+        break
     return outcome if outcome else _stopped(tag, outcome)
+
+
+def _pace_key(tag: str, rows: Rows) -> str:
+    """The post this write is about, so a like and the Reply after it count as one visit."""
+    if tag not in action_pace.PACED:
+        return ""
+    from . import x_urls
+    try:
+        target = rows()[0][1] or ""
+    except Exception:
+        return ""   # rows only known once the page is read: paced as a new post
+    return x_urls.status_id(target) or target
 
 
 def _admit(tag: str, outcomes: type[O], would: Callable[[], str], rows: Rows,
            guards: Guards[O]) -> O | None:
     # Checked before and under the browser lock, before even dry-run rows.
     # Manual review never authorizes a browser send from any alternate job.
+    if account_hold.held():
+        log.info("[%s] X asks for a login or an account check; nothing is sent.", tag)
+        return outcomes["REFUSED"]
     if settings.get("REPLY_REVIEW_ONLY"):
         log.info("[%s] Manual Reply review: X writes disabled.", tag)
         return outcomes["REFUSED"]
@@ -115,6 +139,9 @@ def _admit(tag: str, outcomes: type[O], would: Callable[[], str], rows: Rows,
     # 2026-12-05: a reviewed face-swap remake is the fourth; post_faceswap claims it in
     # creative_store (kind faceswap). The first one, rated 8/10, was refused here.
     video = video or (tag == "FACESWAP" and settings.get("FACESWAP_ENABLED"))
+    # 2026-12-14: a checked factory video is posted natively. post_banger claims it in the factory
+    # store. It does not count toward the eight-post profile ceiling.
+    video = video or (tag == "BANGER" and settings.get("BANGER_FACTORY_ENABLED"))
     # 2026-12-05: deleting one of our own new posts under the view rule; delete_own_post checks
     # that the post is one the bot made and recorded after the rule started.
     video = video or (tag == "DELETE" and settings.get("POST_CLEANUP_ENABLED"))

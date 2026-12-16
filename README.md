@@ -1,6 +1,8 @@
 # The SI Maximalist · @thesimaximalist
 
-**Current setup (December 14, 2026):** Replies and the SI coach. Grok Imagine and redothat generation are off locally (`CREATIVE_ENABLED=0`, `FACESWAP_ENABLED=0`) until Benoit turns them back on. The coach's Likes, Replies and Reposts stay.
+**December 16, 2026:** X asked the account to authenticate again after a night of Replies 8 seconds apart. Likes, hearts, Replies, reposts, quotes and follows now share one clock (`src/guards/action_pace.py`, `ACTION_GAP_SECONDS` plus a random `ACTION_GAP_JITTER_SECONDS`; 30 and 30 locally, about one action a minute, 1,500 Replies a day at most), and when a Safari tab sits on X's login or account-check page nothing more is opened or sent until Benoit has answered it and started the bot again (`src/x/account_hold.py`). After a start the coach's backlog goes first (three hours at most), then the usual loops run beside him. The Daily Banger Factory is paused (`bin/banger.sh resume` brings it back). The bot answers in Benoit's private Telegram channel: "status", and "pause" to stop everything on X. X's reply box is a page of its own since that day; the Reply checks and the receipt follow it (AGENTS.md, 17:50).
+
+**Setup of December 14, 2026:** Replies and the SI coach. Grok Imagine and redothat generation are off locally (`CREATIVE_ENABLED=0`, `FACESWAP_ENABLED=0`) until Benoit turns them back on. The coach's Likes, Replies and Reposts stay.
 
 - **Replies** on Grok `grok-4.7` (posts under 30 minutes first, 3+ likes, authors with 1,000+ followers, big AI authors preferred when several are ready; today's model talk is in the search rotation): 8 seconds apart plus up to 4 locally since 2026-12-14 (the spacing floor) (target 1,200–1,500 a day, 1,500 at most), short,
   cool and specific (160 characters at most; caption slop, performed feelings, analyst tone, generic praise and an emoji alone refused), a different style card for each
@@ -66,9 +68,10 @@
   (`twitter_client.coach_like`, `coach_reply`: X's like sheet and X's reply box already holding the coach's line),
   the Like link before the Reply link. A post with a ready Reply goes first, then a fresh comment that has a line,
   then the likes (2026-12-14), up to 30 Replies and 60 likes a turn, ahead of the ordinary Reply lanes. Its ideas feed the studio.
-- No video from anyone else is posted (no re-uploads, no Post Video shares).
+- No video from anyone else is posted, except the Daily Banger Factory: a morning ZIP from the operator's ChatGPT task, checked and posted natively with the creator credit and an AI disclosure (`bin/banger.sh` pauses that pipeline without stopping Replies).
 
 Start with `./bin/run.sh` (or `bin/watchdog.sh` to keep it alive); stop with `bin/stop_bot.sh`.
+Video publishing is separate: `bin/banger.sh status`, `pause`, `resume`, and `dry-run`. Those do not start or stop the reply bot.
 The status notes below are history.
 
 Current operator status (November 21): **paused at 21:35:55 Toronto; bot stopped**.

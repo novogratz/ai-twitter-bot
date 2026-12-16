@@ -107,8 +107,17 @@ def _focus_composer() -> str:
 # The composer dialog after Cmd+Return: "closed" once X took the post, "busy" while it sends, "open" when it
 # still holds text under an enabled Post button.
 _COMPOSER_LEFT = r"""(() => { const vis = e => !!e && e.getClientRects().length > 0;
-  const d = [...document.querySelectorAll('[role="dialog"]')].filter(vis)
+  let d = [...document.querySelectorAll('[role="dialog"]')].filter(vis)
     .filter(x => x.querySelector('[data-testid="tweetButton"]')).pop();
+  // 2026-12-16: the intent reply page has the Reply button on the page, not in a dialog.
+  // A missing dialog used to read as "closed", so a keystroke X ignored was never clicked.
+  const composePath = /^\/(intent|compose)\//.test((typeof location !== 'undefined' && location.pathname) || '');
+  if (!d && composePath) {
+    const editors = [...document.querySelectorAll('[data-testid^="tweetTextarea_"]')]
+      .filter(e => /^tweetTextarea_\d+$/.test(e.getAttribute('data-testid') || '') && vis(e));
+    const buttons = [...document.querySelectorAll('[data-testid="tweetButton"]')].filter(vis);
+    if (editors.length === 1 && buttons.length === 1) d = document;
+  }
   if (!d) return 'closed';
   const b = [...d.querySelectorAll('[data-testid="tweetButton"]')].filter(vis)[0];
   // The editors only: their label and container hold the "Post your reply" placeholder (2026-12-06).
@@ -695,11 +704,45 @@ _POSTS_JS = r"""
     var text = Array.from(art.querySelectorAll('[data-testid="tweetText"]'))
         .map(function(el) { return el.innerText || ''; }).join('\n');
     var counters = own(art, '[data-testid="like"]').concat(own(art, '[data-testid="unlike"]'));
-    var label = counters.length === 1 ? (counters[0].getAttribute('aria-label') || counters[0].textContent || '') : '';
-    var number = label.trim().match(/^((?:\d{1,3}(?:[, \u00a0\u202f]\d{3})+|\d+)(?:\.\d+)?)\s*([kKmMbB]?)(?:\s+[A-Za-zÀ-ÿ].*)?$/);
-    var value = number ? Number(number[1].replace(/[, \u00a0\u202f]/g,'')) : null;
-    var likes = number && (number[2] || Number.isInteger(value)) ? Math.round(value * ({k:1000,m:1000000,b:1000000000}[number[2].toLowerCase()] || 1)) : null;
-    if (!Number.isSafeInteger(likes) || likes < 0) likes = null;
+    // "15 Likes. Like" parses. Right after the click X relabels the button "Liked"
+    // and the count sits in the button's text, or on the action group, or only in
+    // the post's own favorite_count (2026-12-16: every Reply died on that gap).
+    function observedLikes(label) {
+        var number = String(label || '').trim().match(/^((?:\d{1,3}(?:[, \u00a0\u202f]\d{3})+|\d+)(?:\.\d+)?)\s*([kKmMbB]?)(?:\s+[A-Za-zÀ-ÿ].*)?$/);
+        if (!number) return null;
+        var value = Number(number[1].replace(/[, \u00a0\u202f]/g, ''));
+        var scale = {k: 1000, m: 1000000, b: 1000000000}[String(number[2] || '').toLowerCase()] || 1;
+        var count = (number[2] || Number.isInteger(value)) ? Math.round(value * scale) : null;
+        return Number.isSafeInteger(count) && count >= 0 ? count : null;
+    }
+    var likes = null;
+    if (counters.length === 1) {
+        likes = observedLikes(counters[0].getAttribute('aria-label') || '');
+        if (likes === null) likes = observedLikes(counters[0].textContent || counters[0].innerText || '');
+    }
+    if (likes === null) {
+        var groups = own(art, '[role="group"]');
+        if (groups.length === 1) {
+            var found = (groups[0].getAttribute('aria-label') || '').match(/(?:^|,\s*)((?:\d{1,3}(?:[, \u00a0\u202f]\d{3})+|\d+)(?:\.\d+)?)\s*([kKmMbB]?)\s+likes?\b/i);
+            if (found) likes = observedLikes(found[1] + found[2]);
+        }
+    }
+    if (likes === null) {
+        try {
+            var fiberKey = Object.keys(art).find(function (k) { return k.indexOf('__reactFiber$') === 0; });
+            var fiber = fiberKey ? art[fiberKey] : null, hop = 0, sid = statusId(url);
+            while (fiber && hop < 40) {
+                var held = fiber.memoizedProps && fiber.memoizedProps.tweet;
+                if (held && String(held.id_str) === sid && typeof held.favorite_count === 'number'
+                        && Number.isSafeInteger(held.favorite_count) && held.favorite_count >= 0) {
+                    likes = held.favorite_count;
+                    break;
+                }
+                fiber = fiber.return;
+                hop++;
+            }
+        } catch (e) { likes = null; }
+    }
     if (own(art, '[data-testid="unlike"]').length === 1) {
         return JSON.stringify({url: url, text: text, ...(likes === null ? {} : {likes: likes}), result: 'already_liked'});
     }
@@ -887,6 +930,8 @@ def like_priority_post(tweet_url: str) -> LikeOutcome:
         return LikeOutcome.ALREADY_LIKED
     if config.dry_run():
         return like_tweet(url)
+    from ..guards import action_pace
+    action_pace.wait("LIKE", x_urls.status_id(url))   # 2026-12-16: waited out before this like takes Safari
     with safari._safari_lock:
         outcome = None
         try:
@@ -931,6 +976,8 @@ def like_courtesy_post(tweet_url: str) -> LikeOutcome:
         return LikeOutcome.ALREADY_LIKED
     if config.dry_run():
         return like_tweet(url)
+    from ..guards import action_pace
+    action_pace.wait("LIKE", x_urls.status_id(url))   # 2026-12-16: waited out before this like takes Safari
     with safari._safari_lock:
         outcome = None
         try:
@@ -1137,6 +1184,29 @@ def quote_priority_post(tweet_url: str) -> WriteOutcome:
         under_lock=(admit,), steps=steps, after_record=lambda: _record_posted(row["text"]))
 
 
+# What this process just verified on a post's own page, by status ID, kept for the few seconds of one write.
+# 2026-12-16, from 12:00: X's Reply button opens /compose/post as a page of its own, no longer a dialog over the
+# post, so at the send the post is not on screen any more: its like count, its video and the comment's place
+# under our post cannot be read again there. Each was read on the post's page at the click; that read stands.
+_PAGE_MEMORY_SECONDS = 240
+_likes_seen: dict = {}       # status ID -> when its count met the floor
+_click_reads: dict = {}      # status ID -> (when, has_video, media_id) of the read that clicked Reply
+_comment_clicks: dict = {}   # comment status ID -> when its page was verified and its Reply clicked
+
+
+def _remember(memory: dict, key: str, value) -> None:
+    while len(memory) >= 200:
+        del memory[next(iter(memory))]
+    memory[key] = value
+
+
+def _recent(memory: dict, key: str):
+    """The value kept for `key` when it is at most `_PAGE_MEMORY_SECONDS` old, else None."""
+    value = memory.get(key)
+    when = value[0] if isinstance(value, tuple) else value
+    return value if when is not None and time.monotonic() - when <= _PAGE_MEMORY_SECONDS else None
+
+
 def _reply_engagement_ok(url: str) -> bool:
     from ..core import coach_picks, courtesy
     from ..guards import reply_selection
@@ -1145,10 +1215,29 @@ def _reply_engagement_ok(url: str) -> bool:
     # a quote of our post by a small account would pass admission, then fail here at the click).
     if not minimum or coach_picks.picked(url) or courtesy.allowed(url, "reply"):
         return True
-    page = _page_posts("read", x_urls.status_id(url))
-    likes = page.get("likes")
-    return (x_urls.canonical_status_url(page.get("url", "")) == x_urls.canonical_status_url(url)
-            and type(likes) is int and likes >= minimum)
+    canonical = x_urls.canonical_status_url(url)
+    page = {}
+    for attempt in range(3):
+        page = _page_posts("read", x_urls.status_id(url))
+        likes = page.get("likes")
+        same = x_urls.canonical_status_url(page.get("url", "")) == canonical
+        if same and type(likes) is int:
+            if likes >= minimum:
+                _remember(_likes_seen, x_urls.status_id(url), time.monotonic())
+                return True
+            _likes_seen.pop(x_urls.status_id(url), None)
+            log.info("[REPLY] Like count on the open page is %s (need %s): %s", likes, minimum, url)
+            return False
+        # The count is missing while X redraws the heart. A real low count does not wait.
+        if attempt < 2:
+            time.sleep(0.5)
+    # No count on screen: the heart being redrawn after our own like, or X's reply page, which shows no counts.
+    # A count that met the floor on this post's page a moment ago stands; our like can only have raised it.
+    shown = x_urls.canonical_status_url(page.get("url", ""))
+    if shown in ("", canonical) and _recent(_likes_seen, x_urls.status_id(url)) is not None:
+        return True
+    log.info("[REPLY] Like count on the open page is %r (need %s): %s", page.get("likes"), minimum, url)
+    return False
 
 
 def repost_own_post(tweet_url: str) -> WriteOutcome:
@@ -1305,9 +1394,13 @@ def _reply_target(url: str, *, click: bool = False, on_answered=None, expected_t
         return False
     # Read the verified article before opening composition. Recheck the returned
     # text after the click too, so a changed page can never reach submission.
-    if click and (account.current().engagement_niche_only or invited_only) and not _reply_target(
-            url, on_answered=on_answered, expected_text=expected_text):
-        return False
+    # That pre-click read is also the like-count check: the click itself relabels
+    # the heart, and reading the count again off the moving button refused the Reply.
+    counted = False
+    if click and (account.current().engagement_niche_only or invited_only):
+        if not _reply_target(url, on_answered=on_answered, expected_text=expected_text):
+            return False
+        counted = True
     js = r"""(() => {
       const id = __TARGET__, author = __AUTHOR__, click = __CLICK__, self = __SELF__;
       const standalone = __STANDALONE__, invited = __INVITED__, expectedText = __EXPECTED_TEXT__, composing = __COMPOSING__;
@@ -1322,28 +1415,10 @@ def _reply_target(url: str, *, click: bool = False, on_answered=None, expected_t
       const page = location.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)\/?$/);
       const composeRoute = composing && /^\/compose\/(?:post|tweet)\/?$/.test(location.pathname);
       if (!composeRoute && (!page || page[2] !== id || page[1].toLowerCase() !== author)) return refused('route');
-      const targets = articles.filter(a => status(permalink(a))?.[2] === id);
-      if (targets.length !== 1) return refused('source_articles:' + targets.length);
-      const article = targets[0], link = permalink(article), actual = status(link)[1].toLowerCase();
-      if (actual !== author || self.includes(actual)) return refused('source_author');
-      const outer = own(article, '[data-testid="tweetText"]')[0]?.innerText || '';
-      if (invited && outer.trim() !== expectedText.trim()) return refused('source_text');
-      if (standalone) {
-        if (articles[0] !== article) return refused('not_first_article');
-        if ((!invited && outer.trim().startsWith('@')) || /Replying to|En réponse à/i.test(article.innerText))
-          return refused('nested_reply');
-        if (articles.slice(1).some(a => self.includes(status(permalink(a))?.[1].toLowerCase())))
-          return JSON.stringify({url: link.href, already_replied: true, clicked: false});
-      }
-      const buttons = own(article, '[data-testid="reply"]');
-      if (buttons.length !== 1) return refused('reply_button:' + buttons.length);
-      if (composing) {
-        const editors = [...document.querySelectorAll('[role="dialog"] [data-testid="tweetTextarea_0"]')];
-        if (editors.length !== 1) return refused('composer_editors:' + editors.length);
-        const dialog = editors[0].closest('[role="dialog"]');
-        const copies = [...dialog.querySelectorAll('article')].filter(a => a.closest('[role="dialog"]') === dialog);
-        if (copies.length !== 1) return refused('dialog_copies:' + copies.length);
-        const copy = copies[0];
+      const vis = e => !!e && e.getClientRects().length > 0;
+      // The compact copy of the parent that X draws above the reply box: null when it is this author's post
+      // with the text the Reply was written for, else the refusal (or the request to expand it first).
+      const copyRefusal = copy => {
         // In X's compact parent copy the name/handle are plain text; the
         // avatar retains the author profile URL. Body mentions are not identity.
         const authors = own(copy, 'a[href]').filter(l => !l.closest('[data-testid="tweetText"]'))
@@ -1408,6 +1483,47 @@ def _reply_target(url: str, *, click: bool = False, on_answered=None, expected_t
             + ':copy=' + JSON.stringify(a.slice(Math.max(0, d - 20), d + 150))
             + ':expected=' + JSON.stringify(b.slice(Math.max(0, d - 20), d + 150)));
         }
+        return null;
+      };
+      // 2026-12-16, from 12:00: X's Reply button opens /compose/post as a page of its own, no longer a dialog
+      // over the post (read live: no dialog, one editor and the Reply button in main, one compact copy of the
+      // parent with no link to its status, "Replying to @author"). The post itself was verified on its own page
+      // by the read that clicked Reply, in this same write; here the page must hold one reply box and one
+      // copy, of this author, with this text.
+      if (composeRoute && !document.querySelectorAll('[role="dialog"]').length) {
+        const main = document.querySelectorAll('main[role="main"]')[0] || document;
+        const editors = [...main.querySelectorAll('[data-testid="tweetTextarea_0"]')].filter(vis);
+        if (editors.length !== 1) return refused('composer_editors:' + editors.length);
+        const copies = [...main.querySelectorAll('article')].filter(vis);
+        if (copies.length !== 1) return refused('page_copies:' + copies.length);
+        const why = copyRefusal(copies[0]);
+        if (why) return why;
+        return JSON.stringify({url: location.origin + '/' + author + '/status/' + id, text: expectedText,
+                               outer_text: expectedText, clicked: false, page_composer: true});
+      }
+      const targets = articles.filter(a => status(permalink(a))?.[2] === id);
+      if (targets.length !== 1) return refused('source_articles:' + targets.length);
+      const article = targets[0], link = permalink(article), actual = status(link)[1].toLowerCase();
+      if (actual !== author || self.includes(actual)) return refused('source_author');
+      const outer = own(article, '[data-testid="tweetText"]')[0]?.innerText || '';
+      if (invited && outer.trim() !== expectedText.trim()) return refused('source_text');
+      if (standalone) {
+        if (articles[0] !== article) return refused('not_first_article');
+        if ((!invited && outer.trim().startsWith('@')) || /Replying to|En réponse à/i.test(article.innerText))
+          return refused('nested_reply');
+        if (articles.slice(1).some(a => self.includes(status(permalink(a))?.[1].toLowerCase())))
+          return JSON.stringify({url: link.href, already_replied: true, clicked: false});
+      }
+      const buttons = own(article, '[data-testid="reply"]');
+      if (buttons.length !== 1) return refused('reply_button:' + buttons.length);
+      if (composing) {
+        const editors = [...document.querySelectorAll('[role="dialog"] [data-testid="tweetTextarea_0"]')];
+        if (editors.length !== 1) return refused('composer_editors:' + editors.length);
+        const dialog = editors[0].closest('[role="dialog"]');
+        const copies = [...dialog.querySelectorAll('article')].filter(a => a.closest('[role="dialog"]') === dialog);
+        if (copies.length !== 1) return refused('dialog_copies:' + copies.length);
+        const why = copyRefusal(copies[0]);
+        if (why) return why;
       }
       if (click) buttons[0].click();
       const source = [...article.querySelectorAll('[data-testid="tweetText"]')]
@@ -1448,6 +1564,12 @@ def _reply_target(url: str, *, click: bool = False, on_answered=None, expected_t
             and x_urls.status_id(opened["url"]) == sid
             and x_urls.author(opened["url"]) == expected):
         return False
+    if opened.get("page_composer"):
+        seen = _recent(_click_reads, sid)
+        if seen is None:
+            log.info("[REPLY] X's reply page is open, but this post was not verified at the click; draft left unsent: %s", url)
+            return False
+        opened = {**opened, "has_video": seen[1], "media_id": seen[2]}
     if opened.get("already_replied") is True:
         if on_answered is not None:
             on_answered()
@@ -1466,11 +1588,13 @@ def _reply_target(url: str, *, click: bool = False, on_answered=None, expected_t
     why = (reply_selection.page_refusal(url, opened.get("outer_text") or "", opened)
            if reply_selection.enabled() else
            "" if account.engagement_allowed(opened.get("text") or "", url=url) else "outside the engagement niche")
-    if not why and not _reply_engagement_ok(url):
+    if not why and not counted and not _reply_engagement_ok(url):
         why = "below the required observed likes"
     if why:
         # 2026-11-25: this refusal was silent; a live test could not tell which rule had fired.
         log.info("[REPLY] Opened source refused (%s): %s", why, url)
+    if click and opened.get("clicked") is True and not why:
+        _remember(_click_reads, sid, (time.monotonic(), opened.get("has_video"), opened.get("media_id")))
     return opened.get("clicked") is click and not why
 
 
@@ -2124,6 +2248,237 @@ def post_faceswap(path, caption: str, source: str) -> WriteOutcome:
     return outcome
 
 
+# The open page's address and its interstitial, not the timeline. A post's words are not a warning.
+_BANGER_WARNING = r"""(() => {
+  const box = document.querySelector('[data-testid="empty_state"]');
+  const alerts = [...document.querySelectorAll('[role="alert"]')].slice(0, 3).map(el => el.innerText || '');
+  return JSON.stringify({href: location.href, text: [box ? box.innerText : '', ...alerts].join('\n').slice(0, 400)});
+})()"""
+
+
+def _banger_warning() -> str:
+    """Why the open X page is an account interstitial. Empty on an ordinary page."""
+    from ..banger.safety import warning_reason
+    try:
+        raw = safari._run_js(_BANGER_WARNING, 8, log_prefix="[BANGER]") or ""
+        data = json.loads(raw)
+    except (OSError, TypeError, ValueError):
+        return ""
+    if not isinstance(data, dict):
+        return ""
+    return warning_reason(str(data.get("href") or ""), str(data.get("text") or ""))
+
+
+def banger_receipt(caption: str, since) -> tuple[str, str]:
+    """Whether the profile shows this caption on a video posted since `since`.
+
+    Returns ('found', url), ('absent', '') or ('unreadable', ''). Takes the Safari lock and posts
+    nothing. Raises AccountWarning when X shows an account interstitial.
+    """
+    from datetime import datetime, timedelta
+    from ..banger.safety import AccountWarning, warning_reason
+    from ..core import account
+    from . import grok_imagine
+    wanted = grok_imagine.words(caption)
+    handle = account.current().handle
+    loaded = False
+    with safari._safari_lock:
+        try:
+            for _attempt in range(3):
+                require_active()
+                if not safari.open_url(f"https://x.com/{handle}"):
+                    time.sleep(2)
+                    continue
+                time.sleep(4)
+                reason = _banger_warning()
+                if reason:
+                    raise AccountWarning(reason)
+                try:
+                    info = json.loads(safari._run_js(
+                        "JSON.stringify({host:location.hostname,href:location.href,"
+                        "profile:!!document.querySelector('[data-testid=\"UserName\"], [data-testid=\"primaryColumn\"]')})",
+                        8, log_prefix="[BANGER]") or "{}")
+                except (TypeError, ValueError):
+                    info = {}
+                host = str(info.get("host") or "")
+                href = str(info.get("href") or "")
+                if host not in {"x.com", "www.x.com", "twitter.com", "www.twitter.com"} or not info.get("profile"):
+                    time.sleep(2)
+                    continue
+                if warning_reason(href, ""):
+                    raise AccountWarning(warning_reason(href, ""))
+                try:
+                    rows = json.loads(safari._run_js(_STUDIO_POSTS, 10, log_prefix="[BANGER]") or "[]")
+                except (TypeError, ValueError):
+                    time.sleep(2)
+                    continue
+                if not isinstance(rows, list):
+                    time.sleep(2)
+                    continue
+                loaded = True
+                for row in rows:
+                    url = x_urls.canonical_status_url(row.get("url", "")) if isinstance(row, dict) else ""
+                    try:
+                        posted = datetime.fromisoformat(str(row.get("at", "")).replace("Z", "+00:00"))
+                    except (ValueError, AttributeError, TypeError):
+                        continue
+                    if (url and x_urls.author(url) in account.own_handles()
+                            and posted >= since - timedelta(seconds=60)
+                            and _unlinked(row.get("words", []))[:len(wanted)] == wanted
+                            and row.get("video")):
+                        return "found", url
+                time.sleep(2)
+        finally:
+            try:
+                safari.close_front_tab()
+            except Exception:
+                log.info("[BANGER] Profile tab was left open")
+    return ("absent" if loaded else "unreadable"), ""
+
+
+def post_banger(store, root, row: dict, now) -> WriteOutcome:
+    """Upload one checked factory video with the caption the queue supplied.
+
+    The caption is not rewritten. The claim is kept when the click may have landed: an uncertain
+    upload is checked on the profile before it is tried again, and a second uncertain one is not
+    sent a third time. An account warning pauses the factory and does not count as a failed post.
+    """
+    import uuid
+    from pathlib import Path
+    from types import SimpleNamespace
+    from ..banger import notify, paths
+    from ..banger.rules import caption_problem, collapse
+    from ..banger.safety import AccountWarning
+    from ..core.state_errors import StateUnreadable
+    from ..guards import action_guard, active_hours, content_guard
+    from ..guards.active_hours import OutsideActiveHours
+    from ..video.security import AccessError
+    from . import safari_video
+    video_id = str(row.get("id") or "")
+    path = Path(str(row.get("path") or ""))
+    caption = collapse(row.get("caption") or "")
+    state = {"sent": False, "claimed": False, "url": "", "composer": None, "refuse": ""}
+    limits = SimpleNamespace(max_download_bytes=200_000_000, browser_upload_seconds=180)
+
+    def admit():
+        if not settings.get("BANGER_FACTORY_ENABLED"):
+            return WriteOutcome.REFUSED
+        why = "" if path.is_file() else "file missing"
+        if not why:
+            from ..banger.policy import load_policy
+            why = caption_problem(caption, str(row.get("creator") or ""), load_policy())
+        if not why and content_guard.is_duplicate(caption):
+            why = "near-duplicate of a recent post"
+        if why:
+            state["refuse"] = why
+            log.info("[BANGER] Post not admitted (%s): %s", why, video_id)
+            return WriteOutcome.REFUSED
+        return None
+
+    def claim():
+        if store.claim(video_id, uuid.uuid4().hex, now.isoformat()):
+            state["claimed"] = True
+            return None
+        log.info("[BANGER] %s is already claimed", video_id)
+        return WriteOutcome.REFUSED
+
+    def steps():
+        try:
+            composer = state["composer"] = safari_video.Composer(
+                path, caption, limits, check=require_active)
+            composer.prepare(studio=True)
+            reason = _banger_warning()
+            if reason:
+                raise AccountWarning(reason)
+            require_active()
+            if not composer.ready(check=False):
+                return WriteOutcome.FAILED
+            since = active_hours.now_local()
+            state["sent"] = True
+            if not composer.click_post():
+                state["sent"] = False
+                return WriteOutcome.FAILED
+            time.sleep(6)
+            state["url"] = _studio_receipt(caption, since, video=True)
+            return WriteOutcome.SHIPPED if state["url"] else WriteOutcome.UNCONFIRMED
+        except AccountWarning:
+            raise
+        except AccessError as exc:
+            reason = _banger_warning()
+            if reason:
+                raise AccountWarning(reason) from exc
+            log.info("[BANGER] Composer did not open (%s)", exc)
+            return WriteOutcome.UNCONFIRMED if state["sent"] else WriteOutcome.FAILED
+        except (OutsideActiveHours, StateUnreadable):
+            raise
+        except Exception as exc:
+            log.info("[BANGER] Post step failed (%s: %s)", type(exc).__name__, exc)
+            return WriteOutcome.UNCONFIRMED if state["sent"] else WriteOutcome.FAILED
+        finally:
+            try:
+                if not state["sent"] and state["composer"] is not None:
+                    state["composer"].close()
+            except Exception:
+                log.info("[BANGER] Composer cleanup failed")
+
+    def after_record():
+        store.update(video_id, status="published", x_url=state["url"], x_post_id=x_urls.status_id(state["url"]),
+                     published_at=now.isoformat(), error="", claim_token="")
+
+    try:
+        outcome = confirmed_write.run(
+            "BANGER", WriteOutcome, would=lambda: f"post factory video {video_id} {caption!r}",
+            rows=lambda: [(action_guard.BANGER, video_id)],
+            before_lock=(admit, confirmed_write.DRY_RUN_EXIT), under_lock=(admit, claim),
+            steps=steps, after_record=after_record, close_tab=True)
+    except AccountWarning as exc:
+        if state["claimed"] and not state["sent"]:
+            store.update(video_id, status="ready", claim_token="", error=str(exc)[:500])
+        paths.pause(root, str(exc))
+        notify.alert(store, root, "account_warning", str(exc), day=now.date().isoformat())
+        try:
+            safari.close_front_tab()
+        except Exception:
+            log.info("[BANGER] Warning page was left open")
+        return WriteOutcome.REFUSED
+    except (OutsideActiveHours, StateUnreadable):
+        if state["claimed"] and not state["sent"]:
+            store.update(video_id, status="ready", claim_token="", error="")
+        raise
+    if outcome:
+        log.info("[BANGER] Confirmed %s", state["url"])
+        content_guard.note_posted(caption)
+        _record_posted(caption)
+        _register_own_original(state["url"])
+        return outcome
+    if outcome is WriteOutcome.UNCONFIRMED:
+        store.update(video_id, status="uncertain", error="upload was uncertain")
+        log.warning("[BANGER] Upload of %s was uncertain. The profile is checked before another try.", video_id)
+        return outcome
+    if outcome is WriteOutcome.FAILED and state["claimed"]:
+        _banger_failed(store, root, video_id, now, "composer did not send")
+        return outcome
+    if state["refuse"]:
+        status = "failed" if state["refuse"] == "file missing" else "skipped"
+        if state["claimed"]:
+            store.update(video_id, status=status, claim_token="", error=state["refuse"])
+        else:
+            store.update(video_id, status=status, error=state["refuse"])
+    return outcome
+
+
+def _banger_failed(store, root, video_id: str, now, detail: str) -> None:
+    """A send that did not happen goes back to ready. Three in a day pause the factory."""
+    from ..banger import notify, paths
+    store.update(video_id, status="ready", claim_token="", error=detail[:500])
+    store.event("publish_failed", detail, video_id, at=now.isoformat())
+    day = now.date().isoformat()
+    if store.count_events("publish_failed", day) >= 3 and not paths.paused_reason(root):
+        paths.pause(root, "repeated publishing failures")
+        notify.alert(store, root, "publish_failures",
+                     "Publishing failed three times today. The factory is paused.", day=day)
+
+
 def post_creative(kind: str, caption: str, *, prompt: str = "", seconds: int = 10, aspect: str = "16:9",
                   quote_url: str = "", slot: str = "", credit: str = "", grok_post: str = "",
                   grok_files=(), coach_href: str = "", page: str = "", lines: bool = False) -> WriteOutcome:
@@ -2435,6 +2790,21 @@ def _comment_page(url: str, *, click: bool = False, expected_text: str = "", com
       const page = location.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)\/?$/);
       const composeRoute = composing && /^\/compose\/(?:post|tweet)\/?$/.test(location.pathname);
       if (!composeRoute && (!page || page[2] !== id || page[1].toLowerCase() !== author)) return refused('route');
+      // 2026-12-16, from 12:00: X's Reply button opens /compose/post as a page of its own, no longer a dialog
+      // over the thread, so the comment's place under our post cannot be read here: it was, by the read that
+      // clicked Reply in this same write. The page must hold one reply box and one copy of this author's comment.
+      if (composeRoute && !document.querySelectorAll('[role="dialog"]').length) {
+        const vis = e => !!e && e.getClientRects().length > 0;
+        const main = document.querySelectorAll('main[role="main"]')[0] || document;
+        const editors = [...main.querySelectorAll('[data-testid="tweetTextarea_0"]')].filter(vis);
+        if (editors.length !== 1) return refused('composer_editors:' + editors.length);
+        const copies = [...main.querySelectorAll('article')].filter(vis);
+        if (copies.length !== 1) return refused('page_copies:' + copies.length);
+        const authors = own(copies[0], 'a[href]').filter(l => !l.closest('[data-testid="tweetText"]'))
+          .map(l => l.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/?$/)?.[1].toLowerCase()).filter(Boolean);
+        if (!authors.includes(author)) return refused('copy_author');
+        return JSON.stringify({page_composer: true, url: location.origin + '/' + author + '/status/' + id});
+      }
       const matches = articles.filter(a => status(permalink(a))?.[2] === id);
       const index = articles.indexOf(matches[0]);
       if (matches.length !== 1 || index < 1) return refused(index === 0 ? 'parent_not_drawn' : 'comment_position');
@@ -2492,9 +2862,16 @@ def _comment_page(url: str, *, click: bool = False, expected_text: str = "", com
         return {}
     if page.get("already_replied") is True:
         return {"already_replied": True}
+    if page.get("page_composer"):
+        if composing and _recent(_comment_clicks, sid) is not None:
+            return page
+        log.info("[THANKS] X's reply page is open, but this comment was not verified at the click; draft left unsent: %s", url)
+        return {}
     if (x_urls.status_id(page.get("url", "")) != sid or x_urls.author(page.get("url", "")) != expected
             or x_urls.author(page.get("parent_url", "")) not in self_handles or page.get("clicked") is not click):
         return {}
+    if click:
+        _remember(_comment_clicks, sid, time.monotonic())
     return page
 
 
@@ -2930,7 +3307,7 @@ def coach_reply(status_url: str, reply_href: str, *, comment: bool, recent: tupl
             if not grok_imagine.focus_editor():
                 return WriteOutcome.REFUSED
             require_active()  # last point where a stop still means nothing sent
-            if why := reply_budget.begin(target, admitted["text"], thanks=comment):
+            if why := reply_budget.begin(target, admitted["text"], thanks=comment, coach=True):
                 log.info("[COACH] Submission refused: %s", why)
                 return WriteOutcome.REFUSED
             sent = True

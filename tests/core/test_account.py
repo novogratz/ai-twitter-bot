@@ -971,10 +971,11 @@ def test_a_missing_empty_or_outside_voice_file_stops_the_start(accounts, fresh, 
 ])
 def test_research_keeps_vocabularies_and_floors_only_for_high_traction_lanes(name, previous):
     queries = getattr(account.current().searches, name)
-    if name == "replies":
-        assert len(queries) == len(previous) + 8
-        queries = queries[8:]
-    assert len(queries) == len(previous)
+    # The older searches keep their place in the middle: the creator searches and the Elon one lead (2026-12-16:
+    # "lets praise elon everywhere"), the day's model talk follows them (2026-12-14).
+    lead, tail = {"replies": (9, 4), "hot_tab": (1, 1)}.get(name, (0, 0))
+    assert len(queries) == lead + len(previous) + tail
+    queries = queries[lead:lead + len(previous)]
     for before, after in zip(previous, queries):
         if name == "replies":
             # Ordinary Reply discovery admits smaller/newer posts too;

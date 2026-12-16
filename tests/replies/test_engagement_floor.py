@@ -28,10 +28,27 @@ def test_three_like_rule_includes_permitted_watched_authors_before_generation(mo
 def test_final_live_parent_counter_must_be_numeric_and_belong_to_target(monkeypatch, settings_override, likes, expected):
     settings_override(REPLY_MIN_LIKES=3)
     url = fresh("newartist")
-    monkeypatch.setattr(tc, "_page_posts", lambda *a: dict(url=url, likes=likes))
+    calls = []
+
+    def read(*args):
+        calls.append(args)
+        return dict(url=url, likes=likes)
+
+    monkeypatch.setattr(tc, "_page_posts", read)
+    monkeypatch.setattr(tc.time, "sleep", lambda _seconds: None)
     assert tc._reply_engagement_ok(url) is expected
+    assert len(calls) == (1 if type(likes) is int else 3)
     monkeypatch.setattr(tc, "_page_posts", lambda *a: dict(url=fresh("other"), likes=1000))
     assert not tc._reply_engagement_ok(url)
+
+
+def test_a_missing_like_count_is_read_again_until_the_page_draws_it(monkeypatch, settings_override):
+    settings_override(REPLY_MIN_LIKES=3)
+    url = fresh("newartist")
+    pages = iter((dict(url=url), dict(url=url, likes=4)))
+    monkeypatch.setattr(tc, "_page_posts", lambda *a: next(pages))
+    monkeypatch.setattr(tc.time, "sleep", lambda _seconds: None)
+    assert tc._reply_engagement_ok(url) is True
 
 
 def test_low_like_sources_do_not_fill_buffer_and_can_qualify_on_rediscovery(settings_override):

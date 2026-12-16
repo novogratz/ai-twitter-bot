@@ -80,7 +80,8 @@ DOM = r"""
 const input = JSON.parse(process.argv[1]), clicks = [], expansions = [];
 const dialog = {querySelectorAll: selector => selector === 'article' ? articles.filter(a => a.inDialog) : []};
 function article(spec) {
-  const a = {innerText: spec.text || 'An original SI post', inDialog: !!spec.dialog, closest: () => spec.dialog ? dialog : null};
+  const a = {innerText: spec.text || 'An original SI post', inDialog: !!spec.dialog, closest: () => spec.dialog ? dialog : null,
+             getClientRects: () => [1]};
   function node(values, quoted=false) {
     return {...values, closest: selector => selector === 'article' ? a : (quoted ? {} : null)};
   }
@@ -110,16 +111,19 @@ function article(spec) {
   return a;
 }
 const articles = input.articles.map(article);
+// `pageEditors`: X's reply page of 2026-12-16, a reply box on the page itself and no dialog at all.
 global.document = {querySelectorAll: selector => selector === 'article' ? articles :
+  selector === '[role="dialog"]' ? (articles.some(a => a.inDialog) ? [dialog] : []) :
+  selector === '[data-testid="tweetTextarea_0"]' ? Array.from({length: input.pageEditors}, () => ({getClientRects: () => [1]})) :
   selector === '[role="dialog"] [data-testid="tweetTextarea_0"]' && articles.some(a => a.inDialog) ?
     Array.from({length: input.editorCount}, () => ({closest: () => dialog})) : []};
-global.location = {pathname: new URL(input.page).pathname};
+global.location = {pathname: new URL(input.page).pathname, origin: 'https://x.com'};
 const answer = eval(input.js);
 process.stdout.write(JSON.stringify({answer, clicks, expansions}));
 """
 
 
-def mock_page(monkeypatch, articles, page, *, expansions=None, editor_count=1):
+def mock_page(monkeypatch, articles, page, *, expansions=None, editor_count=1, page_editors=0):
     node = shutil.which("node")
     if node is None:
         pytest.skip("Node is needed to execute the browser script fixture")
@@ -129,7 +133,7 @@ def mock_page(monkeypatch, articles, page, *, expansions=None, editor_count=1):
         assert timeout_s == 10 and kwargs["log_prefix"] == "[REPLY]"
         result = subprocess.run([node, "-e", DOM, json.dumps(
             {"js": js, "articles": articles, "page": page() if callable(page) else page,
-             "editorCount": editor_count})], capture_output=True, text=True, check=True)
+             "editorCount": editor_count, "pageEditors": page_editors})], capture_output=True, text=True, check=True)
         output = json.loads(result.stdout)
         clicks.extend(output["clicks"])
         if expansions is not None:
@@ -311,6 +315,49 @@ def test_final_composer_route_requires_exact_source_and_recipient(invited, monke
     assert not tc._reply_target(url, expected_text=text)  # no before-click route bypass
     assert tc._reply_target(url, expected_text=text, composing=True) is (not wrong_copy)
     assert clicks == []
+
+
+@pytest.mark.parametrize("case", ["verified", "never_clicked", "other_author", "other_text", "two_boxes", "two_copies",
+                                  "no_box", "status_route"])
+def test_reply_page_without_a_dialog_stands_on_the_read_that_clicked(invited, monkeypatch, case):
+    """2026-12-16, from 12:00: X's Reply button opens /compose/post as a page of its own. The post is gone from the
+    screen, one compact copy without a status link stays, and every Reply was left unsent at the last check."""
+    url, text = invited_source()
+    if case != "never_clicked":
+        clicks = mock_page(monkeypatch, [{"url": url, "text": text}], url)
+        assert tc._reply_target(url, expected_text=text, click=True) and clicks == [url]
+    copy = {"url": url, "text": text, "noTime": True}
+    if case == "other_author": copy["profile"] = "/another_author"
+    if case == "other_text": copy["text"] = "Another AI request"
+    page = url if case == "status_route" else "https://x.com/compose/post"
+    clicks = mock_page(monkeypatch, [copy, dict(copy)] if case == "two_copies" else [copy], page,
+                       page_editors={"two_boxes": 2, "no_box": 0}.get(case, 1))
+    assert not tc._reply_target(url, expected_text=text)   # no before-click bypass on the reply page
+    assert tc._reply_target(url, expected_text=text, composing=True) is (case == "verified")
+    assert clicks == []
+
+
+def test_like_count_read_on_the_post_page_stands_once_the_reply_page_hides_it(monkeypatch, settings_override):
+    settings_override(REPLY_MIN_LIKES=3)
+    url, _ = invited_source()
+    monkeypatch.setattr(tc.time, "sleep", lambda _seconds: None)
+    monkeypatch.setattr(tc, "_page_posts", lambda *a: {"url": "", "result": "failed"})
+    assert not tc._reply_engagement_ok(url)                 # never counted: the reply page proves nothing
+    monkeypatch.setattr(tc, "_page_posts", lambda *a: {"url": url, "likes": 12})
+    assert tc._reply_engagement_ok(url)
+    monkeypatch.setattr(tc, "_page_posts", lambda *a: {"url": "", "result": "failed"})
+    assert tc._reply_engagement_ok(url)                     # counted a moment ago on its own page
+    monkeypatch.setattr(tc, "_page_posts", lambda *a: {"url": url})
+    assert tc._reply_engagement_ok(url)                     # the heart being redrawn after our like
+    monkeypatch.setattr(tc, "_page_posts", lambda *a: {"url": url, "likes": 2})
+    assert not tc._reply_engagement_ok(url)                 # a real low count still refuses, and is forgotten
+    monkeypatch.setattr(tc, "_page_posts", lambda *a: {"url": "", "result": "failed"})
+    assert not tc._reply_engagement_ok(url)
+    monkeypatch.setattr(tc, "_page_posts", lambda *a: {"url": url, "likes": 12})
+    assert tc._reply_engagement_ok(url)
+    monkeypatch.setattr(tc.time, "monotonic", lambda now=tc.time.monotonic(): now + tc._PAGE_MEMORY_SECONDS + 1)
+    monkeypatch.setattr(tc, "_page_posts", lambda *a: {"url": "", "result": "failed"})
+    assert not tc._reply_engagement_ok(url)                 # and an old read does not stand
 
 
 @pytest.mark.parametrize("case", ["no_source", "no_composer", "two_copies", "changed_copy", "wrong_route", "only_body_mention"])

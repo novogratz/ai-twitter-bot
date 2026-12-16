@@ -1129,6 +1129,7 @@ def _live_status(now=None) -> str:
     from ..guards import action_guard, render_store
     now = now or active_hours.now_local()
     lines = [f"Now: {now:%A %H:%M} Toronto. Replies sent today: {action_guard.count_today('reply')}."]
+    lines.append(reply_status())
     today = [r for r in creative_store.recent("", 80) if str(r.get("at", "")).startswith(now.date().isoformat())]
     posted = [r for r in today if r.get("url")]
     lines.append(f"Studio posts today: {len(posted)} ("
@@ -1207,6 +1208,16 @@ def run_lab_report_cycle() -> None:
     lab_chat.say(report_text())
 
 
+def _pause_for_operator() -> None:
+    """Benoit's "pause" from his phone: the kill switch, as `bin/stop_bot.sh` arms it. It never starts again by itself."""
+    import subprocess
+    from pathlib import Path
+    log.info("[LAB] The Operator paused the bot from Telegram.")
+    lab_chat.say("🛑 Paused. Nothing more goes out on X. I can't restart from here: start me again from the Mac.")
+    subprocess.Popen(["/bin/bash", str(Path(__file__).resolve().parents[2] / "bin" / "stop_bot.sh")],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
 def _delete_for_operator(urls: list) -> str:
     """Benoit's "delete <our post>" in the group (2026-12-05, 20:20: "This is shit please delete"): each post
     goes through the delete chokepoint, which only takes a post the bot made after the view rule started."""
@@ -1233,13 +1244,21 @@ def run_lab_chat_cycle() -> None:
     first = lab_chat.chat_id() is None
     messages = lab_chat.poll()
     if first and lab_chat.chat_id():
-        lab_chat.say("👋 Face-swap lab bot here. I'll post every remake I start on redothat.ai (and why), "
-                     "the result video with a rating /10, what I post on X, and tips. Send me an X, TikTok or "
-                     "Instagram link (add elon, trump, jensen or dario) and it's next in line. Say 'status' anytime, "
-                     "'report' for today's best 5 posts (also every 30 min).")
+        if settings.get("FACESWAP_ENABLED"):
+            lab_chat.say("👋 Face-swap lab bot here. I'll post every remake I start on redothat.ai (and why), "
+                         "the result video with a rating /10, what I post on X, and tips. Send me an X, TikTok or "
+                         "Instagram link (add elon, trump, jensen or dario) and it's next in line. Say 'status' anytime, "
+                         "'report' for today's best 5 posts (also every 30 min).")
+        else:
+            lab_chat.say("👋 The SI Maximalist's bot here. Talk to me any time: ask what I'm doing, say 'status' for the "
+                         "coach's list and today's replies and likes, or 'report' for today's best posts. I'll tell you here "
+                         "when something breaks.")
     for message in messages:
         text = message["text"]
         ours = lab_chat.own_posts(text)
+        if lab_chat.is_operator(message) and lab_chat.PAUSE.match(text):
+            _pause_for_operator()
+            return
         if ours and lab_chat.is_operator(message) and lab_chat.DELETE.search(text):
             lab_chat.say(_delete_for_operator(ours))
         elif message.get("generation_off"):
@@ -1247,7 +1266,7 @@ def run_lab_chat_cycle() -> None:
         elif message.get("queued"):
             lab_chat.say(f"👍 Got it {message['from']}, your clip is next in line.")
         elif re.match(r"^\s*/?status\b", text, re.I):
-            lab_chat.say(status_text())
+            lab_chat.say(status_text() if settings.get("FACESWAP_ENABLED") else reply_status())
         elif re.match(r"^\s*/?(report|top|best)\b", text, re.I):
             lab_chat.say(report_text())
         elif lab_chat.is_operator(message) or re.search(r"@redothat", text, re.I):
@@ -1255,6 +1274,14 @@ def run_lab_chat_cycle() -> None:
             log.info("[LAB] Answer to %s: %s", message.get("from"), answer[:300].replace("\n", " "))
             lab_chat.say(answer)
         # Pierre's and anyone's other talk is kept in the inbox for the operator's session.
+
+
+def reply_status() -> str:
+    """The coach's list and the day's Replies and likes (2026-12-16, Benoit: "talk to you on telegram during the day")."""
+    from ..core.coach_picks import progress
+    from ..guards import action_guard
+    return (f"📊 {active_hours.now_local():%H:%M}: {action_guard.count_today('reply')} replies and "
+            f"{action_guard.count_today('like')} likes today. SI coach: {progress()}.")
 
 
 def status_text() -> str:

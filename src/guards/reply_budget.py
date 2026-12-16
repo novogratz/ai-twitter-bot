@@ -140,7 +140,7 @@ def _locked():
             raise StateUnreadable("Reply submission budget could not be locked or saved") from exc
 
 
-def begin(url: str, text: str = "", *, thanks: bool = False) -> str:
+def begin(url: str, text: str = "", *, thanks: bool = False, coach: bool = False) -> str:
     """Reserve immediately before submit; return a refusal, or empty on success.
 
     There is deliberately no release: after this point a crash or transport
@@ -160,7 +160,9 @@ def begin(url: str, text: str = "", *, thanks: bool = False) -> str:
         # ordinary Reply text rules (hearts only on artist posts) stopped the first one.
         if settings.get("REPLY_CURATED_MODE") and not thanks:
             from . import reply_selection
-            if why := reply_selection.text_refusal(x_urls.author(url), text, url=url):
+            # 2026-12-14, 18:31: the coach's Reply had already passed judge_reply(coach=True), then this
+            # check applied the watched-author length (12 words, 90 characters) and refused the line.
+            if why := reply_selection.text_refusal(x_urls.author(url), text, url=url, coach=coach):
                 return why
         ok, why = guard.can_post(guard.REPLY, target="" if thanks else url)
         if not ok:

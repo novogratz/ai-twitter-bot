@@ -387,7 +387,13 @@ def slop_refusal(text: str) -> str:
 def recap_refusal(text: str, source: str) -> str:
     """A Reply that mostly restates the author's own post (2026-12-04: "Thirteen years of silence and
     then a clothing brand, somehow 😂" on a post about exactly that)."""
-    words = [w for w in re.findall(r"[a-z0-9']+", text.casefold()) if w not in _STOP and len(w) > 2]
+    # 2026-12-16, Benoit: "i dont want you to ... repeat messages of others when you reply": five of their words in a
+    # row are their sentence, whatever surrounds them.
+    said, theirs = (re.findall(r"[a-z0-9']+", value.casefold()) for value in (text, source or ""))
+    runs = {tuple(theirs[i:i + 5]) for i in range(len(theirs) - 4)}
+    if any(tuple(said[i:i + 5]) in runs for i in range(len(said) - 4)):
+        return "repeats their own words back to them"
+    words = [w for w in said if w not in _STOP and len(w) > 2]
     if len(words) < 4 or not source:
         return ""  # a short agreement ("Agree, it's too slow") naturally reuses their words
     source_words = set(re.findall(r"[a-z0-9']+", source.casefold()))

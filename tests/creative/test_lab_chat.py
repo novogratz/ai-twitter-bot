@@ -59,3 +59,32 @@ def test_a_photo_sent_in_the_group_is_saved_at_its_largest_size(settings_overrid
     assert asked == ["large"]
     assert Path(row["file"]["path"]).name == "1806-photo.jpg"
     assert Path(row["file"]["path"]).read_bytes() == b"\xff\xd8sheet"
+
+
+def _channel(monkeypatch, settings_override, text, title="channel_post"):
+    settings_override(TELEGRAM_FACESWAP_TOKEN="1:abc")
+    lab_chat.STATE.write({"chat": -100, "offset": 0, "inbox": [], "requests": [], "ideas": []})
+    post = {"message_id": 5, "chat": {"id": -100, "type": "channel"}, "text": text}
+    monkeypatch.setattr(lab_chat, "_call", lambda method, fields=None, **k: [{"update_id": 1, title: post}]
+                        if method == "getUpdates" else {})
+
+
+def test_a_post_in_the_operators_private_channel_is_his_message(settings_override, monkeypatch):
+    """2026-12-16: he writes in a channel, whose posts carry no sender; the bot read groups only and never answered."""
+    _channel(monkeypatch, settings_override, "What are you doing")
+    (row,) = lab_chat.poll()
+    assert row["text"] == "What are you doing" and lab_chat.is_operator(row)
+    assert lab_chat.STATE.read()["offset"] == 2
+
+
+def test_pause_from_the_phone_stops_the_bot_and_a_sentence_does_not(settings_override, monkeypatch):
+    from src.creative import faceswap
+    stopped, said = [], []
+    monkeypatch.setattr(faceswap, "_pause_for_operator", lambda: stopped.append(1))
+    monkeypatch.setattr(faceswap, "_lab_answer", lambda message: "ok")
+    monkeypatch.setattr(lab_chat, "say", lambda text: said.append(text) or True)
+    for text, count in (("pause bot", 1), ("Stop", 2), ("please pause the bot now", 3), ("stop repeating people", 3)):
+        _channel(monkeypatch, settings_override, text)
+        faceswap.run_lab_chat_cycle()
+        assert len(stopped) == count, text
+    assert said == ["ok"]

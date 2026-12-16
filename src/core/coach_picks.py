@@ -58,3 +58,17 @@ def originals_held(now) -> str:
     with _lock:
         until = _hold["until"]
     return until.strftime("%I:%M %p").lstrip("0") if until is not None and now < until else ""
+
+
+# 2026-12-16: the coach's list in plain words, for the Telegram status.
+_progress = {"text": "no report read yet"}
+
+
+def note_progress(text: str) -> None:
+    with _lock:
+        _progress["text"] = text
+
+
+def progress() -> str:
+    with _lock:
+        return _progress["text"]

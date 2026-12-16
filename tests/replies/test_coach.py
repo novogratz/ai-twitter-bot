@@ -746,6 +746,30 @@ def test_an_older_comment_row_is_a_comment():
     assert found["https://x.com/sama/status/2130684452099571999"]["kind"] == "post"
 
 
+def test_a_full_page_budget_waits_instead_of_burning_the_report(monkeypatch):
+    """2026-12-14, 18:47: a spent X page budget made every remaining post of the 6:34 PM report "unreadable"
+    in one second, and each failed like asked Safari to restart."""
+    reads = []
+    monkeypatch.setattr(coach.twitter_client, "read_reply_source", lambda url: reads.append(url) or {})
+    monkeypatch.setattr("src.x.page_loads.seconds_until_room", lambda priority=None: 40.0)
+    monkeypatch.setattr(coach.x_urls, "age", lambda url, now=None: coach.timedelta(hours=1))   # the real status ages
+    url = "https://x.com/aravsrinivas/status/2132619450667212964"
+    action = {"kind": "post", "url": url, "reply": "A line the coach wrote",
+              "reply_href": "https://x.com/intent/post?text=A%20line&in_reply_to=2132619450667212964",
+              "like": True, "like_href": "https://x.com/intent/like?tweet_id=2132619450667212964"}
+    nxt = dict(action, url="https://x.com/prathkum/status/2132617934023655805")
+    coach._finished.clear()
+    coach._tries.clear()
+    coach._undrawn["streak"] = 0
+    coach._state["actions"] = [action, nxt]
+    budget = {"replies": 5, "likes": 5, "sent": 0, "liked": 0}
+    assert coach._answer(action, budget) == "wait"
+    assert reads == [] and coach._tries == {} and coach._undrawn["streak"] == 0
+    assert coach._work() == 0
+    assert url not in {a["url"] for a in coach._state["actions"] if coach._key(a) in coach._finished}
+    coach._state["actions"] = []
+
+
 def test_a_pick_unreadable_twice_as_a_post_is_taken_as_a_comment(following, monkeypatch):
     """2026-12-12, 09:29-09:35: the coach's "Still open from earlier" rows tagged four comments with their own words
     ("worm's-eye view comment", a quote of the comment), so they were read as posts, refused by the source reader
@@ -848,6 +872,34 @@ BIG FRIENDS
 """
 
 
+# 2026-12-14, 18:26: the 6:20 PM report puts the reply line and the Like on the @handle's own line,
+# and the Reply link's label is the line, not the word "Reply". The job read 0 actions.
+REPORT_1820 = """@thesimaximalist · 6:20 PM Toronto
+
+Outward replies
+
+@elonmusk (Elon, already liked, reply still open) — [[Booster and ship both back|https://x.com/intent/post?text=Booster%20and%20ship%20both%20back&in_reply_to=2132602904376680898]] · [[Like|https://x.com/intent/like?tweet_id=2132602904376680898]]
+
+Comments on your posts
+
+@yywvip, 6:10 PM: "nice"
+
+ [[Nice one|https://x.com/intent/post?text=Nice%20one&in_reply_to=2132610000000000001]]  ·  [[Like|https://x.com/intent/like?tweet_id=2132610000000000001]]
+"""
+
+
+def test_a_reply_link_labelled_with_its_own_line_is_read():
+    found = coach.actions(coach.latest_report(REPORT_1820)[1])
+    by = {x_urls.status_id(a["url"]): a for a in found}
+    outward = by["2132602904376680898"]
+    assert outward["kind"] == "post"
+    assert outward["url"] == "https://x.com/elonmusk/status/2132602904376680898"
+    assert outward["reply"] == "Booster and ship both back"
+    assert outward["like"] is False
+    comment = by["2132610000000000001"]
+    assert comment["kind"] == "comment" and comment["reply"] == "Nice one" and comment["like"]
+
+
 def test_the_toronto_header_without_toronto_time_is_a_report(monkeypatch):
     from src.x import coach_page
     assert coach_page.has_header(REPORT_0907)
@@ -880,3 +932,64 @@ def test_a_like_only_name_is_found_in_the_replied_store_before_it_is_taken_as_a_
     assert coach._like_only_author("JJVibe", "2132113253862137924", "", replied) == "JJVibe_real"
     assert coach._like_only_author("routt emoji", "1", "@routt31829 said", {}) == "routt31829"
     assert coach._like_only_author("★ Sunday", "1", "", {}) == "", "a first word that is no handle"
+
+
+def _emoji_row(url, reply):
+    return {"kind": "comment", "url": url, "reply": reply, "reply_href": "https://x.com/intent/post?text=x&in_reply_to=9",
+            "like": True, "like_href": "https://x.com/intent/like?tweet_id=9"}
+
+
+def test_a_line_of_emoji_or_a_line_just_sent_is_liked_only(monkeypatch):
+    """2026-12-16, Benoit: "dont sound like a bot". "haha" with an emoji had gone out again and again."""
+    replies = []
+    monkeypatch.setattr(coach, "_like", lambda action, budget: "liked")
+    monkeypatch.setattr(coach, "_reply", lambda action, budget, *, comment: replies.append(action["reply"]) or "done")
+    monkeypatch.setattr("src.guards.replied_store.load_replied", lambda: [])
+    monkeypatch.setattr(coach.reply_selection, "recent_sends", lambda: [{"text": "haha true 😂"}])
+    for line in ("🤣🔥", "Haha true 😄", "that GPU is never coming back 😂"):
+        assert coach._comment(_emoji_row("https://x.com/a/status/9", line), {}) == "done"
+    assert replies == ["that GPU is never coming back 😂"]
+
+
+def test_the_backlog_comes_first_once_then_the_usual_loops(monkeypatch):
+    """2026-12-16, Benoit: the coach's backlog first, "then when you are done do your usual loops"."""
+    action = _emoji_row("https://x.com/a/status/9", "nice one")
+    monkeypatch.setattr(coach, "_catch_up", {"since": 0.0, "done": False})
+    monkeypatch.setitem(coach._state, "actions", [action])
+    coach._finished.clear()
+    assert coach.catching_up() is False            # nothing read yet: nobody waits
+    coach._catch_up["since"] = coach.time.monotonic()
+    assert coach.catching_up() is True
+    coach._catch_up["since"] -= coach.CATCH_UP_SECONDS + 1
+    assert coach.catching_up() is False and coach._catch_up["done"]   # never holds the day
+    coach._catch_up["since"] = coach.time.monotonic()
+    assert coach.catching_up() is False            # done once per start, a later report does not hold again
+
+
+def test_a_report_sent_in_parts_is_read_whole():
+    """2026-12-16, 08:30: nine messages, each with the header; only the last one's 36 of 350 actions were read."""
+    def part(clock, label, sid):
+        return (f"@thesimaximalist · {clock} Toronto{label}\n\nComments on your posts\n\n@someone{sid} · 7:59 AM · a clip: nice\n"
+                f" [[Reply|https://x.com/intent/post?text=nice&in_reply_to={sid}]]  ·  [[Like|https://x.com/intent/like?tweet_id={sid}]]\n")
+    chat = part("7:35 AM", " · part 2/2", 111) + part("8:01 AM", "", 222) + part("8:01 AM", " · part 2/3", 333) + part("8:01 AM", " · part 3/3", 444)
+    clock, report = coach.latest_report(chat)
+    assert clock == "8:01AM"
+    assert {a["url"].rsplit("/", 1)[1] for a in coach.actions(report)} == {"222", "333", "444"}
+
+
+def test_a_repost_settled_once_is_not_opened_again_for_the_next_report(monkeypatch):
+    """2026-12-16: "Already reposted" cost a minute of the shared clock and an X page at every report."""
+    from src.x.twitter_client import WriteOutcome
+    calls = []
+    outcomes = iter([WriteOutcome.FAILED, WriteOutcome.REFUSED, WriteOutcome.SHIPPED])
+    monkeypatch.setattr(coach, "_reposts_settled", set())
+    monkeypatch.setattr(coach, "_page", lambda: "")
+    monkeypatch.setattr(coach, "_drawn", lambda outcome: None)
+    monkeypatch.setattr(coach, "_failed", lambda action: "failed")
+    monkeypatch.setattr(coach.twitter_client, "coach_repost", lambda url, href, page="": calls.append(url) or next(outcomes))
+    first = {"url": "https://x.com/a/status/1", "repost_href": "https://x.com/intent/retweet?tweet_id=1"}
+    assert coach._repost(first) == "failed"          # a page X never drew is tried again
+    assert coach._repost(first) == "done"            # already reposted, or refused
+    assert coach._repost(first) == "done" and len(calls) == 2
+    second = {"url": "https://x.com/a/status/2", "repost_href": "https://x.com/intent/retweet?tweet_id=2"}
+    assert coach._repost(second) == "done" and coach._repost(second) == "done" and len(calls) == 3
