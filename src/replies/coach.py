@@ -85,6 +85,8 @@ PRIORITY = work_priority.WATCH
 _state = {"report": "", "read_at": -1e9, "actions": []}
 _tries: dict = {}           # "kind:status id" -> failed attempts, in memory
 _finished: set = set()      # "kind:status id" done or refused for good, in memory
+_answered: set = set()      # posts liked and answered whose Repost still waits for the end of a turn
+REPOSTS_PER_TURN = 4
 _undrawn = {"streak": 0}    # pages of the coach's links X drew nothing on, in a row
 UNDRAWN_RESTART = 3         # 2026-12-08, 23:33: three reply boxes in a row never drawn; Safari's restart fixed it
 
@@ -497,7 +499,7 @@ def _key(action) -> str:
 
 def has_pending() -> bool:
     """True while the newest report still has an action this process has not finished."""
-    return any(_key(action) not in _finished for action in _state["actions"])
+    return any(_key(action) not in _finished and _key(action) not in _answered for action in _state["actions"])
 
 
 # 2026-12-16, Benoit: "we are extremely late on our si coach ... prioritize this when you start the bot - then when you
@@ -651,12 +653,6 @@ def _repost(action) -> str:
     return _failed(action) if getattr(outcome, "name", "") == "FAILED" else "done"
 
 
-def _post(action, budget) -> str:
-    """A big post: the coach's Like and Reply (`_answer`), then its Repost when the report asks for one."""
-    result = _answer(action, budget)
-    return _repost(action) if result == "done" else result
-
-
 def _answer(action, budget) -> str:
     """A big post: its full source passes the Reply source checks (a coach pick lifts what core.coach_picks names),
     then the coach's Like link and Reply link."""
@@ -713,8 +709,12 @@ def _work() -> int:
         if time.monotonic() - start > RUN_SECONDS or not active_hours.may_reply():
             left += 1
             continue
-        result = (_comment if action["kind"] == "comment" else _post)(action, budget)
-        if result == "done":
+        if action["kind"] != "comment" and key in _answered:
+            continue   # its Repost waits for the end of a turn
+        result = (_comment if action["kind"] == "comment" else _answer)(action, budget)
+        if result == "done" and action["kind"] != "comment" and action.get("repost_href"):
+            _answered.add(key)
+        elif result == "done":
             _finished.add(key)
         elif result == "wait":
             left += 1 + sum(1 for later in list(_state["actions"])
@@ -723,6 +723,20 @@ def _work() -> int:
             break
         elif result == "budget":
             left += 1
+    # 2026-12-16, Benoit: "push hard on replies we are so late with the si coach". The Reposts rode with each post,
+    # ahead of the Replies behind it. They now come after the turn's Replies and likes, a few a turn.
+    reposts = 0
+    for action in list(_state["actions"]):
+        key = _key(action)
+        if key not in _answered or key in _finished:
+            continue
+        if reposts >= REPOSTS_PER_TURN or time.monotonic() - start > RUN_SECONDS or not active_hours.may_reply():
+            left += 1
+            continue
+        reposts += 1
+        if _repost(action) == "done":
+            _finished.add(key)
+            _answered.discard(key)
     if budget["sent"] or budget["liked"]:
         log.info("[COACH] This turn: %d Replies sent, %d likes; %d actions left for the next turns.",
                  budget["sent"], budget["liked"], left)
