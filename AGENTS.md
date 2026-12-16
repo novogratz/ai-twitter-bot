@@ -2,6 +2,7 @@
 - A turn that pressed nothing (REFUSED or FAILED: already reposted, a page X never drew) hands the clock back to the last real action (`action_pace.spared`); only an action that left the page, or may have, starts the next gap. The pace of real actions is unchanged.
 - The coach's Reposts come after the turn's Replies and likes, four a turn at most (`coach.REPOSTS_PER_TURN`), and a post waiting only for its Repost no longer holds the usual loops (`coach.has_pending`).
 - A repost shipped or refused is not opened again in the same process.
+- In the coach's order, a post or comment answered before, or whose line will not be sent (emoji alone, the words of a recent Reply), goes with the likes (`coach.ordered`): eight such posts were liked first, 45 s each, ahead of 164 comments. Merged at 18:25, loaded at the next start.
 Grok Imagine and redothat stay off. No DMs.
 
 2026-12-16, 17:50, X's reply box is a page now — Benoit: "fix it", "restart the bot", "let us know in channel when it is fixed". The last Reply had shipped at 11:58 (232 that day until then, none after; likes went on). At 12:00 X changed its web app: the Reply button opens /compose/post, and the coach's Reply link /intent/post, as a page of its own. No dialog, the reply box and the Reply button in `main`, one compact copy of the parent with no link to its status, and the post itself no longer on screen; after the send X goes to Home and shows "Your post was sent. View" for about five seconds. Every check around a send looked for a dialog over the post.
