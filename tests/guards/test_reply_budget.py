@@ -44,6 +44,17 @@ def test_an_author_is_answered_on_every_post_but_each_post_once_and_spacing_hold
     assert reply_budget.begin(numbered_url(501, "builder")) == "Reply already submitted"
 
 
+def test_the_coach_line_is_reserved_past_the_ordinary_length(monkeypatch, memory_ledger, settings_override):
+    """2026-12-14, 18:31: the 6:20 PM line was admitted as the coach's, then refused here at 12 words."""
+    clock(monkeypatch, NOW)
+    settings_override(REPLY_CURATED_MODE=True, REPLY_BROAD_DISCOVERY=True, MAX_REPLIES_PER_DAY=1500,
+                      MIN_SECONDS_BETWEEN_REPLIES=0, REPLY_JITTER_SECONDS=0, REPLY_SHORT_MAX_CHARS=160)
+    line = "word " * 31
+    url = numbered_url(880, "elonmusk")
+    assert "words" in reply_budget.begin(url, line.strip())
+    assert reply_budget.begin(url, line.strip(), coach=True) == ""
+
+
 def fresh_url(author="someone", seconds=0, now=NOW):
     millis = int((now - timedelta(seconds=seconds)).timestamp() * 1000)
     return f"https://x.com/{author}/status/{(millis - x_urls._TWITTER_EPOCH_MS) << 22}"

@@ -389,6 +389,21 @@ logger writes to both the terminal and its rotating `bot.log`. Startup errors
 remain visible on stderr and the exit code is preserved. Background launches
 can still follow `tail -F bot.log`.
 
+## Pause and resume video publishing
+
+The Daily Banger Factory (`BANGER_FACTORY_ENABLED`) posts videos from the morning ChatGPT ZIP. It runs inside the reply bot and shares Safari. Pause and resume that pipeline without stopping Replies:
+
+```bash
+bin/banger.sh status
+bin/banger.sh pause
+bin/banger.sh resume
+bin/banger.sh dry-run
+```
+
+`pause` stops new posts and the ChatGPT download. A ZIP already in the inbox can still be checked. `resume` clears the pause, including one set by an account warning. `dry-run` checks a sample file in a temporary folder and posts nothing. None of these start or stop the reply bot. The switch loads the next time the reply bot starts.
+
+The videos and the database live in `~/BangerFactory/` (`inbox`, `processing`, `ready`, `published`, `failed`, `logs`, `state.db`), outside the repo. The operator named that directory, and the files are large. `state.db` is not a file under `state/<account>/`.
+
 Flags for `main.py`: `--post-only`, `--reply-only`, `--dry-run`. There is no
 other mode; `--monthly-recap-now` is gone. Every start in waking hours opens
 a Startup post: a restart publishes one trend post within 45 minutes when the
@@ -504,6 +519,14 @@ Silence between 00:00 and 04:30 Toronto time is normal. There is no
 heartbeat line.
 
 ## Recovery
+
+**X asks to authenticate again (2026-12-16).** The log says `[ACCOUNT]` and nothing more is opened or sent on X. Answer
+X's check by hand in Safari or on the phone, then start the bot again (`./bin/run.sh`); the bot never answers it.
+From the phone, "pause" in the Telegram channel stops everything on X at once; a restart still takes the Mac.
+
+**Likes go out but no Reply does.** X has probably changed its page (2026-12-16: the reply box became a page of its
+own and no Reply shipped for six hours). Count the `reply` rows of the last hour in `action_ledger.json`, then read the
+live page in a hidden Safari tab before changing code.
 
 The state files named below are in `state/<BOT_ACCOUNT>/`
 ([State files](#state-files)), the Operator files in `accounts/<BOT_ACCOUNT>/`.
@@ -806,6 +829,7 @@ root:
 | `reply_performance.json`, `.md` | `reply_feedback` | Advisory targets, confirmed volume, process pipeline timings/outcomes, coverage, likes per 1,000 views, cohorts and separate follower delta | disposable; `.md` outside the store |
 | `editorial_reach.json`, `.md` | `reach_report` | Seven-day view report | disposable; `.md` outside the store |
 | `action_ledger.json` | `ledger` (`action_guard.record`) | Counted writes and debate turns per author, one JSON object per line, 90 days | own, fails closed |
+| `~/BangerFactory/state.db` | `banger.store` | Daily Banger Factory: video id, source, hash, fingerprint, caption, schedule, status, X post. Outside the repo | SQLite with the factory's own lock; a lost file forgets the queue, never a posted claim in the ledger |
 | `following_count.json` | `follow_policy.adjust_following` (`follow_account`, `bin/mass_unfollow.py`) | Following count used by the follow ceiling (`count`) and its last update (`updated`); the Operator's baseline is in the Account folder since issue #206 | guarded |
 | `replied_tweets.json` | `replied_store` (`reply_to_tweet`) | Permanent status-ID history of Replies and uncertain submissions; never evicted | own, fails closed |
 | `replied_tweets.json.lock` | `replied_store` | OS process lock for claims and every history update; held together with a thread lock | lock file; never delete while a writer may hold it |

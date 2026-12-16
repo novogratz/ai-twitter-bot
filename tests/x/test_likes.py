@@ -512,6 +512,35 @@ def test_parent_like_counter_is_observed_even_after_liking(button, label, expect
     assert out.get("likes") == expected and clicks == []
 
 
+def test_liked_button_with_no_number_in_its_label_uses_the_count_in_its_text():
+    article = _article(POST, "unlike", "parent")
+    button = article["children"][-1]["children"][0]
+    button["attrs"]["aria-label"] = "Liked"
+    button["text"] = "4"
+    out, clicks = _run_posts_js([article], "read", POST_ID)
+    assert out.get("likes") == 4 and out["result"] == "already_liked" and clicks == []
+
+
+def test_liked_button_with_no_count_uses_the_action_group():
+    article = _article(POST, "unlike", "parent")
+    button = article["children"][-1]["children"][0]
+    button["attrs"]["aria-label"] = "Liked"
+    article["children"].append(
+        {"tag": "div", "attrs": {"role": "group", "aria-label": "2 replies, 1.2K likes, 1 bookmark"}})
+    out, clicks = _run_posts_js([article], "read", POST_ID)
+    assert out.get("likes") == 1200 and clicks == []
+
+
+def test_a_quoted_posts_like_count_does_not_fill_in_the_parent():
+    article = _article(POST, "unlike", "parent")
+    button = article["children"][-1]["children"][0]
+    button["attrs"]["aria-label"] = "Liked"
+    article["children"].insert(0, {"tag": "div", "attrs": {"data-testid": "quoteTweet"}, "children": [
+        {"tag": "div", "attrs": {"role": "group", "aria-label": "500 likes"}}]})
+    out, _clicks = _run_posts_js([article], "read", POST_ID)
+    assert "likes" not in out
+
+
 @pytest.mark.parametrize("articles, target, path", [
     ([_article(POST, "like", "a")], "", "/home"),                 # no target
     ([_article(POST, "like", "a")], "", f"/friendlyvip/status/{POST_ID}"),  # not even the status page's post

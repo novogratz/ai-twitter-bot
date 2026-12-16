@@ -29,8 +29,8 @@ from datetime import timedelta
 
 from ..core import coach_picks, settings, work_priority
 from ..core.logger import log
-from ..guards import active_hours
-from ..x import coach_page, twitter_client, x_urls
+from ..guards import active_hours, content_guard, reply_selection
+from ..x import coach_page, page_loads, twitter_client, x_urls
 from . import reply_pipeline
 
 _HOLD = re.compile(r"Hold (?:new |the next )?originals until (\d{1,2})(?::(\d{2}))? ?([AP]M)", re.I)
@@ -75,7 +75,7 @@ def _replied_authors() -> dict:
     except Exception:
         return {}
 JOB = reply_pipeline.Job("coach", "COACH", reply_call=None)
-MAX_PICK_AGE_HOURS = 6      # a big post the coach picked: answered while it is fresh
+MAX_PICK_AGE_HOURS = 24     # a big post the coach picked (6 until 2026-12-16: "you have so many replies and likes to do")
 RECENT_COMMENT_HOURS = 2    # comments this young come before the starred posts
 MAX_TRIES = 2               # a step that failed is tried once more, then left to the next report
 RUN_SECONDS = 12 * 60       # one turn's longest stretch, so a new report is read in time
@@ -94,7 +94,13 @@ def latest_report(text: str) -> tuple:
     matches = list(_HEADER.finditer(text or ""))
     if not matches:
         return "", ""
+    # 2026-12-16, 08:30: the coach sends a report in parts, each with the header again ("8:01 AM Toronto · part 2/9").
+    # The last header alone gave 36 of the 8:01 AM report's 350 actions: the parts of one report are read as one.
     last = matches[-1]
+    for match in reversed(matches):
+        if match.group(2) != last.group(2):
+            break
+        last = match
     return last.group(2).replace(" ", ""), text[last.start():]
 
 
@@ -220,19 +226,25 @@ def actions(report: str) -> list:
         if header and ("POST IDEAS" in upper or "DO THIS NOW" in upper or "ACTION LIST" in upper):
             section = ""            # the action list repeats the items below, with their context
             continue
-        bullet = _BULLET.match(line) or (_ENTRY.match(line) if "[[" not in line else None)
+        bullet = _BULLET.match(line) or _ENTRY.match(line)
         if bullet:
             star, handle = bool(bullet.group(1)), bullet.group(2).lower()
-            liked = "liked already" in line.lower()
-            political = "political" in line.lower()
-            continue
+            low = line.lower()
+            # "liked already" (older reports) and "already liked" (the 6:20 PM report).
+            liked = "liked already" in low or "already liked" in low
+            political = "political" in low
+            if "[[" not in line:
+                continue
         if not section or "[[" not in line:
             continue
         reply, like, post, sid, like_only, reply_href, like_href, repost_href = "", False, "", "", {}, "", "", ""
         for label, href in _LINK.findall(line):
             label = label.strip()
             path, query = _x_link(href)
-            if path == "/intent/post" and label.lower() == "reply":
+            # 2026-12-14, 18:26: the 6:20 PM report labels the Reply link with the line itself
+            # ("[[Booster and ship both back|intent/post?text=...&in_reply_to=ID]]"), on the same
+            # line as the @handle. A label of "Reply" is the older reports.
+            if path == "/intent/post" and query.get("text") and query.get("in_reply_to") and label.lower() != "quote":
                 sid = sid or (query.get("in_reply_to") or [""])[0]
                 reply = " ".join((query.get("text") or [""])[0].split())
                 reply_href = href.strip()
@@ -483,6 +495,43 @@ def _key(action) -> str:
     return f"{action['kind']}:{x_urls.status_id(action['url'])}"
 
 
+def has_pending() -> bool:
+    """True while the newest report still has an action this process has not finished."""
+    return any(_key(action) not in _finished for action in _state["actions"])
+
+
+# 2026-12-16, Benoit: "we are extremely late on our si coach ... prioritize this when you start the bot - then when you
+# are done do your usual loops". The other jobs' X pages wait until the list is done once, three hours at most, so a
+# coach that cannot finish never holds the day.
+CATCH_UP_SECONDS = 3 * 3600
+_catch_up = {"since": 0.0, "done": False}
+
+
+def catching_up() -> bool:
+    if _catch_up["done"] or not _catch_up["since"]:
+        return False
+    if time.monotonic() - _catch_up["since"] > CATCH_UP_SECONDS:
+        _catch_up["done"] = True
+        log.info("[COACH] Backlog not finished in three hours; the usual loops start beside it.")
+        return False
+    return has_pending()
+
+
+page_loads.hold_for_catch_up(catching_up)
+
+
+# 2026-12-16, Benoit: "repeat messages ... dont sound like a bot". Of the coach's lines sent the night before, "haha"
+# with an emoji went out six times, "haha yeah", "haha right?" and "haha true" again and again.
+REPEAT_MEMORY = 50
+
+
+def _repeats(line: str) -> bool:
+    """The same words, emoji aside, as one of our last REPEAT_MEMORY Replies."""
+    words = re.findall(r"\w+", (line or "").casefold())
+    return bool(words) and any(re.findall(r"\w+", row.get("text", "").casefold()) == words
+                               for row in reply_selection.recent_sends()[:REPEAT_MEMORY])
+
+
 def _failed(action) -> str:
     key = _key(action)
     _tries[key] = _tries.get(key, 0) + 1
@@ -511,18 +560,27 @@ def _page() -> str:
     return url.rstrip("/") if coach_page.is_grok(url) else ""
 
 
+def _page_budget_full() -> bool:
+    """True when one more X page does not fit at the current priority. Call inside the coach's priority."""
+    return page_loads.seconds_until_room() > 0
+
+
 def _like(action, budget) -> str:
     """The coach's Like link for this post: "liked" when the post shows our like, else "done", "retry" or "budget"."""
     if not action["like"] or not action.get("like_href") or twitter_client.already_liked(action["url"]):
         return "liked"
     if budget["likes"] <= 0:
         return "budget"
+    with work_priority.scope(PRIORITY):
+        if _page_budget_full():
+            return "wait"
     budget["likes"] -= 1
     with work_priority.scope(PRIORITY):
         outcome = twitter_client.coach_like(action["url"], action["like_href"], page=_page())
     _drawn(outcome)
     budget["liked"] += bool(outcome)
     if outcome or outcome.value in ("already_liked", "dry_run"):
+        page_loads.drew()
         return "liked"
     return "done" if outcome.value in ("refused", "blocked") else _failed(action)
 
@@ -558,10 +616,19 @@ def _comment(action, budget) -> str:
     reply to all the things asked in the grok bot", "i want to use the coach links")."""
     from ..guards import replied_store
     url = action["url"]
-    if url in replied_store.load_replied() or not action["reply"] or not action.get("reply_href"):
+    # 2026-12-16: a line of emoji alone was refused after two page loads (38 times that night), and a line we just sent
+    # reads like a bot: both are liked only, and the comment pass writes its own answer.
+    if (url in replied_store.load_replied() or not action["reply"] or not action.get("reply_href")
+            or content_guard.wordless(action["reply"]) or _repeats(action["reply"])):
         liked = _like(action, budget)
         return "done" if liked == "liked" else liked
     return _reply(action, budget, comment=True)
+
+
+# 2026-12-16: the coach lists the same reposts report after report. Each one waited out the shared action clock
+# (about a minute) and opened an X page, only to read "Already reposted": 4 of the 6 actions of one turn. A repost
+# shipped or refused is not opened again in this process; one that failed is.
+_reposts_settled: set = set()
 
 
 def _repost(action) -> str:
@@ -573,8 +640,14 @@ def _repost(action) -> str:
     if action.get("political"):
         log.info("[COACH] Not reposted, the coach marks it political: %s", action["url"])
         return "done"
+    if action["url"] in _reposts_settled:
+        return "done"
     outcome = twitter_client.coach_repost(action["url"], href, page=_page())
     _drawn(outcome)
+    if getattr(outcome, "name", "") in ("SHIPPED", "REFUSED"):
+        if len(_reposts_settled) >= 2000:
+            _reposts_settled.clear()
+        _reposts_settled.add(action["url"])
     return _failed(action) if getattr(outcome, "name", "") == "FAILED" else "done"
 
 
@@ -587,7 +660,7 @@ def _post(action, budget) -> str:
 def _answer(action, budget) -> str:
     """A big post: its full source passes the Reply source checks (a coach pick lifts what core.coach_picks names),
     then the coach's Like link and Reply link."""
-    from ..guards import replied_store, reply_selection
+    from ..guards import replied_store
     url = action["url"]
     age = x_urls.age(url)
     fresh = age is not None and timedelta(0) <= age <= timedelta(hours=MAX_PICK_AGE_HOURS)
@@ -596,8 +669,15 @@ def _answer(action, budget) -> str:
             return "budget"
         coach_picks.pick(url)
         with work_priority.scope(PRIORITY):
+            # 2026-12-14, 18:47: the 6:34 PM report met a spent page budget and every remaining post was
+            # "unreadable" in one second, then each failed like asked Safari to restart. A page that cannot
+            # open waits; it is not a post the reader refused.
+            if _page_budget_full():
+                return "wait"
             page = twitter_client.read_reply_source(url)
         if not page or not page.get("text"):
+            if _page_budget_full():
+                return "wait"
             # 2026-12-12, 09:29-09:35: four rows of the coach's "Still open from earlier, checked live" list were
             # comments (three under our posts, one deeper), tagged with their own words instead of "comment"; the
             # source reader refuses a reply, so each was read twice as a post and dropped, report after report.
@@ -608,7 +688,10 @@ def _answer(action, budget) -> str:
                 return _comment(action, budget)
             log.info("[COACH] Picked post unreadable: %s", url)
             return _failed(action)
-        if why := reply_selection.source_refusal(url, page["text"]):
+        page_loads.drew()
+        why = (reply_selection.source_refusal(url, page["text"]) or reply_selection.recap_refusal(action["reply"], page["text"])
+               or ("the same words as one of our recent Replies" if _repeats(action["reply"]) else ""))
+        if why:
             log.info("[COACH] Post not answered (%s): %s", why, url)
             liked = _like(action, budget)
             return "done" if liked == "liked" else liked
@@ -633,6 +716,11 @@ def _work() -> int:
         result = (_comment if action["kind"] == "comment" else _post)(action, budget)
         if result == "done":
             _finished.add(key)
+        elif result == "wait":
+            left += 1 + sum(1 for later in list(_state["actions"])
+                            if _key(later) not in _finished and _key(later) != key)
+            log.info("[COACH] X's page budget is full; %d actions wait for the next turn.", left)
+            break
         elif result == "budget":
             left += 1
     if budget["sent"] or budget["liked"]:
@@ -650,4 +738,14 @@ def run_coach_cycle():
         _read(url)
     if not _state["actions"]:
         return 0
-    return _work()
+    if not _catch_up["since"]:
+        _catch_up["since"] = time.monotonic()
+        if has_pending():
+            log.info("[COACH] Doing the backlog first; the usual loops wait for it.")
+    sent = _work()
+    waiting = sum(_key(action) not in _finished for action in _state["actions"])
+    coach_picks.note_progress(f"{waiting} of {len(_state['actions'])} actions left in the {_state['report']} report")
+    if not _catch_up["done"] and not has_pending():
+        _catch_up["done"] = True
+        log.info("[COACH] Backlog done; the usual loops start.")
+    return sent

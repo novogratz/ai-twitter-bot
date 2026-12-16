@@ -547,6 +547,101 @@ def origin(url: str) -> str:
     return match.group(1) + "/" if match else ""
 
 
+# 2026-12-15: Benoit, "close some of the safari tabs from time to time." A pass closes a few
+# leftover X tabs. The tab in front, the hidden reader, a read still in flight, one home tab,
+# and every tab that is not X (the coach, ChatGPT, Telegram, the Operator's own) stay.
+SPARE_X_TABS_PER_PASS = 8
+
+
+def _same_kept_page(url: str, keep: str) -> bool:
+    """True when `url` is `keep`, ignoring a query or fragment Safari added. A shorter status id does not match a longer one."""
+    base = keep.split("?", 1)[0].split("#", 1)[0]
+    return url == keep or url == base or url.startswith(base + "?") or url.startswith(base + "#")
+
+
+def _is_x_tab(url: str) -> bool:
+    return any((url or "").startswith(prefix) for prefix in X_TABS)
+
+
+def _is_home_tab(url: str) -> bool:
+    return (url or "").split("?", 1)[0].rstrip("/") in {
+        "https://x.com/home", "https://twitter.com/home",
+        "https://mobile.x.com/home", "https://mobile.twitter.com/home"}
+
+
+def spare_x_indexes(tabs, keep_urls=(), limit=SPARE_X_TABS_PER_PASS) -> list[int]:
+    """Indexes of leftover X tabs to close, highest first so closing one leaves the others valid.
+
+    `tabs` is `(index, url, current)`. Never the current tab, a kept address, the one home tab,
+    or a tab that is not X. At most `limit` of the oldest leftovers."""
+    kept = tuple(url for url in keep_urls if url)
+    home_kept = False
+    spare = []
+    for index, url, current in tabs:
+        if current or not _is_x_tab(url):
+            continue
+        if any(_same_kept_page(url, keep) for keep in kept):
+            continue
+        if _is_home_tab(url) and not home_kept:
+            home_kept = True
+            continue
+        spare.append(index)
+    return sorted(spare[:limit], reverse=True)
+
+
+def _front_tabs() -> list[tuple[int, str, bool]]:
+    """`(index, url, current)` for the front window; [] when Safari has no window."""
+    raw = _applescript_output('''tell application "Safari"
+  if (count of windows) = 0 then return ""
+  set cur to index of current tab of front window
+  set sep to tab
+  set out to ""
+  repeat with t in tabs of front window
+    set mark to "0"
+    if (index of t) = cur then set mark to "1"
+    set out to out & (index of t) & sep & (URL of t) & sep & mark & linefeed
+  end repeat
+  return out
+end tell''', timeout_s=CLOSE_TIMEOUT_S)
+    tabs = []
+    for line in (raw or "").splitlines():
+        index, sep, rest = line.partition("\t")
+        url, sep, mark = rest.partition("\t")
+        if not sep:
+            continue
+        try:
+            tabs.append((int(index), url, mark == "1"))
+        except ValueError:
+            continue
+    return tabs
+
+
+def close_spare_x_tabs(limit: int = SPARE_X_TABS_PER_PASS) -> int:
+    """Close a few leftover X tabs in the front window. Returns how many closed.
+
+    Waits for the Safari lock, so it never closes the tab a Reply or a read is using.
+    Quiet when there is nothing spare."""
+    with _safari_lock:
+        with _in_flight_lock:
+            keep = set(_in_flight)
+            if _READER["url"]:
+                keep.add(_READER["url"])
+        indexes = spare_x_indexes(_front_tabs(), keep, limit)
+        if not indexes:
+            return 0
+        closes = "\n".join(f"            close tab {index}" for index in indexes)
+        if not _run_applescript(f'''tell application "Safari"
+    if (count of windows) > 0 then
+        tell front window
+{closes}
+        end tell
+    end if
+end tell''', timeout_s=CLOSE_TIMEOUT_S):
+            return 0
+    log.info("[SAFARI] Closed %d spare X tab(s). The coach, ChatGPT, Telegram and the front tab stay.", len(indexes))
+    return len(indexes)
+
+
 def close_front_tab(only=X_TABS):
     """Close the frontmost Safari tab to save memory, only when it shows a page under one of `only` (X by default).
 

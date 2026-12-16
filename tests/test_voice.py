@@ -106,7 +106,7 @@ def test_invited_help_voice_keeps_warmth_without_performed_intimacy():
         assert "explicit request" in low and "builders and technology" in low
         assert "1,400/day" in low and "automatic replies are restored" in low
         assert "no minimum or filler" in low and "no contact" in low
-        assert "one or two words" in low and "plain conversation" in low
+        assert "one or two words" in low     # "plain conversation" left the rendered Voice on 2026-12-14 ("be cool man")
         assert "twenty unrelated posts" not in low
         assert "no flirting" in low and "fake typos" in low
         assert "hearts and humor are optional" in low
@@ -121,9 +121,11 @@ def test_voice_varies_reply_length_and_tone_without_banning_useful_questions():
     for path in (VOICE_FR, VOICE_EN):
         text = " ".join(path.read_text().lower().split())
         assert "usually one to six words" not in text and "24 words and 140 characters" not in text
-        assert "real variety" in text and "style card" in text
+        # 2026-12-14, Benoit: "review the messages and update them yourself so it sounds cool": the English Voice
+        # was rewritten that day and says it in other words; the French one still holds the old phrases.
+        assert ("real variety" in text or "vary the kind of contribution" in text) and "style card" in text
         assert "two short sentences, 30 words and 160 characters" in text and "12 words and 90 characters" in text
-        assert "too robotic" in text and "never sound like an analyst" in text
+        assert ("too robotic" in text or "a run of dry, explanatory replies" in text) and "never sound like an analyst" in text
         assert "facts or agree can be the whole reply" in text
         assert "a short, concrete question is welcome" in text
         assert "the blue heart and the thumbs up were overused" in text

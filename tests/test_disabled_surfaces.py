@@ -17,6 +17,7 @@ enters the packages under `src/` (`core`, `x`…): modules are named by their
 dotted path below `src`, such as `x.twitter_client`.
 """
 import ast
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -82,6 +83,19 @@ def live_modules():
     return seen
 
 
+def launcher_modules():
+    """What a bin/ launcher runs with `python -m src.<module>` and what that imports (2026-12-14: `bin/banger.sh`
+    runs `src.banger.ctl`, the Operator's pause, resume, status and dry run of the video factory)."""
+    seen, todo = set(), [name for script in (ROOT / "bin").glob("*.sh")
+                         for name in re.findall(r"python -m src\.([\w.]+)", script.read_text())]
+    while todo:
+        name = todo.pop()
+        if name not in seen:
+            seen.add(name)
+            todo += _imported_src_modules(_file(name))
+    return seen
+
+
 def _disabled_write_references(path):
     for node in ast.walk(ast.parse(path.read_text())):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in DISABLED_WRITES:
@@ -122,9 +136,9 @@ def test_every_src_module_is_reached_from_main():
     modules = src_module_names()
     assert {"core", "core.config", "x", "x.twitter_client", "x.scraper", "x.safari", "replies",
             "replies.direct_reply", "account", "account.engage_bot"} <= modules
-    unreached = sorted(modules - live_modules())
+    unreached = sorted(modules - live_modules() - launcher_modules())
     assert not unreached, (
-        "Modules under src/ that no import chain from main.py reaches; wire "
+        "Modules under src/ that no import chain from main.py or a bin/ launcher reaches; wire "
         "them into a job or delete them:\n  " + "\n  ".join(unreached))
 
 

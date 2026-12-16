@@ -1,0 +1,30 @@
+# Daily Banger Factory (2026-12-14). The ChatGPT task prepares the morning ZIP.
+# The conversation URL stays in the local .env (BANGER_CHATGPT_CHAT), not in git.
+# Priority is list order: the first person is posted first when a late queue is rearranged.
+timezone = "America/Toronto"
+task_name = "Daily Banger Factory"
+task_id = "6b2054902f488191a6e191c72870b579"
+intake_start = "06:00"
+report_at = "19:30"
+window_start = "07:00"
+window_end = "19:00"
+publish_until = "19:30"
+slots = [
+  "07:00", "08:20", "09:40", "11:00", "12:20",
+  "13:40", "15:00", "16:20", "17:40", "19:00",
+]
+disclosures = ["ai", "a.i.", "parody", "generated", "synthetic", "not a real", "not real"]
+blocked_creators = []
+max_caption_chars = 500
+
+[[cast]]
+name = "Elon Musk"
+aliases = ["Elon Musk", "Elon", "@elonmusk"]
+
+[[cast]]
+name = "Jensen Huang"
+aliases = ["Jensen Huang", "Jensen", "@nvidia"]
+
+[[cast]]
+name = "Donald Trump"
+aliases = ["Donald Trump", "Trump"]

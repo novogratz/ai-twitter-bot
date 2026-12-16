@@ -293,6 +293,7 @@ The reply jobs live in `src/replies/`; `engage_job`,
 | `video_share_job` | 2 min | With `VIDEO_SHARE_ENABLED` (off for this Account since 2026-12-04): finds, reviews and posts viral AI videos from X with a short take, inside `VIDEO_SHARE_WINDOWS`. |
 | `studio_job` | 1 min (own worker) | With `CREATIVE_ENABLED`: a Grok Imagine response to a new watched original first, else the earliest open slot of `creative.toml` (Grok Imagine banger, daily dance or AI news take), else one of the coach's ideas; one studio post at most per run. With `CREATIVE_60FPS` a clip starts in Grok's Agent mode and waits in `creative_renders.json`; each run first posts a ready 60 fps clip or looks at one still rendering. |
 | `faceswap_job` | 2 min (own worker) | With `FACESWAP_ENABLED`: read a rendering redothat.ai remake, or download, review and caption a Done one, or post a reviewed one when the studio spacing allows, or start one viral clip with the next cast member. |
+| `banger_job` | 1 min (own worker) | With `BANGER_FACTORY_ENABLED`: one turn downloads today's ChatGPT ZIP, imports it, checks one file, or posts one due video. Shares the reply bot's Safari lock. `bin/banger.sh` pauses it without stopping Replies. |
 | `lab_report_job` | 30 min (`FACESWAP_REPORT_MINUTES`) | With `TELEGRAM_FACESWAP_TOKEN`: every post of the day read on our profile: totals, redothat.ai's share, the best three with their source and every post, to the lab group. |
 | `lab_chat_job` | 1 min | With `TELEGRAM_FACESWAP_TOKEN`: read the face-swap lab's Telegram group (links become the next remakes, "status" gets a summary, notes are kept). |
 | `growth_job` | 10 min (`GROWTH_MINUTES`) | With `GROWTH_FOLLOW_ENABLED`: one account per turn: a verified account that liked or reposted our posts, or a relevant big AI account; follow, like and answer its pinned post, like one other post. |
@@ -309,6 +310,7 @@ The reply jobs live in `src/replies/`; `engage_job`,
 | `like_job` | 4 min | Likes posts from one of the Account's `searches.likes`. |
 | `pin_job` | 60 min | Once a day, pins our best recent post if it beats the current pin. |
 | `session_refresh_job` | 120 min | Quits and relaunches Safari to clear a stale x.com session. |
+| `tab_trim_job` | 5 min | `safari_hygiene.run_tab_care`: restarts a Safari that has drawn no X page for 20 minutes (`page_loads.dead`, 2026-12-16), looks for X's login or account-check page (`account_hold.look`), else closes up to eight leftover X tabs in the front window. The front tab, the hidden reader, a read in flight, one home tab, and every non-X tab (coach, ChatGPT, Telegram) stay. |
 | `follower_tracker_job` | 30 min | Records the follower count in `follower_history.json`. |
 | `reply_report_job` | 20 min | Present unless post-only. At most 12 read-only own-status observations from a deterministic one-in-five Reply sample, then a volume/coverage/cohort report; no model call or social write. |
 | `reach_report_job` | 60 min | Writes `editorial_reach.json` and `.md`. See [Reach report](#reach-report). |
@@ -541,6 +543,14 @@ editorial `_json_call` reads any status but `ANSWERED` as no Draft or no
 approval, so nothing is published and a missing Draft spends no Attempt.
 
 ## Write path and limits
+
+2026-12-16: every write that goes through `confirmed_write.run` first waits on the shared action clock
+(`src/guards/action_pace.py`: likes, hearts, Replies, reposts, quotes and follows, `ACTION_GAP_SECONDS` plus a random
+`ACTION_GAP_JITTER_SECONDS` after the last action, read from the ledger after a restart). The wait is taken before the
+Safari lock and taken again when another action went out meanwhile. `src/x/account_hold.py` refuses every X page and
+every write while a Safari tab shows X's login or account-check page. X's reply box is a page of its own since that
+day (/compose/post, /intent/post): the checks before a send take that page, what it no longer shows is the read made
+on the post's page at the click, and the receipt is the link of X's "Your post was sent" toast (`reply_metrics.capture`).
 
 The browser layer is three modules in `src/x/`. `safari.py` holds the
 primitives: the Safari lock, `_run_applescript`, `_run_js` (page JavaScript

@@ -55,6 +55,7 @@ VIDEO_SHARE = "video_share"  # another account's video posted with our short tak
 CREATIVE = "creative"  # a studio post: a Grok Imagine clip or a take quoting AI news (2026-12-04)
 PIN = "pin"
 DELETE = "delete"  # one of our own new posts removed under the 8-hour view rule (2026-12-05)
+BANGER = "banger"  # a factory video (2026-12-14); not part of the eight-post profile ceiling
 # Bookkeeping row beside REPLY: the answered author, for the per-author cap.
 DEBATE_TURN = "debate_turn"
 

@@ -49,7 +49,7 @@ PRE_187 = {
         "editorial_job", "direct_reply_job", "feed_sweep_job", "reply_report_job", "early_bird_job", "replyback_job",
         "debate_job", "mega_watch_job", "babysit_job", "notify_job", "engage_job", "followback_job",
         "follow_engagers_job", "like_job", "pin_job", "session_refresh_job", "follower_tracker_job",
-        "reach_report_job",
+        "reach_report_job", "tab_trim_job",
     ],
 }
 # The values the code at 9748c36d used with no .env, for each setting that
@@ -81,7 +81,7 @@ WATCH_BOUNDS = {"PRIORITY_WATCH_NOTIFICATIONS": False, "MEME_REPOST_ENABLED": Fa
                 "PRIORITY_WATCH_REPLY_RETRY_MAX_SECONDS": 900, "PRIORITY_WATCH_CATCHUP_SCROLLS": 3,
                 "PRIORITY_REPOST_MIN_SECONDS": 60, "PRIORITY_QUOTE_DAILY_CAP": 2,
                 "PRIORITY_QUOTE_INTERVAL_MINUTES": 240}
-CREATIVE_BOUNDS = {"AWAKE_WINDOW_HOURS": 72, "X_SEARCHES_PER_15_MIN": 44, "X_PAGE_LOADS_PER_15_MIN": 85, "CREATIVE_RENDERS_IN_FLIGHT": 1, "CREATIVE_RENDER_CHECK_SECONDS": 150, "CREATIVE_RENDER_TIMEOUT_MINUTES": 50, "QUOTE_SCAN_MINUTES": 20, "QUOTE_THANKS_PER_CYCLE": 3, "GROWTH_FOLLOWS_PER_DAY": 15, "FOLLOWBACK_BIG_PER_DAY": 15, "FOLLOWBACK_BIG_MIN_FOLLOWERS": 1000, "FOLLOWBACK_SCAN_MINUTES": 30, "GROWTH_MINUTES": 10, "CREATIVE_LIFE_PER_DAY": 0, "POST_CLEANUP_HOURS": 16, "POST_CLEANUP_MIN_VIEWS": 1000, "POST_CLEANUP_DAY_HOURS": 3, "POST_CLEANUP_DAY_VIEWS_PER_HOUR": 0, "FACESWAP_PER_DAY": 6, "FACESWAP_IN_FLIGHT": 2, "FACESWAP_STARTS_PER_DAY": 24, "FACESWAP_MIN_RATING": 7, "FACESWAP_LIKENESS_MIN": 0.0, "FACESWAP_LIKENESS_LOST_SECONDS": 1.0, "FACESWAP_FOLLOW_MIN": 0.0, "CREATIVE_MIN_RATING": 6, "CREATIVE_BEST_OF_DAY_MIN": 6, "FACESWAP_MAX_SECONDS": 30, "FACESWAP_REPORT_MINUTES": 30, "CREATIVE_IMAGINE_PER_DAY": 6, "CREATIVE_NEWS_PER_DAY": 4, "CREATIVE_WATCH_PER_DAY": 8,
+CREATIVE_BOUNDS = {"ACTION_GAP_SECONDS": 60, "ACTION_GAP_JITTER_SECONDS": 120, "BANGER_PER_DAY": 10, "BANGER_MIN_GAP_MINUTES": 20, "BANGER_LATE_GRACE_MINUTES": 15, "BANGER_CHECK_MINUTES": 15, "AWAKE_WINDOW_HOURS": 72, "X_SEARCHES_PER_15_MIN": 44, "X_PAGE_LOADS_PER_15_MIN": 85, "CREATIVE_RENDERS_IN_FLIGHT": 1, "CREATIVE_RENDER_CHECK_SECONDS": 150, "CREATIVE_RENDER_TIMEOUT_MINUTES": 50, "QUOTE_SCAN_MINUTES": 20, "QUOTE_THANKS_PER_CYCLE": 3, "GROWTH_FOLLOWS_PER_DAY": 15, "FOLLOWBACK_BIG_PER_DAY": 15, "FOLLOWBACK_BIG_MIN_FOLLOWERS": 1000, "FOLLOWBACK_SCAN_MINUTES": 30, "GROWTH_MINUTES": 10, "CREATIVE_LIFE_PER_DAY": 0, "POST_CLEANUP_HOURS": 16, "POST_CLEANUP_MIN_VIEWS": 1000, "POST_CLEANUP_DAY_HOURS": 3, "POST_CLEANUP_DAY_VIEWS_PER_HOUR": 0, "FACESWAP_PER_DAY": 6, "FACESWAP_IN_FLIGHT": 2, "FACESWAP_STARTS_PER_DAY": 24, "FACESWAP_MIN_RATING": 7, "FACESWAP_LIKENESS_MIN": 0.0, "FACESWAP_LIKENESS_LOST_SECONDS": 1.0, "FACESWAP_FOLLOW_MIN": 0.0, "CREATIVE_MIN_RATING": 6, "CREATIVE_BEST_OF_DAY_MIN": 6, "FACESWAP_MAX_SECONDS": 30, "FACESWAP_REPORT_MINUTES": 30, "CREATIVE_IMAGINE_PER_DAY": 6, "CREATIVE_NEWS_PER_DAY": 4, "CREATIVE_WATCH_PER_DAY": 8,
                    "CREATIVE_MAX_POSTS_PER_DAY": 18, "CREATIVE_MIN_GAP_MINUTES": 40, "CREATIVE_WATCH_GAP_MINUTES": 10,
                    "CREATIVE_IMAGINE_SECONDS": 15, "CREATIVE_WATCH_SECONDS": 10, "CREATIVE_WATCH_MAX_AGE_MINUTES": 45,
                    "COACH_READ_MINUTES": 15, "COACH_REPLIES_PER_REPORT": 8, "COACH_LIKES_PER_RUN": 20,
@@ -167,7 +167,7 @@ def dry_run(monkeypatch, tmp_path, unwalled, capsys):
 def test_live_account_uses_automatic_broad_replies_and_fast_scoped_elon_actions(dry_run):
     shown = dry_run({})
     assert shown["mode"] == "broad_artist_and_technical"
-    assert set(shown["jobs"]) == {"direct_reply_job", "feed_sweep_job", "opt_out_mentions_job", "manual_replies_job", "priority_watch_job", "priority_actions_job", "curated_repost_job", "priority_reply_job"}
+    assert set(shown["jobs"]) == {"direct_reply_job", "feed_sweep_job", "opt_out_mentions_job", "manual_replies_job", "priority_watch_job", "priority_actions_job", "curated_repost_job", "priority_reply_job", "tab_trim_job"}
     assert shown["manual_review_required"] is False
     assert shown["manual_discovery"] is False
     assert shown["daily_draft_limit"] == shown["draft_session_limit"] == 0

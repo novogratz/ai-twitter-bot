@@ -54,9 +54,32 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
                    "watch_reply": ThreadPoolExecutor(1), "quotes": ThreadPoolExecutor(1),
                    "self_reposts": ThreadPoolExecutor(1), "memes": ThreadPoolExecutor(1),
                    "drafts": ThreadPoolExecutor(1), "studio": ThreadPoolExecutor(1),
-                   "faceswap": ThreadPoolExecutor(1), "growth": ThreadPoolExecutor(1)},
+                   "faceswap": ThreadPoolExecutor(1), "growth": ThreadPoolExecutor(1),
+                   "banger": ThreadPoolExecutor(1)},
         job_defaults={"misfire_grace_time": 60, "coalesce": True, "max_instances": 1},
     )
+
+    def _add_tab_trim():
+        # 2026-12-15: close a few leftover X tabs every five minutes. Non-X tabs stay.
+        # 2026-12-16: the same pass restarts a Safari that draws no X page any more.
+        from src.x.safari_hygiene import run_tab_care
+        scheduler.add_job(
+            awake_job(health.wrap_job(run_tab_care, "tab_trim", safari_health=False)),
+            trigger=IntervalTrigger(minutes=5), id="tab_trim_job",
+            next_run_time=datetime.now(timezone.utc) + timedelta(seconds=90),
+            misfire_grace_time=60, coalesce=True, max_instances=1)
+
+    def _add_banger():
+        # 2026-12-14: the morning ZIP pipeline shares this scheduler's Safari lock.
+        # --reply-only leaves it off. Manual review returns before this is called.
+        if settings.get("BANGER_FACTORY_ENABLED") and not reply_only:
+            from src.banger.job import run_banger_cycle
+            scheduler.add_job(
+                awake_job(health.wrap_job(run_banger_cycle, "banger", safari_health=False)),
+                trigger=IntervalTrigger(seconds=60), id="banger_job", executor="banger",
+                next_run_time=datetime.now(timezone.utc) + timedelta(seconds=30),
+                misfire_grace_time=60, coalesce=True, max_instances=1)
+
     if settings.get("REPLY_MANUAL_DISCOVERY") and not post_only:
         from src.replies.review import discover_and_prepare
         scheduler.add_job(awake_job(health.wrap_job(discover_and_prepare, "reply_draft")),
@@ -186,6 +209,9 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
                                       trigger=IntervalTrigger(seconds=dispatch_seconds),
                                       id="priority_reply_job", executor="watch_reply",
                                       next_run_time=datetime.now(timezone.utc) + timedelta(seconds=2))
+        if not post_only:
+            _add_tab_trim()
+        _add_banger()
         return scheduler
 
     reply_jobs = {"direct_reply_job", "feed_sweep_job", "priority_watch_job", "priority_reply_job",
@@ -342,6 +368,8 @@ def build_scheduler(*, post_only=False, reply_only=False, startup_publications=F
         add(safe_run_session_refresh, 120, "session_refresh_job")
         add(safe_run_follower_tracker_cycle, 30, "follower_tracker_job")
         add(health.wrap_job(run_reach_report, "reach_report", safari_health=False), 60, "reach_report_job")
+    _add_banger()
+    _add_tab_trim()
     return scheduler
 
 

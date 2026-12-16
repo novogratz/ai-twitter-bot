@@ -122,7 +122,7 @@ def _person(text: str) -> str:
 def poll() -> list:
     """Read the group's new messages; returns them. The first group the bot sees becomes the lab."""
     updates = _call("getUpdates", {"offset": STATE.read().get("offset", 0), "timeout": 0,
-                                   "allowed_updates": json.dumps(["message", "my_chat_member"])}, timeout=20)
+                                   "allowed_updates": json.dumps(["message", "channel_post", "my_chat_member"])}, timeout=20)
     if not updates:
         return []
     with STATE._lock:
@@ -130,19 +130,21 @@ def poll() -> list:
         fresh = []
         for update in updates:
             data["offset"] = max(data.get("offset", 0), update.get("update_id", 0) + 1)
-            event = update.get("message") or update.get("my_chat_member") or {}
+            event = update.get("message") or update.get("channel_post") or update.get("my_chat_member") or {}
             chat = event.get("chat") or {}
             if chat.get("type") in ("group", "supergroup") and not data.get("chat"):
                 data["chat"] = chat["id"]
                 log.info("[LAB] Lab group found: %s", chat.get("title"))
-            if "message" not in update or chat.get("id") != data.get("chat"):
+            # 2026-12-16, Benoit: "i also want to be able to talk to you on telegram". He writes in a private channel,
+            # whose posts carry no sender; only its administrators can post there.
+            message = update.get("message") or update.get("channel_post")
+            if not message or chat.get("id") != data.get("chat"):
                 continue
-            message = update["message"]
             text = (message.get("text") or message.get("caption") or "").strip()
             document = message.get("document") or _photo(message)
             if not text and not document:
                 continue
-            sender = message.get("from") or {}
+            sender = message.get("from") or ({"first_name": OPERATOR.title()} if "channel_post" in update else {})
             row = {"id": message.get("message_id"), "from": sender.get("first_name") or sender.get("username") or "?",
                    "from_id": sender.get("id"), "text": text[:2000], "at": message.get("date")}
             if document:
@@ -250,6 +252,10 @@ def settle_request(url: str, state: str) -> None:
 OPERATOR = "benoit"
 
 
+# 2026-12-16: X flagged the account on his phone first; he can stop the bot from there.
+PAUSE = re.compile(r"^\s*/?(?:please\s+)?(?:pause|stop)(?:\s+(?:the\s+)?(?:bot|everything|it|now|bro|man|please))*\s*[.!]*\s*$", re.I)
+
+
 def is_operator(row: dict) -> bool:
     return str(row.get("from", "")).strip().lower().startswith(OPERATOR)
 
@@ -303,6 +309,9 @@ _ISSUES = (
     ("faceswap-post", "[FACESWAP] Post step failed", 1,
      "A face swap could not be posted: {line}"),
     # 2026-12-08: from 3:15 PM the coach's reports came as documents and the bot did nothing for six hours.
+    # 2026-12-16: from 02:39 to 08:11 Safari opened no X page and nobody was told.
+    ("safari", "[HYGIENE] No X page has drawn", 1,
+     "Safari has not opened an X page for 20 minutes, so nothing was going out. The bot is restarting Safari."),
     ("coach", "[COACH] Nothing to act on in report", 1,
      "The bot could not read the SI Maximalist Coach's latest report, so its likes and replies are not being done: {line}"),
 )

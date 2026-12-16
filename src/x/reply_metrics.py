@@ -49,9 +49,35 @@ def read_visible():
         return []
 
 
+# 2026-12-16, from 12:00: X's reply box is a page of its own (/compose/post, /intent/post). After the send X goes
+# to Home, where our new Reply is not drawn, and shows "Your post was sent. View" for about five seconds, the link
+# being the new status itself (read live at 17:39:47: /thesimaximalist/status/2133331277541519378).
+_SENT_TOAST = r"""JSON.stringify([...document.querySelectorAll('[data-testid="toast"] a[href*="/status/"]')]
+  .map(a => a.href))"""
+
+
+def _sent_toast(since, now, parent: str) -> str:
+    """The one own status X's "Your post was sent" toast links to, made since the send; "" without it."""
+    try:
+        links = json.loads(safari._run_js(_SENT_TOAST, 8, log_prefix="[REPLY-METRICS]", activate=False) or "[]")
+    except (ValueError, TypeError):
+        return ""
+    found = set()
+    for link in links if isinstance(links, list) else []:
+        url = x_urls.canonical_status_url(link) if isinstance(link, str) else ""
+        at = x_urls.posted_at(url) if url else None
+        if (url and x_urls.author(url) in account.own_handles() and at
+                and since - timedelta(seconds=5) <= at <= now + timedelta(seconds=5)
+                and x_urls.status_id(url) != x_urls.status_id(parent)):
+            found.add(url)
+    return next(iter(found)) if len(found) == 1 else ""
+
+
 def capture(text: str, *, since, parent: str) -> str:
     """Match one recent own status with exactly the submitted text, or unknown."""
     now = active_hours.now_local()
+    if sent := _sent_toast(since, now, parent):
+        return sent
     matches = set()
     expected = " ".join(text.split())
     for row in read_visible():

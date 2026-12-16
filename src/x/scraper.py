@@ -382,6 +382,8 @@ def _scrape_tweets_from_page(label: str, max_tweets: int = 10, text_limit: int =
                 reply_selection.remember_profile(handle, tweet["author_followers"],
                                                  t["fb"] if isinstance(t.get("fb"), str) else "")
         _reset_blank_page_count()
+        from . import page_loads
+        page_loads.drew()
         log.info(f"[SCRAPE] Found {len(tweets)} tweets on {label}")
         # Handoff each viewport immediately, including before a long Home
         # discovery pass finishes. The watch alone decides eligible parents.
@@ -542,6 +544,8 @@ def _scrape_feed(label: str, labels: tuple[str, ...], max_tweets: int, text_limi
             selected = _feed_tab(labels, click=True)
             if selected not in ("SELECTED", "CLICKED"):
                 log.info("[SCRAPE] %s tab unavailable; skipping.", label)
+                from . import account_hold
+                account_hold.look()
                 return []
             if selected == "CLICKED":
                 time.sleep(4)

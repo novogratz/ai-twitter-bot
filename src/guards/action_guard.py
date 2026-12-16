@@ -30,7 +30,7 @@ from ..core import config, settings
 from .active_hours import break_until, is_active, now_local, stop_requested, window_label
 from .ledger import Ledger, file_ledger
 # Action types, named by callers as action_guard.POST, action_guard.PIN...
-from .ledger import DEBATE_TURN, FOLLOW, LIKE, PIN, POST, QUOTE, REPLY, RETWEET, UNFOLLOW, WATCH_REPOST, MEME_REPOST, VIDEO_SHARE, CREATIVE, DELETE
+from .ledger import DEBATE_TURN, FOLLOW, LIKE, PIN, POST, QUOTE, REPLY, RETWEET, UNFOLLOW, WATCH_REPOST, MEME_REPOST, VIDEO_SHARE, CREATIVE, DELETE, BANGER
 
 # --- ledger ----------------------------------------------------------------
 
@@ -76,6 +76,11 @@ def can_debate_turn(author: str) -> Tuple[bool, str]:
 def _seconds_since_last(action: str) -> float:
     last = _last_write(action)
     return now_local().timestamp() - last.timestamp() if last else float("inf")
+
+
+def last_write(action: str):
+    """Stamp of the latest shipped write of `action`; None when there is none."""
+    return _ledger().last_write(action)
 
 
 def _last_write(action: str):

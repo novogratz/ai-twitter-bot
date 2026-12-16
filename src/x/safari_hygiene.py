@@ -201,7 +201,7 @@ def restart_safari(reason: str = "") -> bool:
         log.info(f"[HYGIENE] Skipping restart outside waking hours. reason={reason}")
         return False
     from . import page_loads
-    if reason != "preventive_schedule" and page_loads.spent():
+    if reason != "preventive_schedule" and page_loads.spent() and not page_loads.dead():
         # 2026-12-09, 14:01: X's 100 app loads a quarter of an hour were spent and every X page stayed on X's splash;
         # a restart's warm-up only spends more. Pages wait for X's window instead.
         log.warning("[HYGIENE] X's page-load budget is spent (%d used); Safari is not restarted, X answers again "
@@ -217,6 +217,7 @@ def restart_safari(reason: str = "") -> bool:
     log.warning(f"[HYGIENE] Restarting Safari. reason={reason or 'preventive'}")
     try:
         require_active()
+        page_loads.drew()   # a fresh count: one attempt, then the next one needs its own evidence
         _quit_safari()
         require_active()
         ok = _launch_safari()
@@ -227,6 +228,20 @@ def restart_safari(reason: str = "") -> bool:
         _mark_ran()
         log.info("[HYGIENE] Safari restarted cleanly. Login session preserved.")
     return ok
+
+
+def run_tab_care() -> None:
+    """Every five minutes: restart a Safari that draws no X page any more (`page_loads.dead`, 2026-12-16), else close
+    a few leftover X tabs. It asks on its own: that night no reader's blank count ever reached a restart."""
+    from . import account_hold, page_loads
+    if account_hold.look():
+        return
+    if page_loads.dead():
+        log.warning("[HYGIENE] No X page has drawn for 20 minutes; restarting Safari.")
+        with safari._safari_lock:
+            restart_safari(reason="no X page drawn")
+        return
+    safari.close_spare_x_tabs()
 
 
 def run_session_refresh() -> dict:

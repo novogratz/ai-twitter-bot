@@ -8,6 +8,7 @@ from tests.helpers import clock
 
 def test_capture_needs_one_recent_exact_own_reply(monkeypatch):
     clock(monkeypatch, NOW)
+    monkeypatch.setattr(metrics, "_sent_toast", lambda *a: "")   # no toast: the Reply drawn on the page decides
     own = url(NOW - timedelta(seconds=1), handle=account.current().handle)
     parent = url(NOW - timedelta(minutes=20))
     rows = [{"url": own, "text": "A specific reaction."},
@@ -19,8 +20,33 @@ def test_capture_needs_one_recent_exact_own_reply(monkeypatch):
     assert metrics.capture("A specific reaction.", since=NOW - timedelta(seconds=3), parent=parent) == ""
 
 
+def test_the_sent_toast_names_the_reply_once_x_has_left_for_home(monkeypatch):
+    """2026-12-16: after a send from X's reply page, Home shows no Reply of ours, only "Your post was sent. View"."""
+    import json
+    from src.x import safari
+    clock(monkeypatch, NOW)
+    me = account.current().handle
+    own, parent = url(NOW - timedelta(seconds=1), handle=me), url(NOW - timedelta(minutes=20))
+    links = []
+    monkeypatch.setattr(metrics, "read_visible", lambda: [])
+    monkeypatch.setattr(safari, "_run_js", lambda *a, **k: json.dumps(links))
+    since = NOW - timedelta(seconds=3)
+    assert metrics.capture("A specific reaction.", since=since, parent=parent) == ""       # no toast, no Reply drawn
+    links[:] = [own]
+    assert metrics.capture("A specific reaction.", since=since, parent=parent) == own
+    links[:] = [url(NOW - timedelta(hours=1), handle=me)]                                   # an older post of ours
+    assert metrics.capture("A specific reaction.", since=since, parent=parent) == ""
+    links[:] = [url(NOW - timedelta(seconds=1), handle="someoneelse")]                      # not ours
+    assert metrics.capture("A specific reaction.", since=since, parent=parent) == ""
+    links[:] = [own, url(NOW - timedelta(seconds=2), handle=me, extra=1)]                   # two: which one is unknown
+    assert metrics.capture("A specific reaction.", since=since, parent=parent) == ""
+    monkeypatch.setattr(safari, "_run_js", lambda *a, **k: "")                              # unreadable page
+    assert metrics.capture("A specific reaction.", since=since, parent=parent) == ""
+
+
 def test_old_identical_text_is_not_a_new_receipt(monkeypatch):
     clock(monkeypatch, NOW)
+    monkeypatch.setattr(metrics, "_sent_toast", lambda *a: "")   # no toast: the Reply drawn on the page decides
     old = url(NOW - timedelta(hours=1), handle=account.current().handle)
     monkeypatch.setattr(metrics, "read_visible", lambda: [{"url": old, "text": "A specific reaction."}])
     assert metrics.capture("A specific reaction.", since=NOW - timedelta(seconds=3), parent=url()) == ""
