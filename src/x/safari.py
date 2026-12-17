@@ -183,6 +183,35 @@ def open_url(url: str) -> bool:
     ''', timeout_s=OPEN_TIMEOUT_S)
 
 
+def close_extra_tabs(prefix: str) -> bool:
+    """Keep the first tab whose address starts with `prefix` and close every other one (2026-12-16: four copies of
+    the coach's page, each at 70% of a core, starved every X page)."""
+    if not re.fullmatch(r"https://[A-Za-z0-9._~/?=&%-]+", prefix or ""):
+        return False
+    return _run_applescript(f'''
+    tell application "Safari"
+        set seen to false
+        repeat with w in windows
+            set keep to 0
+            set n to count of tabs of w
+            repeat with i from 1 to n
+                try
+                    if seen is false and (URL of tab i of w) starts with "{prefix}" then
+                        set seen to true
+                        set keep to i
+                    end if
+                end try
+            end repeat
+            repeat with i from n to 1 by -1
+                try
+                    if i is not keep and (URL of tab i of w) starts with "{prefix}" then close tab i of w
+                end try
+            end repeat
+        end repeat
+    end tell
+    ''', timeout_s=20)
+
+
 def open_background_tab(url: str) -> bool:
     """Add a tab at the end of the front window without making it the current one: the bot's front tab
     stays where it is (verified live, 2026-12-06). An x.com page waits when X's app-load budget is spent."""

@@ -1,3 +1,9 @@
+2026-12-16, 21:35, one coach tab — Benoit: "bro why its broken". From 20:50 X pages timed out and one Reply shipped in the hour (25 an hour before). Safari held four copies of the coach's grok.com page, seven web processes at 65 to 80% of a core each, and the swap was full. `coach_page.read_grok` took a page too slow to answer in 10 s for a missing one and opened it again; each copy made the next read slower.
+- The coach page is opened only when Safari shows no such tab ("__no_tab__"), never on an empty answer.
+- `tab_trim_job` keeps the first coach tab and closes every other copy (`safari.close_extra_tabs`).
+- Safari was quit and reopened by hand at 21:27 with one X tab and one coach tab; the login survived.
+Grok Imagine and redothat stay off. No DMs.
+
 2026-12-16, 18:20, the coach's Replies before his reposts — Benoit: "lets fucking push hard on replies we are so late with the si coach", "clean the si coach stuff asap". After the 18:02 restart the coach's turn sent no Reply in four minutes: each post's Repost rode with it, ahead of the Replies behind, and three posts "Already reposted" each waited out the shared clock, then restarted it.
 - A turn that pressed nothing (REFUSED or FAILED: already reposted, a page X never drew) hands the clock back to the last real action (`action_pace.spared`); only an action that left the page, or may have, starts the next gap. The pace of real actions is unchanged.
 - The coach's Reposts come after the turn's Replies and likes, four a turn at most (`coach.REPOSTS_PER_TURN`), and a post waiting only for its Repost no longer holds the usual loops (`coach.has_pending`).

@@ -1025,3 +1025,19 @@ def test_what_was_answered_before_goes_with_the_likes(monkeypatch):
     monkeypatch.setattr(replied_store, "load_replied", lambda: {old["url"]})
     monkeypatch.setattr(coach, "_repeats", lambda text: False)
     assert [a["url"][-1] for a in coach.ordered([old, emoji, new])] == ["2", "1", "3"]
+
+
+def test_a_slow_coach_page_is_not_opened_a_second_time(monkeypatch):
+    """2026-12-16, 21:20: a page too slow to answer was taken for a missing one, four copies by the evening."""
+    from src.x import coach_page
+    opened = []
+    monkeypatch.setattr(coach_page, "require_active", lambda: None)
+    monkeypatch.setattr(coach_page.time, "sleep", lambda s: None)
+    monkeypatch.setattr(coach_page, "_grok_text", lambda page: "")
+    monkeypatch.setattr(coach_page.safari, "open_background_tab", lambda url: opened.append(url) or True)
+    monkeypatch.setattr(coach_page.safari, "run_js_in_coach_page", lambda js, page, timeout_s=30: "")
+    coach_page.read_grok("https://grok.com/bot/abc", wait=0)
+    assert not opened
+    monkeypatch.setattr(coach_page.safari, "run_js_in_coach_page", lambda js, page, timeout_s=30: "__no_tab__")
+    coach_page.read_grok("https://grok.com/bot/abc", wait=0)
+    assert opened == ["https://grok.com/bot/abc"]
