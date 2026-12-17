@@ -242,6 +242,10 @@ def run_tab_care() -> None:
             restart_safari(reason="no X page drawn")
         return
     safari.close_spare_x_tabs()
+    from ..core import settings
+    coach = (settings.get("COACH_CHAT_URL") or "").strip().rstrip("/")
+    if coach:
+        safari.close_extra_tabs(coach)
 
 
 def run_session_refresh() -> dict:

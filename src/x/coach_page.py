@@ -261,7 +261,10 @@ def read_grok(page: str, *, wait: int = 40) -> str:
     A missing page is opened in a tab of its own at the end of the front window; a page that showed no new report for
     40 minutes is reloaded (reports come every half hour)."""
     require_active()
-    if safari.run_js_in_coach_page("location.href", page, 10) in ("", "__no_tab__"):
+    # 2026-12-16, 21:20: a coach page too slow to answer in 10 s ("") was taken for a missing one and opened again:
+    # four copies by the evening, each at 70% of a core, the swap full, and X pages timing out (1 Reply in the hour).
+    # Only a Safari that shows no such tab opens one.
+    if safari.run_js_in_coach_page("location.href", page, 10) == "__no_tab__":
         safari.open_background_tab(page)
         time.sleep(8)
     deadline = time.monotonic() + wait

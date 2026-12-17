@@ -82,7 +82,7 @@ def test_only_the_coach_opens_pages_while_its_backlog_runs(clock, monkeypatch):
         assert page_loads.take("https://x.com/elonmusk", "watch") is True
 
 
-def test_pages_that_never_draw_past_x_window_mean_a_wedged_safari(clock, monkeypatch):
+def test_pages_that_never_draw_past_x_window_mean_a_wedged_safari(clock, monkeypatch, settings_override):
     """2026-12-16, 02:39-08:11: failed loads kept the budget "spent", so Safari was never restarted."""
     from src.x import safari_hygiene
     now = {"t": 1_000_000.0}
@@ -105,8 +105,11 @@ def test_pages_that_never_draw_past_x_window_mean_a_wedged_safari(clock, monkeyp
     monkeypatch.setattr(page_loads, "dead", lambda: True)
     safari_hygiene.run_tab_care()
     monkeypatch.setattr(page_loads, "dead", lambda: False)
+    # 2026-12-16, 21:20: four copies of the coach's page starved every X page; all but one are closed.
+    monkeypatch.setattr(safari_hygiene.safari, "close_extra_tabs", lambda prefix: asked.append(prefix))
+    settings_override(COACH_CHAT_URL="https://grok.com/bot/abc/")
     safari_hygiene.run_tab_care()
-    assert asked == ["no X page drawn", "tabs"]
+    assert asked == ["no X page drawn", "tabs", "https://grok.com/bot/abc"]
 
 
 def test_seconds_until_room_counts_the_oldest_loads_leaving_the_window(clock):
